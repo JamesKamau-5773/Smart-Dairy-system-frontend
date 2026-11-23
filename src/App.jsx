@@ -28,8 +28,6 @@ const VerifyPhonePage = lazy(() => import('./pages/auth/VerifyPhonePage.jsx'));
 const VerifyEmailPage = lazy(() => import('./pages/auth/VerifyEmailPage.jsx'));
 const GoogleCompletePage = lazy(() => import('./pages/auth/GoogleCompletePage.jsx'));
 const DemoStartPage = lazy(() => import('./pages/auth/DemoStartPage.jsx'));
-const SystemAdminDashboardPage = lazy(() => import('./pages/auth/SystemAdminDashboardPage.jsx'));
-const SuperAdminCooperativeSetupPage = lazy(() => import('./pages/auth/SuperAdminCooperativeSetupPage.jsx'));
 const CooperativeAdminOnboardingPage = lazy(() => import('./pages/auth/CooperativeAdminOnboardingPage.jsx'));
 const CustomerPortal = lazy(() => import('./pages/external/CustomerPortal.jsx'));
 const CommandCenter = lazy(() => import('./pages/CommandCenter.jsx'));
@@ -266,23 +264,6 @@ export default function App() {
             <Route path="profile" element={renderLazyPage(ProfilePage, 'Loading your profile…')} />
 
             {/* Role-based landing areas */}
-            <Route
-              path="system-admin/dashboard"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN']}>
-                  {renderLazyPage(SystemAdminDashboardPage, 'Loading system admin dashboard…')}
-                </RoleRoute>
-              )}
-            />
-            <Route
-              path="system-admin/cooperatives"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN']}>
-                  {renderLazyPage(SuperAdminCooperativeSetupPage, 'Loading superadmin setup…')}
-                </RoleRoute>
-              )}
-            />
-            <Route path="system-admin" element={<Navigate to="/system-admin/dashboard" replace />} />
             <Route
               path="cooperative-admin/members"
               element={(

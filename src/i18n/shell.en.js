@@ -51,7 +51,6 @@ export const shellCopy = {
     closeMenu: 'Close navigation menu',
     toggleSection: (title) => `Toggle ${title} section`,
     groups: {
-      platform: 'Platform',
       cooperative: 'Cooperative Admin',
       operations: LABELS.OPERATIONS,
       herd: 'Herd Management',
@@ -62,7 +61,6 @@ export const shellCopy = {
       hr: 'Human Resources',
     },
     items: {
-      systemAdmin: 'System Admin Dashboard',
       memberOnboarding: 'Member Onboarding',
       commandCenter: LABELS.COMMAND_CENTER,
       production: LABELS.PRODUCTION_LOG,

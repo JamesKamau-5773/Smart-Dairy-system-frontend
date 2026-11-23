@@ -1081,28 +1081,6 @@ export const tenantApi = {
 };
 
 export const onboardingApi = {
-  createCooperative(payload) {
-    return apiClient.post('/tenant/cooperatives', payload).then((response) => toObject(response.data));
-  },
-
-  createFirstAdmin(cooperativeId, payload) {
-    return requestWithFallback(apiClient, [
-      {
-        method: 'post',
-        url: `/tenant/cooperatives/${cooperativeId}/admins`,
-        data: payload,
-      },
-      {
-        method: 'post',
-        url: `/tenant/cooperatives/${cooperativeId}/invites`,
-        data: {
-          ...payload,
-          role: payload?.role ?? 'COOP_ADMIN',
-        },
-      },
-    ]).then((response) => toObject(response.data));
-  },
-
   inviteMember(payload) {
     return requestWithFallback(apiClient, [
       {

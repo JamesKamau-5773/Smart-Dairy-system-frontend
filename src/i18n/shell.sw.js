@@ -50,7 +50,6 @@ export const shellCopy = {
     closeMenu: 'Funga menyu',
     toggleSection: (title) => `Fungua au funga sehemu ya ${title}`,
     groups: {
-      platform: 'Mfumo',
       cooperative: 'Usimamizi wa Chama', // REVIEW: cooperative = chama cha ushirika
       operations: 'Shughuli za Kila Siku',
       herd: 'Mifugo',
@@ -61,7 +60,6 @@ export const shellCopy = {
       hr: 'Wafanyakazi',
     },
     items: {
-      systemAdmin: 'Dashibodi ya Msimamizi wa Mfumo',
       memberOnboarding: 'Kusajili Wanachama',
       commandCenter: 'Dashibodi',
       production: 'Rekodi za Maziwa',

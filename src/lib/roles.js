@@ -84,7 +84,6 @@ export const canViewAdminControls = (user) => {
 
 export const getDefaultLandingPath = (user) => {
   if (isSingleTenantUser(user)) return '/dashboard';
-  if (isSuperAdmin(user)) return '/system-admin/dashboard';
   if (isCooperativeAdmin(user)) return '/cooperative-admin/members';
   if (canAccessCommandCenter(user)) return '/dashboard';
   if (isFarmer(user) || hasRole(user, ['FARM_SUPERVISOR', 'FARM_HAND', 'VETERINARY_DOCTOR'])) {

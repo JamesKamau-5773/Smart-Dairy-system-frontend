@@ -1,60 +1,8 @@
 /**
- * Platform admin, cooperative onboarding, invite claiming and the forced password
+ * Cooperative member onboarding, invite claiming and the forced password
  * change. Values that need runtime data are functions; everything else is a string.
  */
 export const adminCopy = {
-  system: {
-    cards: {
-      coopSetup: { title: 'Cooperative Setup', description: 'Provision cooperatives and control the first ownership invite.' },
-      operations: { title: 'Operational Dashboard', description: 'Jump into the farm command center when you need live production data.' },
-      security: { title: 'Security Profile', description: 'Review platform access, bootstrap controls, and system scope.' },
-    },
-    badge: 'System Admin',
-    title: 'System Admin Dashboard',
-    subtitle: 'This workspace is reserved for the platform owner. Use it to manage cooperatives, review platform access, and move into farm operations when needed.',
-    openCoopSetup: 'Open Cooperative Setup',
-    control: 'Control',
-    roleNotes: 'Role notes',
-    notes: [
-      'SUPER_ADMIN is a top-level platform role and should not be mapped to cooperative admin flows.',
-      'Login should use username and password only.',
-      'Bootstrap keys belong only in backend-controlled registration/bootstrap paths.',
-    ],
-    quickActions: 'Quick actions',
-    manageCoops: 'Manage Cooperatives',
-    openOperations: 'Open Operations Dashboard',
-  },
-
-  coopSetup: {
-    created: 'Cooperative created. Add the first admin invite next.',
-    createFailed: 'Could not create this cooperative. Check the details and try again.',
-    needCoop: 'Create a cooperative first before inviting the initial admin.',
-    inviteSent: 'First cooperative admin invite sent.',
-    inviteFailed: 'Could not send the administrator invitation. Check the details and try again.',
-    platformSetup: 'Platform setup',
-    createTitle: 'Create cooperative',
-    createText: 'Super admins can provision a cooperative workspace and immediately establish ownership through an initial admin invite.',
-    coopName: 'Cooperative name',
-    contactPhone: 'Contact phone',
-    creating: 'Creating cooperative…',
-    create: 'Create cooperative',
-    step2: 'Step 2',
-    inviteTitle: 'Invite first admin',
-    inviteText: 'Send a claim invite so the cooperative admin sets their own password via the claim-account flow.',
-    fullName: 'Full name',
-    email: 'Email',
-    phone: 'Phone',
-    previewTitle: 'First admin claim preview',
-    previewText: 'Preview the claim link that will be used for the first cooperative admin before you send the invite.',
-    sending: 'Sending invite…',
-    send: 'Send admin claim invite',
-    unlockHint: 'Create a cooperative first to unlock admin invite.',
-    statusTitle: 'Onboarding status',
-    nextBefore: 'Next: cooperative admins continue member onboarding in ',
-    nextLink: 'cooperative admin onboarding',
-    nextAfter: '.',
-  },
-
   members: {
     inviteCreated: 'Member invitation created. Share the server-issued claim link below.',
     inviteFailed: 'Could not send this invitation. Check the details and try again.',
