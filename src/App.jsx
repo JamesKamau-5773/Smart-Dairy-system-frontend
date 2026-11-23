@@ -1,10 +1,10 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
-import { canAccessCommandCenter, getDefaultLandingPath, hasRole, isSingleTenantUser } from './lib/roles';
+import { canAccessCommandCenter, getDefaultLandingPath, hasRole } from './lib/roles';
 import { AUTH_STATES, getAuthState, getGateRoute } from './lib/authState';
 import { getPageKeyForPath } from './lib/pageRoutes';
-import { UNIT_HELPER_ROLES } from './lib/navAccess';
+import { UNIT_HELPER_ROLES, canManageMembers } from './lib/navAccess';
 import { useLocale } from './i18n/useLocale';
 
 // Import the StaffProvider to fix the useStaff context error
@@ -12,6 +12,7 @@ import { StaffProvider } from './providers/StaffProvider';
 import PageSkeleton from './components/ui/PageSkeleton';
 import ErrorBoundary from './components/errors/ErrorBoundary';
 import NotFound from './pages/NotFound';
+import NoPageAccess from './components/ui/NoPageAccess';
 
 // Layouts
 import DashboardLayout from './layouts/DashboardLayout';
@@ -138,7 +139,11 @@ export const PhoneVerificationRoute = ({ children }) => {
   return children;
 };
 
-const RoleRoute = ({ children, allowedRoles }) => {
+/**
+ * Lets the route through when the backend's role (`allowedRoles`) or rule (`allow`) matches.
+ * Anyone else sees the no-access page with a way to their own landing page.
+ */
+export const RoleRoute = ({ children, allowedRoles = [], allow = null }) => {
   const { currentUser, isLoading } = useAuth();
   const { pathname } = useLocation();
 
@@ -150,19 +155,17 @@ const RoleRoute = ({ children, allowedRoles }) => {
     return <Navigate to="/login" replace />;
   }
 
-  // Staff with explicit page access: DashboardLayout's page gate decides these routes.
-  // Member onboarding also needs an admin role, so it stays with the role check below.
+  // Routes with a page key: the backend's page_access decides (DashboardLayout's page gate).
+  // Member onboarding also needs a member-admin role, so it stays with the role check below.
   const pageKey = getPageKeyForPath(pathname);
   if (Array.isArray(currentUser.page_access) && pageKey && pageKey !== 'member_admin') {
     return children;
   }
 
-  if (isSingleTenantUser(currentUser)) {
-    return children;
-  }
-
-  if (!hasRole(currentUser, allowedRoles)) {
-    return <Navigate to={getDefaultRoute(currentUser)} replace />;
+  // Every other route checks the role the backend reports, for every kind of account.
+  const allowed = allow ? allow(currentUser) : hasRole(currentUser, allowedRoles);
+  if (!allowed) {
+    return <NoPageAccess allowedPath={getDefaultRoute(currentUser)} />;
   }
 
   return children;
@@ -283,7 +286,7 @@ export default function App() {
             <Route
               path="cooperative-admin/members"
               element={(
-                <RoleRoute allowedRoles={['ADMIN', 'FARM_ADMIN']}>
+                <RoleRoute allow={canManageMembers}>
                   {renderLazyPage(CooperativeAdminOnboardingPage, 'Loading member onboarding…')}
                 </RoleRoute>
               )}

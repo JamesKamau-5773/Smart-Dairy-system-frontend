@@ -78,7 +78,8 @@ export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }
     feedMixes: canViewFeedNutrition && hasPageAccess(currentUser, 'feed'),
     ingredients: showAdminControls && hasPageAccess(currentUser, 'inventory'),
     milkLab: canViewFeedNutrition && hasPageAccess(currentUser, 'feed'),
-    unitHelpers: hasRole(currentUser, UNIT_HELPER_ROLES) && hasPageAccess(currentUser, 'feed'),
+    // The backend checks only the role here (no page key on /api/units), so the link does too.
+    unitHelpers: hasRole(currentUser, UNIT_HELPER_ROLES),
     buyers: canSeeBuyers(currentUser),
     customers: canViewCustomers && hasPageAccess(currentUser, 'customers'),
     inventory: showAdminControls && hasPageAccess(currentUser, 'inventory'),
