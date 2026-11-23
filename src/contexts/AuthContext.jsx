@@ -224,9 +224,24 @@ export function AuthProvider({ children }) {
     return normalizeSessionUser(user);
   };
 
+  // Passing two-factor issues a new token and revokes the one it was made with: store the new
+  // session in place of the old one (sessionStorage, IndexedDB, and the request headers that read
+  // them), then read the account back from /me with it. If /me can't be reached the new session
+  // from the 2FA answer stands.
+  const replaceSession = async (session) => {
+    await updateSession(session);
+    setSessionExpired(false);
+    try {
+      return await refreshUser();
+    } catch (error) {
+      reportError(error, { where: 'AuthContext.replaceSession' });
+      return normalizeSessionUser(session);
+    }
+  };
+
   return React.createElement(
     AuthContext.Provider,
-    { value: { currentUser, login, startDemo, register, claimAccount, completeRequiredPasswordReset, logout, updateSession, refreshUser, isLoading, sessionExpired } },
+    { value: { currentUser, login, startDemo, register, claimAccount, completeRequiredPasswordReset, logout, updateSession, refreshUser, replaceSession, isLoading, sessionExpired } },
     children,
   );
 }

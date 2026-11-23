@@ -925,7 +925,35 @@ export const authApi = {
   confirmEmailVerification(token) {
     return authClient.post('/auth/email/verification/confirm', { token }).then((response) => response.data);
   },
+
+  // Platform admin two-factor sign-in (backend docs/platform-admin.md). Confirm and verify answer
+  // with a NEW session in the login shape (the pre-2FA token is revoked): the caller stores it in
+  // place of the current one.
+  /** Starts enrolment: `{ secret, otpauth_uri }`. Only while not enrolled. */
+  mfaStartEnrolment() {
+    return authClient.post('/auth/mfa/enrollment').then((response) => response.data);
+  },
+  /** Finishes enrolment with a code from the app: `{ session, recoveryCodes }` (10 codes, shown once). */
+  mfaConfirmEnrolment(code) {
+    return authClient.post('/auth/mfa/enrollment/confirm', { code })
+      .then((response) => splitRecoveryCodes(response.data));
+  },
+  /** Passes 2FA with a TOTP `code` or a `recoveryCode`: `{ session }`. */
+  mfaVerify({ code, recoveryCode } = {}) {
+    const body = code ? { code } : { recovery_code: recoveryCode };
+    return authClient.post('/auth/mfa/verify', body)
+      .then((response) => ({ session: normalizeSessionUser(response.data, { allowCookieSession: true }) }));
+  },
 };
+
+// The recovery codes travel with the new session but must never be saved with it.
+export function splitRecoveryCodes(data) {
+  const { recovery_codes: recoveryCodes, ...sessionData } = data ?? {};
+  return {
+    session: normalizeSessionUser(sessionData, { allowCookieSession: true }),
+    recoveryCodes: Array.isArray(recoveryCodes) ? recoveryCodes.map(String) : [],
+  };
+}
 
 // Period totals (docs/contracts/period-totals.md). Transport only: every figure is
 // computed by the backend and returned as-is; adapters in lib/periodTotals.js map it.

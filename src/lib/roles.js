@@ -1,3 +1,5 @@
+import { isPlatformAdmin, PLATFORM_ROUTES, PLATFORM_STEPS } from './platformSession';
+
 // The signed-in user's role, exactly as the backend reports it on the session (`role` from
 // GET /api/auth/me and the login response; app/models/user.py `Role`). No other names count:
 // a value the backend doesn't issue is no role at all.
@@ -83,6 +85,8 @@ export const canViewAdminControls = (user) => {
 };
 
 export const getDefaultLandingPath = (user) => {
+  // The platform tenant is a 'single' tenant with no farm: the platform admin never lands on farm pages.
+  if (isPlatformAdmin(user)) return PLATFORM_ROUTES[PLATFORM_STEPS.READY];
   if (isSingleTenantUser(user)) return '/dashboard';
   if (isCooperativeAdmin(user)) return '/cooperative-admin/members';
   if (canAccessCommandCenter(user)) return '/dashboard';

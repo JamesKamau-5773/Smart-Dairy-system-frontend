@@ -6,6 +6,8 @@ import { AUTH_STATES, getAuthState, getGateRoute } from './lib/authState';
 import { getPageKeyForPath } from './lib/pageRoutes';
 import { UNIT_HELPER_ROLES, canManageMembers } from './lib/navAccess';
 import { useLocale } from './i18n/useLocale';
+import { authCopy } from './i18n/auth';
+import { isPlatformAdmin } from './lib/platformSession';
 
 // Import the StaffProvider to fix the useStaff context error
 import { StaffProvider } from './providers/StaffProvider';
@@ -28,6 +30,8 @@ const VerifyPhonePage = lazy(() => import('./pages/auth/VerifyPhonePage.jsx'));
 const VerifyEmailPage = lazy(() => import('./pages/auth/VerifyEmailPage.jsx'));
 const GoogleCompletePage = lazy(() => import('./pages/auth/GoogleCompletePage.jsx'));
 const DemoStartPage = lazy(() => import('./pages/auth/DemoStartPage.jsx'));
+const MfaEnrolPage = lazy(() => import('./pages/auth/MfaEnrolPage.jsx'));
+const MfaVerifyPage = lazy(() => import('./pages/auth/MfaVerifyPage.jsx'));
 const CooperativeAdminOnboardingPage = lazy(() => import('./pages/auth/CooperativeAdminOnboardingPage.jsx'));
 const CustomerPortal = lazy(() => import('./pages/external/CustomerPortal.jsx'));
 const CommandCenter = lazy(() => import('./pages/CommandCenter.jsx'));
@@ -169,6 +173,20 @@ export const RoleRoute = ({ children, allowedRoles = [], allow = null }) => {
   return children;
 };
 
+/**
+ * Screens only the platform admin may open (two-factor and the platform area). The backend's
+ * `is_platform_admin` decides; everyone else goes to their own landing page.
+ */
+export const PlatformAdminRoute = ({ children }) => {
+  const { currentUser, isLoading } = useAuth();
+
+  if (isLoading) return <PublicRouteFallback label={authCopy.common.working} />;
+  if (!currentUser) return <Navigate to="/login" replace />;
+  if (!isPlatformAdmin(currentUser)) return <Navigate to={getDefaultRoute(currentUser)} replace />;
+
+  return children;
+};
+
 const CommandCenterRoute = ({ children }) => {
   const { currentUser, isLoading } = useAuth();
 
@@ -250,6 +268,15 @@ export default function App() {
             )}
           />
           <Route path="/shared/statement/:token" element={renderPublicPage(CustomerPortal, 'Loading statement…')} />
+          {/* The platform admin's two-factor steps; /me (lib/platformSession.js) picks which one. */}
+          <Route
+            path="/platform/two-factor/setup"
+            element={<PlatformAdminRoute>{renderPublicPage(MfaEnrolPage, authCopy.common.working)}</PlatformAdminRoute>}
+          />
+          <Route
+            path="/platform/two-factor"
+            element={<PlatformAdminRoute>{renderPublicPage(MfaVerifyPage, authCopy.common.working)}</PlatformAdminRoute>}
+          />
           {/* The app shell is a pathless layout, so an unknown address falls through to the
               top-level not-found route below instead of being silently redirected. */}
           <Route element={

@@ -84,6 +84,7 @@ export const authCopy = {
     newHere: 'Mgeni hapa?',
     createFarmAccount: 'Fungua akaunti ya shamba lako',
     passwordUpdated: 'Nenosiri limebadilishwa. Ingia kwa nenosiri jipya.',
+    twoFactorTimedOut: 'Muda wa kuingia uliisha kabla ya kuweka msimbo. Ingia tena.', // REVIEW
   },
 
   google: {
@@ -221,6 +222,52 @@ export const authCopy = {
     continueApp: 'Endelea kwenye shamba lako',
   },
 
+  // Kuingia kwa hatua mbili kwa msimamizi wa mfumo (programu ya uthibitishaji).
+  mfa: {
+    setupTitle: 'Weka kuingia kwa hatua mbili', // REVIEW
+    setupSubtitle: 'Akaunti ya msimamizi wa mfumo inahitaji msimbo kutoka kwa programu ya uthibitishaji kila unapoingia.', // REVIEW
+    preparing: 'Tunaandaa msimbo wako wa kuweka…', // REVIEW
+    scanStep: 'Fungua programu ya uthibitishaji kwenye simu yako, kama Google Authenticator au Microsoft Authenticator, kisha uchanganue msimbo huu.', // REVIEW
+    qrLabel: 'Msimbo wa QR unaoongeza Maziwa Smart kwenye programu yako ya uthibitishaji', // REVIEW
+    manualKey: 'Huwezi kuuchanganua? Weka ufunguo huu kwenye programu badala yake.', // REVIEW
+    copyKey: 'Nakili ufunguo', // REVIEW
+    keyCopied: 'Ufunguo umenakiliwa', // REVIEW
+    codeStep: 'Kisha weka msimbo wa tarakimu 6 unaoonyeshwa na programu.', // REVIEW
+    codeLabel: 'Msimbo wa tarakimu 6', // REVIEW
+    codeHint: 'Msimbo hubadilika kila sekunde 30.', // REVIEW
+    codeRequired: 'Weka msimbo wa tarakimu 6 kutoka kwa programu yako ya uthibitishaji.', // REVIEW
+    confirm: 'Washa kuingia kwa hatua mbili', // REVIEW
+    confirming: 'Tunakagua msimbo…', // REVIEW
+    recoveryTitle: 'Hifadhi misimbo yako ya dharura', // REVIEW
+    recoverySubtitle: 'Ukipoteza simu yako, kila msimbo unakuingiza mara moja. Hii ndiyo mara pekee inaonyeshwa.', // REVIEW
+    recoveryListLabel: 'Misimbo ya dharura', // REVIEW
+    copyCodes: 'Nakili misimbo', // REVIEW
+    codesCopied: 'Misimbo imenakiliwa', // REVIEW
+    downloadCodes: 'Pakua kama maandishi', // REVIEW
+    codesFileName: 'maziwa-smart-misimbo-ya-dharura.txt', // REVIEW
+    codesFileHeading: 'Misimbo ya dharura ya msimamizi wa mfumo wa Maziwa Smart', // REVIEW
+    codesFileNote: 'Kila msimbo unakuingiza mara moja. Hifadhi faili hili mahali salama na la siri.', // REVIEW
+    savedConfirm: 'Nimehifadhi misimbo hii mahali salama', // REVIEW
+    continue: 'Endelea',
+    verifyTitle: 'Weka msimbo wako wa kuingia', // REVIEW
+    verifySubtitle: 'Fungua programu yako ya uthibitishaji na uweke msimbo wa tarakimu 6 wa Maziwa Smart.', // REVIEW
+    verify: 'Ingia',
+    verifying: 'Tunakagua…', // REVIEW
+    useRecoveryCode: 'Tumia msimbo wa dharura badala yake', // REVIEW
+    useAuthenticator: 'Tumia programu ya uthibitishaji badala yake', // REVIEW
+    recoveryLabel: 'Msimbo wa dharura', // REVIEW
+    recoveryPlaceholder: 'mf. abcde-fghjk',
+    recoveryHint: 'Kila msimbo wa dharura unafanya kazi mara moja.', // REVIEW
+    recoveryRequired: 'Weka mojawapo ya misimbo yako ya dharura.', // REVIEW
+    signOut: 'Toka',
+    errorTitle: 'Imeshindikana kukuingiza', // REVIEW
+    invalidCode: 'Msimbo huo si sahihi. Hakikisha saa ya simu yako iko sawa, kisha ujaribu tena.', // REVIEW
+    invalidRecoveryCode: 'Msimbo huo wa dharura si sahihi au umeshatumika.', // REVIEW
+    rateLimitedUntil: (time) => `Majaribio mengi mno. Unaweza kujaribu tena saa ${time}.`, // REVIEW
+    notConfigured: 'Kuingia kwa hatua mbili bado hakujawekwa kwenye seva, kwa hiyo msimamizi wa mfumo hawezi kuingia. Muombe anayesimamia seva akuwekee.', // REVIEW
+    startFailed: 'Hatukuweza kuandaa msimbo wako wa kuweka. Jaribu tena.', // REVIEW
+  },
+
   demo: {
     starting: 'Tunaanzisha shamba lako la majaribio…', // REVIEW
     ready: 'Shamba lako la majaribio liko tayari.', // REVIEW
@@ -258,6 +305,8 @@ export const authCopy = {
       NOT_FOUND: 'Hatukupata ombi hilo. Tafadhali anza tena.',
       UNAUTHENTICATED: 'Muda wako wa kuingia umeisha. Tafadhali ingia tena.',
       DEMO_UNAVAILABLE: 'Shamba la majaribio linaandaliwa. Tafadhali jaribu tena baada ya dakika moja.', // REVIEW
+      MFA_INVALID_CODE: 'Msimbo huo si sahihi. Hakikisha saa ya simu yako iko sawa, kisha ujaribu tena.', // REVIEW
+      MFA_NOT_CONFIGURED: 'Kuingia kwa hatua mbili bado hakujawekwa kwenye seva. Muombe anayesimamia seva akuwekee.', // REVIEW
     },
     byFlow: {
       login: {

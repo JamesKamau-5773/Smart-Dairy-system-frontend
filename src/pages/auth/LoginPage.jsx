@@ -32,6 +32,8 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const passwordUpdated = state?.notice === 'passwordUpdated';
+  // The platform admin's pre-2FA session (10 minutes) ended before a code was entered.
+  const twoFactorTimedOut = state?.notice === 'twoFactorTimedOut';
 
   const switchAccount = () => {
     forgetLogin();
@@ -88,6 +90,12 @@ export default function LoginPage() {
       {passwordUpdated && !error && (
         <div className="mb-5">
           <AlertBanner type="success" message={copy.passwordUpdated} />
+        </div>
+      )}
+
+      {twoFactorTimedOut && !error && (
+        <div className="mb-5">
+          <AlertBanner type="info" message={copy.twoFactorTimedOut} />
         </div>
       )}
 
