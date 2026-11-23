@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import CooperativeAdminOnboardingPage from '../auth/CooperativeAdminOnboardingPage';
 import { onboardingApi } from '../../lib/backendApi';
 
-vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'COOP_ADMIN' } }) }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'ADMIN' } }) }));
 vi.mock('../../components/auth/InviteClaimPreview', () => ({ default: () => null }));
 vi.mock('../../lib/backendApi', async (importOriginal) => ({
   ...(await importOriginal()),

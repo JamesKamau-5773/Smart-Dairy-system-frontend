@@ -51,7 +51,7 @@ function renderWithProviders(ui) {
 
 describe('FastMilkLog', () => {
   beforeEach(() => {
-    sessionStorage.setItem('jivu_user', JSON.stringify({ name: 'Tester', role: 'Herdsman', tenant_id: 'tnt_riftvalley_01', farm_id: 'frm_rvd_main', farm_name: 'Rift Valley Dairies', token: 'mock' }));
+    sessionStorage.setItem('jivu_user', JSON.stringify({ name: 'Tester', role: 'FARM_HAND', tenant_id: 'tnt_riftvalley_01', farm_id: 'frm_rvd_main', farm_name: 'Rift Valley Dairies', token: 'mock' }));
   });
 
   it('renders header and disabled save without inputs', () => {

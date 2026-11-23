@@ -130,8 +130,9 @@ export default function MilkSafetyBoard() {
   const filters = useSafetyFilters();
   const { query, severity } = filters.values;
   const canRelease = hasRole(currentUser, ['FARMER']);
-  // The backend lets anyone who can see the board hold milk or record a test.
-  const canRecord = hasRole(currentUser, ['FARMER', 'VET', 'FARM_HAND']);
+  // POST /api/safety/holds and /milk-tests: FARMER, VETERINARY_DOCTOR and FARM_HAND (managers and
+  // supervisors inherit FARM_HAND on the backend too).
+  const canRecord = hasRole(currentUser, ['FARMER', 'VETERINARY_DOCTOR', 'FARM_HAND']);
 
   const boardQuery = useQuery({
     queryKey: ['hardlocks-board', tenantId, farmId],

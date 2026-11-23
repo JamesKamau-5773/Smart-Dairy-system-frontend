@@ -1,7 +1,7 @@
 import axios from 'axios';
 import apiClient, { resolveBackendAssetUrl } from './apiClient';
 import { httpClientConfig } from './httpClientConfig';
-import { getPermissionSet, getRoleSet, normalizeRole } from './roles';
+import { normalizeRole } from './roles';
 import { API_CONTRACTS, validateResponse } from './apiContracts';
 import { buildCalfMilkFeedPayload, normalizeMilkDisposition } from './milkDisposition';
 import { API_BASE_URL, BACKEND_BASE_URL } from './apiBaseUrl';
@@ -145,6 +145,9 @@ export function withCurrentToken(data, currentToken) {
   return { ...data, token: currentToken };
 }
 
+// Role fields older frontend versions worked out from the role and saved with the session.
+const DERIVED_ROLE_FIELDS = Object.freeze(['role_set', 'permission_set', 'organization_role', 'operational_role', 'farm_role']);
+
 /**
  * `allowCookieSession` accepts a response without a token as long as it names a
  * user: the browser is then authenticated by the HttpOnly cookie alone (Google
@@ -179,25 +182,15 @@ export function normalizeSessionUser(payload, { allowCookieSession = false } = {
   const tenantName = session.tenant_name ?? session.tenantName ?? session.cooperative_name ?? session.cooperativeName ?? null;
   const cooperativeId = session.cooperative_id ?? session.cooperativeId ?? session.tenant_id ?? session.tenantId ?? null;
   const cooperativeName = session.cooperative_name ?? session.cooperativeName ?? session.tenant_name ?? session.tenantName ?? null;
-  const roleSet = getRoleSet(session);
-  const permissionSet = getPermissionSet(session);
-  const organizationRole = session.organization_role
-    ?? session.organizational_role
-    ?? session.org_role
-    ?? normalizeRole(session);
-  const operationalRole = session.operational_role
-    ?? session.farm_role
-    ?? roleSet.find((role) => !['SUPER_ADMIN', 'ADMIN', 'FARM_ADMIN'].includes(role))
-    ?? null;
+  // The role is the backend's `role`, unchanged; anything else is no role (lib/roles.js).
+  // Role fields the frontend used to derive (role_set, organization_role, …) are dropped, so a
+  // session saved by an older version can't carry them back in.
+  const backendFields = { ...session };
+  DERIVED_ROLE_FIELDS.forEach((field) => { delete backendFields[field]; });
 
   return {
-    ...session,
+    ...backendFields,
     role: normalizeRole(session),
-    role_set: roleSet,
-    permission_set: permissionSet,
-    organization_role: organizationRole,
-    operational_role: operationalRole,
-    farm_role: session.farm_role ?? operationalRole,
     token: session.token ?? session.access_token ?? session.accessToken ?? payload?.token ?? payload?.access_token ?? payload?.accessToken ?? null,
     tenant_id: tenantId,
     tenant_name: tenantName,
@@ -217,19 +210,10 @@ export function normalizeTenantProfile(payload, fallback = {}) {
   const tenantId = profile.tenant_id ?? profile.tenantId ?? profile.cooperative_id ?? profile.cooperativeId ?? fallback.tenant_id ?? fallback.cooperative_id ?? null;
   const tenantName = profile.tenant_name ?? profile.tenantName ?? profile.cooperative_name ?? profile.cooperativeName ?? fallback.tenant_name ?? fallback.cooperative_name ?? null;
 
-  const mergedRoleSource = { ...fallback, ...profile };
-  const roleSet = getRoleSet(mergedRoleSource);
-  const permissionSet = getPermissionSet(mergedRoleSource);
-
   return {
     ...fallback,
     ...profile,
     role: normalizeRole(profile.role ? profile : fallback),
-    role_set: roleSet,
-    permission_set: permissionSet,
-    organization_role: profile.organization_role ?? profile.organizational_role ?? profile.org_role ?? fallback.organization_role ?? fallback.organizational_role ?? normalizeRole(mergedRoleSource),
-    operational_role: profile.operational_role ?? profile.farm_role ?? fallback.operational_role ?? fallback.farm_role ?? roleSet.find((role) => !['SUPER_ADMIN', 'ADMIN', 'FARM_ADMIN'].includes(role)) ?? null,
-    farm_role: profile.farm_role ?? profile.operational_role ?? fallback.farm_role ?? fallback.operational_role ?? null,
     tenant_id: tenantId,
     cooperative_id: profile.cooperative_id ?? profile.cooperativeId ?? tenantId,
     tenant_name: tenantName,

@@ -370,13 +370,13 @@ export default function App() {
             <Route
               path="finance/reports/dairy-unit-economics"
               element={
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'FARM_MANAGER']}>{renderLazyPage(DairyUnitEconomicsReport, 'Loading dairy unit economics report…')}</RoleRoute>
+                <RoleRoute allowedRoles={['ADMIN', 'FARM_MANAGER']}>{renderLazyPage(DairyUnitEconomicsReport, 'Loading dairy unit economics report…')}</RoleRoute>
               }
             />
             <Route
               path="finance/reports/animal-economics"
               element={
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'FARM_MANAGER']}>{renderLazyPage(AnimalEconomicsReport, 'Loading cow profitability...')}</RoleRoute>
+                <RoleRoute allowedRoles={['ADMIN', 'FARM_MANAGER']}>{renderLazyPage(AnimalEconomicsReport, 'Loading cow profitability...')}</RoleRoute>
               }
             />
 
@@ -384,7 +384,7 @@ export default function App() {
             <Route
               path="finance/ledger"
               element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+                <RoleRoute allowedRoles={['ADMIN']}>
                   {renderLazyPage(FinancialLedger, 'Loading financial ledger…')}
                 </RoleRoute>
               )}
@@ -392,7 +392,7 @@ export default function App() {
             <Route
               path="operations/inventory"
               element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+                <RoleRoute allowedRoles={['ADMIN']}>
                   {renderLazyPage(InventoryRegistry, 'Loading inventory…')}
                 </RoleRoute>
               )}
@@ -400,7 +400,7 @@ export default function App() {
             <Route
               path="operations/feed-formulation"
               element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+                <RoleRoute allowedRoles={['ADMIN']}>
                   {renderLazyPage(FeedFormulation, 'Loading feed mixing planner…')}
                 </RoleRoute>
               )}
@@ -408,7 +408,7 @@ export default function App() {
             <Route
               path="feed-nutrition/mix"
               element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+                <RoleRoute allowedRoles={['ADMIN']}>
                   {renderLazyPage(FeedFormulation, 'Loading feed mixing planner…')}
                 </RoleRoute>
               )}
@@ -418,7 +418,7 @@ export default function App() {
             <Route
               path="finance/buyers"
               element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+                <RoleRoute allowedRoles={['ADMIN']}>
                   {renderLazyPage(BuyersList, 'Loading buyers…')}
                 </RoleRoute>
               )}
@@ -426,7 +426,7 @@ export default function App() {
             <Route
               path="finance/customers/:customerId"
               element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+                <RoleRoute allowedRoles={['ADMIN']}>
                   {renderLazyPage(CustomerProfile, 'Loading customer profile…')}
                 </RoleRoute>
               )}
@@ -436,7 +436,7 @@ export default function App() {
             <Route
               path="operations/customers"
               element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'FARMER']}>
+                <RoleRoute allowedRoles={['ADMIN', 'FARMER']}>
                   {renderLazyPage(CustomersPage, 'Loading customer management...')}
                 </RoleRoute>
               )}
@@ -446,7 +446,7 @@ export default function App() {
             <Route
               path="hr/staff"
               element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'FARM_ADMIN', 'FARMER']}>
+                <RoleRoute allowedRoles={['ADMIN', 'FARM_ADMIN', 'FARMER']}>
                   {renderLazyPage(StaffRegistry, 'Loading staff registry…')}
                 </RoleRoute>
               )}
@@ -454,7 +454,7 @@ export default function App() {
             <Route
               path="hr/payroll"
               element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
+                <RoleRoute allowedRoles={['ADMIN']}>
                   {renderLazyPage(Payroll, 'Loading payroll…')}
                 </RoleRoute>
               )}
