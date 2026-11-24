@@ -12,6 +12,7 @@ import { normalizeNutritionRequestPayload } from './feedUtils';
 import { todayLocalIso } from './localDate';
 import { getApiErrorCode, getPlanErrorMessage } from './apiErrors';
 import { notifyDemoRefusal } from './demoRefusal';
+import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
 import { errorsCopy } from '../i18n/errors';
 import { getLocale } from '../i18n/locale';
 const HEALTH_BASE_URL = BACKEND_BASE_URL;
@@ -49,6 +50,7 @@ authClient.interceptors.request.use((config) => {
 // prompt as everywhere else.
 authClient.interceptors.response.use((response) => response, (error) => {
   notifyDemoRefusal(error);
+  if (notifyPlatformRefusal(error)) return heldRequest();
   return Promise.reject(error);
 });
 

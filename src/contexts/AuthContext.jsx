@@ -95,11 +95,15 @@ export function AuthProvider({ children }) {
         if (sessionUser) {
           let mergedUser = sessionUser;
 
-          try {
-            const profile = await tenantApi.profile();
-            mergedUser = normalizeTenantProfile(profile, sessionUser);
-          } catch {
-            // Tenant profile can fail for roles that do not belong to a specific cooperative.
+          // The platform admin has no farm tenant profile (and before two-factor the backend
+          // refuses it with 403 MFA_REQUIRED).
+          if (sessionUser.is_platform_admin !== true) {
+            try {
+              const profile = await tenantApi.profile();
+              mergedUser = normalizeTenantProfile(profile, sessionUser);
+            } catch {
+              // Tenant profile can fail for roles that do not belong to a specific cooperative.
+            }
           }
 
           const normalizedUser = normalizeSessionUser(mergedUser);

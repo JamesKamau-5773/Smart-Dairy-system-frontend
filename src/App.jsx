@@ -7,7 +7,8 @@ import { getPageKeyForPath } from './lib/pageRoutes';
 import { UNIT_HELPER_ROLES, canManageMembers } from './lib/navAccess';
 import { useLocale } from './i18n/useLocale';
 import { authCopy } from './i18n/auth';
-import { isPlatformAdmin } from './lib/platformSession';
+import { isPlatformAdmin, platformRoute } from './lib/platformSession';
+import PlatformRefusalRedirect from './components/auth/PlatformRefusalRedirect';
 
 // Import the StaffProvider to fix the useStaff context error
 import { StaffProvider } from './providers/StaffProvider';
@@ -32,6 +33,7 @@ const GoogleCompletePage = lazy(() => import('./pages/auth/GoogleCompletePage.js
 const DemoStartPage = lazy(() => import('./pages/auth/DemoStartPage.jsx'));
 const MfaEnrolPage = lazy(() => import('./pages/auth/MfaEnrolPage.jsx'));
 const MfaVerifyPage = lazy(() => import('./pages/auth/MfaVerifyPage.jsx'));
+const PlatformHomePage = lazy(() => import('./pages/platform/PlatformHomePage.jsx'));
 const CooperativeAdminOnboardingPage = lazy(() => import('./pages/auth/CooperativeAdminOnboardingPage.jsx'));
 const CustomerPortal = lazy(() => import('./pages/external/CustomerPortal.jsx'));
 const CommandCenter = lazy(() => import('./pages/CommandCenter.jsx'));
@@ -82,6 +84,8 @@ export const ProtectedRoute = ({ children }) => {
   if (!currentUser) return <Navigate to="/login" replace />;
   const gateRoute = getGateRoute(currentUser);
   if (gateRoute) return <Navigate to={gateRoute} replace />;
+  // The farm app shell is never shown to the platform admin (the backend refuses farm routes).
+  if (isPlatformAdmin(currentUser)) return <Navigate to={platformRoute(currentUser)} replace />;
 
   return children;
 };
@@ -242,6 +246,7 @@ export default function App() {
         Now any page, including Payroll and StaffRegistry, can call useStaff() without crashing.
       */}
       <StaffProvider>
+        <PlatformRefusalRedirect />
         <Routes key={locale}>
           <Route path="/register" element={renderPublicPage(RegisterPage, 'Loading registration…')} />
           <Route path="/login" element={renderPublicPage(LoginPage, 'Loading login…')} />
@@ -276,6 +281,10 @@ export default function App() {
           <Route
             path="/platform/two-factor"
             element={<PlatformAdminRoute>{renderPublicPage(MfaVerifyPage, authCopy.common.working)}</PlatformAdminRoute>}
+          />
+          <Route
+            path="/platform"
+            element={<PlatformAdminRoute>{renderPublicPage(PlatformHomePage, authCopy.common.working)}</PlatformAdminRoute>}
           />
           {/* The app shell is a pathless layout, so an unknown address falls through to the
               top-level not-found route below instead of being silently redirected. */}

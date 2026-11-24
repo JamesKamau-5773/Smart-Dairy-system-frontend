@@ -3,6 +3,13 @@
  * change. Values that need runtime data are functions; everything else is a string.
  */
 export const adminCopy = {
+  // Where the platform admin lands after two-factor, until the platform admin app exists.
+  platform: {
+    title: 'Platform admin area coming soon',
+    body: 'The tools for managing cooperatives and farms will be a separate app. There is nothing to do here yet.',
+    signedInAs: (name) => `Signed in as ${name}, platform admin.`,
+  },
+
   members: {
     inviteCreated: 'Member invitation created. Share the server-issued claim link below.',
     inviteFailed: 'Could not send this invitation. Check the details and try again.',

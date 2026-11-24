@@ -2,7 +2,7 @@ import React from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../AuthContext';
-import { authApi } from '../../lib/backendApi';
+import { authApi, tenantApi } from '../../lib/backendApi';
 import { clearSession, loadSession } from '../../lib/sessionStore';
 
 void React;
@@ -74,3 +74,18 @@ describe('AuthProvider session bootstrap', () => {
     expect(await screen.findByText('signed in as Wanjiru Kamau')).toBeTruthy();
   });
 });
+
+describe('AuthProvider start-up for the platform admin', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(cleanup);
+
+  it('does not ask for a farm tenant profile (refused before two-factor)', async () => {
+    loadSession.mockResolvedValue(null);
+    authApi.me.mockResolvedValue({ id: 1, name: 'Platform Admin', role: 'SUPER_ADMIN', cookie_session: true, tenant_id: 'tenant_1', is_platform_admin: true, mfa_enrolled: true, mfa_verified: false });
+    renderProvider();
+
+    expect(await screen.findByText('signed in as Platform Admin')).toBeTruthy();
+    expect(tenantApi.profile).not.toHaveBeenCalled();
+  });
+});
+

@@ -1,5 +1,11 @@
 /** Kiswahili for admin.en.js; keys and function arguments match the English file. */
 export const adminCopy = {
+  platform: {
+    title: 'Eneo la msimamizi wa mfumo linakuja hivi karibuni', // REVIEW
+    body: 'Zana za kusimamia vyama vya ushirika na mashamba zitakuwa programu tofauti. Hakuna cha kufanya hapa kwa sasa.', // REVIEW
+    signedInAs: (name) => `Umeingia kama ${name}, msimamizi wa mfumo.`, // REVIEW
+  },
+
   members: {
     inviteCreated: 'Mwaliko wa mwanachama umeundwa. Shiriki kiungo kilichotolewa na mfumo hapa chini.',
     inviteFailed: 'Imeshindwa kutuma mwaliko huu. Angalia taarifa kisha ujaribu tena.',
