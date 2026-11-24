@@ -100,7 +100,7 @@ export default function MfaVerifyPage() {
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            className="tabular-nums"
+            className="code-text"
           />
         ) : (
           <OneTimeCodeField ref={fieldRef} id="mfa-verify-code" value={code} onValueChange={setCode} error={fieldError} />

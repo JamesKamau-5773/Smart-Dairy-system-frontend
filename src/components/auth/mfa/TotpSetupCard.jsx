@@ -21,7 +21,7 @@ export default function TotpSetupCard({ otpauthUri, secret }) {
       <div className="rounded-card border border-ink/10 bg-surface p-4">
         <p className="text-meta text-ink-muted">{copy.manualKey}</p>
         <div className="mt-1 flex items-center justify-between gap-3">
-          <span className="min-w-0 break-all text-body-strong tabular-nums text-ink-900" data-testid="totp-secret">{groupKey(secret)}</span>
+          <span className="code-text min-w-0 break-all text-body-strong text-ink-900" data-testid="totp-secret">{groupKey(secret)}</span>
           <button type="button" onClick={() => copyKey(String(secret ?? '').replace(/\s+/g, ''))} className="btn-ghost shrink-0 text-control">
             <span aria-live="polite">{copied ? copy.keyCopied : copy.copyKey}</span>
           </button>

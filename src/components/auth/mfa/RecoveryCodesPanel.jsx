@@ -22,7 +22,7 @@ export default function RecoveryCodesPanel({ codes, onContinue, pending = false 
     <div className="space-y-5">
       <ol aria-label={copy.recoveryListLabel} className="grid grid-cols-2 gap-2 rounded-card border border-ink/10 bg-surface p-4">
         {codes.map((code) => (
-          <li key={code} className="text-body-strong tabular-nums text-ink-900">{code}</li>
+          <li key={code} className="code-text text-body-strong text-ink-900">{code}</li>
         ))}
       </ol>
 

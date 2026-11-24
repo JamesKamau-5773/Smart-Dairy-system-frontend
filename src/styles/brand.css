@@ -186,6 +186,12 @@
 }
 
 @layer components {
+  /* Codes people copy by hand (2FA keys, recovery codes): Inter's contextual alternates draw the
+   * "x" in "4x7" as a multiplication sign, which reads as a different character. */
+  .code-text {
+    font-feature-settings: 'calt' 0, 'tnum' 1;
+  }
+
   .card-machined {
     position: relative;
     overflow: hidden;
