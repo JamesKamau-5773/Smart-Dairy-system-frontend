@@ -20,7 +20,7 @@ const unverified = admin({ mfa_enrolled: true, mfa_verified: false });
 const farmer = { id: 2, role: 'FARMER', tenant_type: 'single', tenant_id: 'tenant_2', cooperative_id: 'tenant_2', farm_id: 'farm_2', page_access: ['dashboard'], is_platform_admin: false, mfa_enrolled: false, mfa_verified: false };
 
 function renderApp(path, user, extra = {}) {
-  useAuth.mockReturnValue({ currentUser: user, isLoading: false, logout: vi.fn(), refreshUser: vi.fn(async () => user), ...extra });
+  useAuth.mockReturnValue({ currentUser: user, isLoading: false, sessionConfirmed: true, logout: vi.fn(), refreshUser: vi.fn(async () => user), ...extra });
   return render(
     <MemoryRouter initialEntries={[path]}>
       <PlatformRefusalRedirect />

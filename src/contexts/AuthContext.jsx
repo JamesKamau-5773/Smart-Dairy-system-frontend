@@ -16,6 +16,10 @@ export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  // The user restored from this device's storage, until GET /auth/me confirms it. Any user the
+  // server answered with (sign-in, /me, 2FA) is a different object, so it counts as confirmed.
+  const [unconfirmedUser, setUnconfirmedUser] = useState(null);
+  const [confirmUnreachable, setConfirmUnreachable] = useState(false);
 
   // Farm calendar dates follow the backend's timezone once the session reports it.
   useEffect(() => {
@@ -48,6 +52,7 @@ export function AuthProvider({ children }) {
           // working from cached data and the offline queue without a connection.
           tenantRef.tenantId = restoredUser.tenant_id ?? restoredUser.cooperative_id ?? null;
           tenantRef.farmId = restoredUser.farm_id ?? null;
+          setUnconfirmedUser(restoredUser);
           setCurrentUser(restoredUser);
           setIsLoading(false);
 
@@ -66,6 +71,7 @@ export function AuthProvider({ children }) {
             if (cancelled) return;
             if (!isSessionRejected(error)) {
               console.warn('Could not verify the saved session; continuing with it.', error);
+              setConfirmUnreachable(true);
               return;
             }
 
@@ -225,6 +231,7 @@ export function AuthProvider({ children }) {
     const user = await authApi.me();
     await updateSession(user);
     setSessionExpired(false);
+    setConfirmUnreachable(false);
     return normalizeSessionUser(user);
   };
 
@@ -243,9 +250,15 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // True once the server has answered for the current user in this page load. Farm pages may run
+  // on the saved session without it (offline); platform and admin screens wait for it.
+  const sessionConfirmed = Boolean(currentUser) && currentUser !== unconfirmedUser;
+  // Confirmation failed for lack of a connection (not a rejection): those screens can say so.
+  const sessionUnconfirmable = !sessionConfirmed && confirmUnreachable;
+
   return React.createElement(
     AuthContext.Provider,
-    { value: { currentUser, login, startDemo, register, claimAccount, completeRequiredPasswordReset, logout, updateSession, refreshUser, replaceSession, isLoading, sessionExpired } },
+    { value: { currentUser, login, startDemo, register, claimAccount, completeRequiredPasswordReset, logout, updateSession, refreshUser, replaceSession, isLoading, sessionExpired, sessionConfirmed, sessionUnconfirmable } },
     children,
   );
 }

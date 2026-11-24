@@ -10,6 +10,7 @@ import { authCopy } from './i18n/auth';
 import { isPlatformAdmin, platformRoute } from './lib/platformSession';
 import PlatformRefusalRedirect from './components/auth/PlatformRefusalRedirect';
 import PlatformSessionWatcher from './components/auth/PlatformSessionWatcher';
+import ConfirmedSessionGate from './components/auth/ConfirmedSessionGate';
 
 // Import the StaffProvider to fix the useStaff context error
 import { StaffProvider } from './providers/StaffProvider';
@@ -180,13 +181,15 @@ export const RoleRoute = ({ children, allowedRoles = [], allow = null }) => {
 
 /**
  * Screens only the platform admin may open (two-factor and the platform area). The backend's
- * `is_platform_admin` decides; everyone else goes to their own landing page.
+ * `is_platform_admin` decides, read from /me in this page load (never from storage alone);
+ * everyone else goes to their own landing page.
  */
 export const PlatformAdminRoute = ({ children }) => {
-  const { currentUser, isLoading } = useAuth();
+  const { currentUser, isLoading, sessionConfirmed } = useAuth();
 
   if (isLoading) return <PublicRouteFallback label={authCopy.common.working} />;
   if (!currentUser) return <Navigate to="/login" replace />;
+  if (!sessionConfirmed) return <ConfirmedSessionGate variant="card" />;
   if (!isPlatformAdmin(currentUser)) return <Navigate to={getDefaultRoute(currentUser)} replace />;
 
   return children;
@@ -305,9 +308,12 @@ export default function App() {
             <Route
               path="cooperative-admin/members"
               element={(
-                <RoleRoute allow={canManageMembers}>
-                  {renderLazyPage(CooperativeAdminOnboardingPage, 'Loading member onboarding…')}
-                </RoleRoute>
+                // Admin screen: only after /me has confirmed the role in this page load.
+                <ConfirmedSessionGate>
+                  <RoleRoute allow={canManageMembers}>
+                    {renderLazyPage(CooperativeAdminOnboardingPage, 'Loading member onboarding…')}
+                  </RoleRoute>
+                </ConfirmedSessionGate>
               )}
             />
             <Route path="cooperative-admin" element={<Navigate to="/cooperative-admin/members" replace />} />

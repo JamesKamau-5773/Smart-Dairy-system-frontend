@@ -25,9 +25,14 @@ vi.mock('../../lib/sessionStore', () => ({
 const savedSession = { id: 7, name: 'Wanjiru', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', token: 'saved-token' };
 
 function SessionProbe() {
-  const { currentUser, isLoading } = useAuth();
+  const { currentUser, isLoading, sessionConfirmed, sessionUnconfirmable } = useAuth();
   if (isLoading) return <p>loading</p>;
-  return <p>{currentUser ? `signed in as ${currentUser.name}` : 'signed out'}</p>;
+  return (
+    <>
+      <p>{currentUser ? `signed in as ${currentUser.name}` : 'signed out'}</p>
+      <p>{sessionConfirmed ? 'confirmed' : sessionUnconfirmable ? 'unconfirmable' : 'unconfirmed'}</p>
+    </>
+  );
 }
 
 const renderProvider = () => render(<AuthProvider><SessionProbe /></AuthProvider>);
@@ -86,6 +91,32 @@ describe('AuthProvider start-up for the platform admin', () => {
 
     expect(await screen.findByText('signed in as Platform Admin')).toBeTruthy();
     expect(tenantApi.profile).not.toHaveBeenCalled();
+  });
+});
+
+describe('confirming the saved session against /me', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    loadSession.mockResolvedValue(savedSession);
+  });
+  afterEach(cleanup);
+
+  it('opens from storage unconfirmed, then confirmed once /me answers', async () => {
+    let answer;
+    authApi.me.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    renderProvider();
+    expect(await screen.findByText('signed in as Wanjiru')).toBeTruthy();
+    expect(screen.getByText('unconfirmed')).toBeTruthy();
+
+    answer({ ...savedSession, name: 'Wanjiru' });
+    expect(await screen.findByText('confirmed')).toBeTruthy();
+  });
+
+  it('marks the session unconfirmable (not signed out) when /me cannot be reached', async () => {
+    authApi.me.mockRejectedValue(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }));
+    renderProvider();
+    expect(await screen.findByText('unconfirmable')).toBeTruthy();
+    expect(screen.getByText('signed in as Wanjiru')).toBeTruthy();
   });
 });
 

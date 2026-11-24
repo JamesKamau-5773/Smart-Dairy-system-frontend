@@ -40,7 +40,7 @@ function SectionTitle({ groupId, title }) {
 }
 
 export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }) {
-  const { currentUser } = useAuth();
+  const { currentUser, sessionConfirmed } = useAuth();
   const location = useLocation();
   const [collapsedGroups, setCollapsedGroups] = useState({});
 
@@ -60,7 +60,8 @@ export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }
 
   // Who may see each link (roles, plan, page access). Paths, groups and order: lib/navRoutes.
   const canSee = {
-    memberOnboarding: canManageMemberAccess,
+    // An admin link: shown once /me has confirmed the role in this page load, not from storage alone.
+    memberOnboarding: canManageMemberAccess && sessionConfirmed,
     commandCenter: showCommandCenter,
     production: canSeeProductionLog(currentUser),
     milkUsage: hasPageAccess(currentUser, 'production'),
