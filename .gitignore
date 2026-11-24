@@ -17,6 +17,9 @@ dist-ssr
 .env.*
 !.env.example
 !.env.production
+# Any other env file (e.g. e2e/manual/journey-backend.env); commit only the .example copy.
+*.env
+!*.env.example
 
 # Sensitive data and credentials
 .secrets
@@ -54,3 +57,6 @@ coverage
 .vitest
 playwright-report
 test-results
+
+# Local audit reports (docs/audit-*.md): working notes, not committed.
+docs/audit-*.md
