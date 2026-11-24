@@ -9,6 +9,7 @@ import { useLocale } from './i18n/useLocale';
 import { authCopy } from './i18n/auth';
 import { isPlatformAdmin, platformRoute } from './lib/platformSession';
 import PlatformRefusalRedirect from './components/auth/PlatformRefusalRedirect';
+import PlatformSessionWatcher from './components/auth/PlatformSessionWatcher';
 
 // Import the StaffProvider to fix the useStaff context error
 import { StaffProvider } from './providers/StaffProvider';
@@ -247,6 +248,7 @@ export default function App() {
       */}
       <StaffProvider>
         <PlatformRefusalRedirect />
+        <PlatformSessionWatcher />
         <Routes key={locale}>
           <Route path="/register" element={renderPublicPage(RegisterPage, 'Loading registration…')} />
           <Route path="/login" element={renderPublicPage(LoginPage, 'Loading login…')} />

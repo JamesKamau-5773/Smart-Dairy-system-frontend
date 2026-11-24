@@ -90,6 +90,7 @@ export const authCopy = {
     createFarmAccount: 'Create your farm account',
     passwordUpdated: 'Password updated. Log in with your new password.',
     twoFactorTimedOut: 'Your sign-in timed out before the code was entered. Log in again.',
+    platformSessionEnded: 'Your platform admin session has ended. Log in again to continue.',
   },
 
   google: {

@@ -85,6 +85,7 @@ export const authCopy = {
     createFarmAccount: 'Fungua akaunti ya shamba lako',
     passwordUpdated: 'Nenosiri limebadilishwa. Ingia kwa nenosiri jipya.',
     twoFactorTimedOut: 'Muda wa kuingia uliisha kabla ya kuweka msimbo. Ingia tena.', // REVIEW
+    platformSessionEnded: 'Muda wako wa msimamizi wa mfumo umeisha. Ingia tena ili kuendelea.', // REVIEW
   },
 
   google: {
