@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { INDEXNOW_KEY_FILE } from '../crawlerFiles.js';
 import { routeRequest, siteDevServer } from '../devServer.js';
 
 const route = (url, mode = 'preview', { method = 'GET', accept = 'text/html,application/xhtml+xml' } = {}) => {
@@ -47,6 +48,21 @@ describe('dev server plugin', () => {
       middleware(req, {}, () => { called = true; });
       expect(called).toBe(true);
       expect(req.url).toBe(hook === 'configureServer' ? '/index.html' : '/features/milk-records.html');
+    }
+  });
+});
+
+describe('generated files', () => {
+  it('serves robots.txt, sitemap.xml, llms.txt and the IndexNow key', () => {
+    let middleware;
+    siteDevServer().configurePreviewServer({ middlewares: { use: (fn) => { middleware = fn; } } });
+    for (const [file, type] of [['robots.txt', 'text/plain'], ['sitemap.xml', 'application/xml'], ['llms.txt', 'text/plain'], [INDEXNOW_KEY_FILE, 'text/plain']]) {
+      const res = { headers: {}, setHeader(key, value) { this.headers[key] = value; }, end(body) { this.body = body; } };
+      const next = vi.fn();
+      middleware({ url: `/${file}`, method: 'GET', headers: { accept: 'text/html' } }, res, next);
+      expect(next).not.toHaveBeenCalled();
+      expect(res.headers['Content-Type']).toContain(type);
+      expect(res.body.length).toBeGreaterThan(10);
     }
   });
 });

@@ -1,8 +1,10 @@
 import path from 'node:path';
+import { crawlerFiles } from './crawlerFiles.js';
 import { findVersion, outputFile } from './pages.js';
 
 /*
  * Routing for `vite` and `vite preview`, the same as vercel.json in production:
+ * - the generated crawler files (robots.txt, sitemap.xml, llms.txt, the IndexNow key);
  * - public pages: in dev, index.html rendered for the requested page (sitePlugin reads the
  *   original URL); in preview, the built file (/features/milk-records -> /features/milk-records.html);
  * - anything with a file extension: static files, or a 404;
@@ -28,9 +30,20 @@ export function routeRequest(req, mode) {
   req.url = '/app.html';
 }
 
+/** Serves a generated crawler file, or returns false. */
+function serveCrawlerFile(req, res, files) {
+  const fileName = req.url.split('?')[0].slice(1);
+  const file = req.method === 'GET' || req.method === 'HEAD' ? files[fileName] : undefined;
+  if (!file) return false;
+  res.setHeader('Content-Type', file.contentType);
+  res.end(req.method === 'HEAD' ? undefined : file.source);
+  return true;
+}
+
 /** Vite plugin for the dev and preview servers. */
 export function siteDevServer() {
-  const middleware = (mode) => (req, _res, next) => {
+  const middleware = (mode) => (req, res, next) => {
+    if (serveCrawlerFile(req, res, crawlerFiles())) return;
     routeRequest(req, mode);
     next();
   };

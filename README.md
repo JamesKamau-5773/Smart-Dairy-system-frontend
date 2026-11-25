@@ -8,8 +8,9 @@ This repo holds two things built together by Vite:
 
 - **The public pages** (`/`, `/features/*`, `/about`, and the same under `/sw` in Kiswahili):
   static HTML generated at build time from `src/site/`: business details in `config.js`, the
-  route list in `pages.js`, and the English and Kiswahili text in `copy/`. Draft pages and
-  Kiswahili are built but `noindex` until published.
+  route list in `pages.js`, and the English and Kiswahili text in `copy/`. The route list also
+  drives `robots.txt`, `sitemap.xml`, `llms.txt`, IndexNow and the Vercel rewrites. Draft pages
+  and Kiswahili are built but `noindex` until published.
 - **The app** (`/app.html` and every signed-in route): a React single-page app, installable as
   a PWA.
 
@@ -76,6 +77,7 @@ address switches scenario without a restart. Builds never include it (`src/dev/m
 | `npm run test:e2e:full` | The same journeys against a real backend (`E2E_BASE_URL`, default `http://localhost:5173`) |
 | `npm run images` | Regenerates the landing page's AVIF, WebP and JPEG photo sizes (needs ImageMagick 7 or 6.9.12+) |
 | `npm run vercel-config` | Rewrites `vercel.json` from `src/site/`. A test fails while it is out of date. |
+| `npm run indexnow` | Tells IndexNow (Bing and others) about the published URLs. Run after a production deploy; `-- --dry-run` prints the request only. |
 
 Before opening a pull request, run `npx vitest run`, `npm run lint` and `npm run build`.
 

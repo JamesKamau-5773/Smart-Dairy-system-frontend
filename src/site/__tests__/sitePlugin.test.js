@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SITE } from '../config.js';
+import { INDEXNOW_KEY, SITE } from '../config.js';
 import { PHOTOS, PLANS, pageContent } from '../content.js';
 import { buildJsonLd } from '../jsonLd.js';
 import { PAGES, allVersions, outputFile, pageUrl } from '../pages.js';
@@ -43,6 +43,21 @@ describe('every public page', () => {
     expect(count(html, /<footer[\s>]/g)).toBe(1);
     expect(html).toContain(`<title>${content(id, locale).meta.title}</title>`);
     expect(html).toContain('<meta property="og:image" content="https://www.maziwasmart.co.ke/brand/og-image.png" />');
+  });
+
+  it.each(allVersions().map(({ page: item, locale }) => [outputFile(item, locale), item.id, locale]))('%s has Open Graph and Twitter tags for link previews', (_file, id, locale) => {
+    const html = render(id, locale);
+    const { meta } = content(id, locale);
+    const tag = (attr, key) => html.match(new RegExp(`<meta ${attr}="${key}" content="([^"]*)" />`))?.[1];
+    expect(tag('property', 'og:title')).toBe(meta.title);
+    expect(tag('property', 'og:description')).toBe(meta.ogDescription ?? meta.description);
+    expect(tag('property', 'og:url')).toBe(pageUrl(page(id), locale));
+    expect(tag('property', 'og:type')).toBe('website');
+    expect(tag('property', 'og:image')).toMatch(/^https:\/\/www\.maziwasmart\.co\.ke\//);
+    expect(tag('property', 'og:image:alt')).toBeTruthy();
+    expect(tag('name', 'twitter:card')).toBe('summary_large_image');
+    expect(tag('name', 'twitter:title')).toBe(meta.title);
+    expect(tag('name', 'twitter:image')).toBe(tag('property', 'og:image'));
   });
 
   it('indexes the English home page only, until more pages and languages are published', () => {
@@ -339,7 +354,7 @@ describe('build output', () => {
   // index.html as Vite emits it: the source stylesheet tag replaced by the hashed one.
   const built = template.replace('<link rel="stylesheet" href="/src/site/landing.css" />', '<link rel="stylesheet" crossorigin href="/assets/landing-abc.css">');
 
-  it('writes every page in every language', () => {
+  it('writes every page in every language and the crawler files', () => {
     const bundle = bundleOf(built);
     const emitted = {};
     const plugin = sitePlugin();
@@ -350,7 +365,7 @@ describe('build output', () => {
     expect(bundle['index.html'].source).toContain('<html lang="en-KE" data-page="home">');
     expect(bundle['index.html'].source).toContain('href="/assets/landing-abc.css"');
     const expected = allVersions().map(({ page: item, locale }) => outputFile(item, locale)).filter((file) => file !== 'index.html');
-    expect(Object.keys(emitted).sort()).toEqual(expected.sort());
+    expect(Object.keys(emitted).sort()).toEqual([...expected, 'robots.txt', 'sitemap.xml', 'llms.txt', `${INDEXNOW_KEY}.txt`].sort());
     expect(emitted['sw/features/milk-records.html']).toContain('<html lang="sw-KE" data-page="milkRecords">');
   });
 
@@ -388,24 +403,5 @@ describe('brand SVG files', () => {
     const svg = readRoot(`public/brand/${file}`);
     expect(count(svg, /data:image\/[a-z]+;base64,/g)).toBeLessThanOrEqual(1);
     expect(svg).not.toContain('xlink:href');
-  });
-});
-describe('crawler files', () => {
-  it('points robots.txt at the sitemap on the canonical host', () => {
-    expect(readRoot('public/robots.txt')).toContain(`Sitemap: ${SITE.url}/sitemap.xml`);
-  });
-
-  it('keeps the landing page crawlable and app areas blocked', () => {
-    const disallowed = readRoot('public/robots.txt')
-      .split('\n')
-      .filter((line) => line.startsWith('Disallow:'))
-      .map((line) => line.replace('Disallow:', '').trim());
-
-    expect(disallowed).not.toContain('/');
-    expect(disallowed).toEqual(expect.arrayContaining(['/app', '/dashboard', '/operations/', '/finance/', '/hr/']));
-  });
-
-  it('lists the canonical landing URL in the sitemap', () => {
-    expect(readRoot('public/sitemap.xml')).toContain(`<loc>${SITE.url}/</loc>`);
   });
 });

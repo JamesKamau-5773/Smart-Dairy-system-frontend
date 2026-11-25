@@ -1,7 +1,7 @@
 /**
- * The one config for the public site: business details and languages. Everything else reads
- * these values: the public pages and their metadata, JSON-LD, and the app's own use of the
- * business name and phone number.
+ * The one config for the public site: business details, languages and the IndexNow key.
+ * Everything else reads these values: the public pages and their metadata, JSON-LD,
+ * robots.txt, sitemap.xml, llms.txt, and the app's own use of the business name and phone.
  *
  * Plain data only: the app bundle imports this file too.
  */
@@ -69,6 +69,12 @@ export const APP_PATHS = Object.freeze({
   demo: '/demo',
 });
 
+
+/**
+ * IndexNow key (https://www.indexnow.org). Public by design: the build serves it at
+ * /<key>.txt, and `npm run indexnow` sends it with the URLs to submit.
+ */
+export const INDEXNOW_KEY = 'b461eec5ca7c155b05cb341b51781483';
 
 /** Values that still hold stand-ins. `vite build` warns until the list is empty. */
 export const placeholders = ({ site = SITE } = {}) => [

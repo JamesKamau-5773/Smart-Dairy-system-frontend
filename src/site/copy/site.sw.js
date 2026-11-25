@@ -61,4 +61,9 @@ export const siteCopy = {
     cta: 'Ng’ombe wa maziwa wakila pamoja kwenye hori', // REVIEW
   },
   ogImageAlt: 'Programu ya Maziwa Smart ya kusimamia shamba la maziwa', // REVIEW
+  llms: {
+    register: 'Fungua akaunti ya shamba.', // REVIEW
+    login: 'Ingia kwenye shamba lililopo.', // REVIEW
+    demo: 'Tazama shamba la majaribio bila kufungua akaunti.', // REVIEW
+  },
 };

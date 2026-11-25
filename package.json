@@ -11,6 +11,7 @@
     "build": "vite build",
     "images": "node scripts/landing-images.js",
     "vercel-config": "node scripts/vercel-config.js",
+    "indexnow": "node scripts/indexnow.js",
     "test": "vitest",
     "test:watch": "vitest --watch",
     "lint": "eslint .",

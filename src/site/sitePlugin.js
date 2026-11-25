@@ -1,16 +1,18 @@
 import path from 'node:path';
 import { placeholders } from './config.js';
 import { pageContent } from './content.js';
+import { crawlerFiles } from './crawlerFiles.js';
 import { PAGES, allVersions, findVersion, outputFile } from './pages.js';
 import { renderDocument } from './renderDocument.js';
 
 /**
- * Renders the public pages from index.html (the one template).
+ * Renders the public pages from index.html (the one template) and writes the crawler files.
  *
  * - Dev: index.html is rendered for the requested page (see devServer.js), with Vite's own
  *   script and stylesheet tags.
  * - Build: Vite processes index.html once (hashed script and stylesheet tags); then every page
- *   in every language is rendered from that output.
+ *   in every language is rendered from that output, and robots.txt, sitemap.xml, llms.txt and
+ *   the IndexNow key are emitted.
  * The SPA shell (app.html) is left untouched.
  */
 export function sitePlugin() {
@@ -46,6 +48,9 @@ export function sitePlugin() {
           const fileName = outputFile(page, locale);
           if (fileName === 'index.html') shell.source = html;
           else this.emitFile({ type: 'asset', fileName, source: html });
+        }
+        for (const [fileName, { source }] of Object.entries(crawlerFiles())) {
+          this.emitFile({ type: 'asset', fileName, source });
         }
       },
     },

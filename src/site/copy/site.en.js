@@ -3,7 +3,7 @@
  * photo descriptions. Same keys as site.sw.js. Page-specific text is in landing.en.js and pages.en.js.
  */
 export const siteCopy = {
-  // One sentence on what Maziwa Smart is: the JSON-LD product description.
+  // One sentence on what Maziwa Smart is: the JSON-LD product description and the llms.txt summary.
   summary: 'Dairy farm management software for Kenyan farmers: milk records, herd and breeding, feed, buyers, finances and staff, with offline support.',
   skipLink: 'Skip to content',
   topBar: {
@@ -61,4 +61,10 @@ export const siteCopy = {
     cta: 'Dairy cows feeding side by side at a trough',
   },
   ogImageAlt: 'Maziwa Smart dairy farm management software',
+  // llms.txt: the short notes after its "Optional" links (sign up, log in, demo).
+  llms: {
+    register: 'Create a farm account.',
+    login: 'Sign in to an existing farm.',
+    demo: 'Look around a demo farm without creating an account.',
+  },
 };
