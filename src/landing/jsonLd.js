@@ -42,7 +42,7 @@ export const buildJsonLd = () => {
         legalName: SITE.legalName,
         url: `${SITE.url}/`,
         logo: SITE.logo,
-        email: SITE.email,
+        ...(SITE.email && { email: SITE.email }),
         telephone: SITE.phone,
         address: {
           '@type': 'PostalAddress',
@@ -54,7 +54,7 @@ export const buildJsonLd = () => {
           '@type': 'ContactPoint',
           contactType: 'customer support',
           telephone: SITE.phone,
-          email: SITE.email,
+          ...(SITE.email && { email: SITE.email }),
           areaServed: 'KE',
           availableLanguage: ['English', 'Swahili'],
         },

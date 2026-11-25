@@ -35,7 +35,7 @@
  */
 
 export const PLACEHOLDERS = [
-  'SITE.email (temporary address)',
+  'SITE.email (empty: no email is shown)',
   'SITE.address',
   'SITE.legalName',
   'SITE.sameAs',
@@ -52,7 +52,8 @@ export const SITE = {
   phone: '+254 758 763 260', // international format for tel: links and JSON-LD
   phoneDisplay: '0758 763 260',
   whatsapp: '254758763260', // international format, digits only (used in wa.me links)
-  email: 'jamesnk5773@gmail.com', // TODO: temporary, replace with a domain address
+  // The public business email. Empty: the footer email card and the JSON-LD email are left out.
+  email: '',
   address: {
     locality: 'Nairobi', // TODO
     region: 'Nairobi County', // TODO
@@ -71,11 +72,11 @@ export const SEO = {
   ogImageAlt: 'Maziwa Smart dairy farm management software',
 };
 
-/** Contact links, built once from SITE and reused by the top bar, pricing, closing CTA and footer. */
+/** Contact links, built once from SITE and reused by the top bar, pricing, closing CTA and footer. `email` is null while SITE.email is empty. */
 export const CONTACT = {
   phone: { label: 'Call us', value: SITE.phoneDisplay, href: `tel:${SITE.phone.replace(/\s+/g, '')}` },
   whatsapp: { label: 'WhatsApp', value: SITE.phoneDisplay, href: `https://wa.me/${SITE.whatsapp}` },
-  email: { label: 'Email', value: SITE.email, href: `mailto:${SITE.email}` },
+  email: SITE.email ? { label: 'Email', value: SITE.email, href: `mailto:${SITE.email}` } : null,
 };
 
 /** Where the page's calls to action go. */
@@ -469,7 +470,7 @@ export const FOOTER = {
   contacts: [
     { ...CONTACT.phone, icon: 'phone', mono: true },
     { ...CONTACT.whatsapp, icon: 'message-circle', mono: true },
-    { ...CONTACT.email, icon: 'mail' },
+    ...(CONTACT.email ? [{ ...CONTACT.email, icon: 'mail' }] : []),
   ],
   rights: 'All rights reserved.',
   // Hidden until the pages exist: a link renders only when it has an href.

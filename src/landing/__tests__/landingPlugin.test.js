@@ -141,13 +141,25 @@ describe('pricing', () => {
 });
 
 describe('contact details and actions', () => {
-  it('builds every phone, WhatsApp and email link from SITE', () => {
+  it('builds every phone and WhatsApp link from SITE', () => {
     const html = renderedLanding();
     expect(occurrences(html, 'href="tel:')).toBe(occurrences(html, `href="${CONTACT.phone.href}"`));
     expect(occurrences(html, 'href="https://wa.me/')).toBe(occurrences(html, `href="${CONTACT.whatsapp.href}"`));
     expect(occurrences(html, `href="${CONTACT.whatsapp.href}"`)).toBe(4); // top bar, pricing, closing CTA, footer
-    expect(count(html, /href="mailto:/g)).toBe(1);
-    expect(html).toContain(`href="mailto:${SITE.email}"`);
+  });
+
+  it('shows no email while SITE.email is empty', () => {
+    const html = renderedLanding();
+    expect(SITE.email).toBe('');
+    expect(CONTACT.email).toBeNull();
+    expect(html).not.toContain('mailto:');
+    expect(JSON.stringify(buildJsonLd())).not.toContain('"email"');
+  });
+
+  it('keeps any Gmail address out of the committed public files', () => {
+    for (const file of ['src/landing/content.js', 'design-reference/landing-reference.dc.html', 'index.html', 'app.html']) {
+      expect(readRoot(file), file).not.toMatch(/@gmail\.com/i);
+    }
   });
 
   it('renders every live demo control as the shared action button', () => {
