@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pageContent } from '../content.js';
-import { ACTIONS, DEMO_PATH, initActions, initShowcaseTabs, resetBusyActions, startDemo } from '../landing.js';
+import { ACTIONS, DEMO_PATH, initActions, initLocaleMemory, initShowcaseTabs, rememberLocale, resetBusyActions, startDemo } from '../landing.js';
 import { PAGES } from '../pages.js';
+import { LOCALE_STORAGE_KEY } from '../../i18n/localeStorageKey.js';
 import { demoButton } from '../parts/demoButton.js';
 import { showcaseTabs } from '../sections/showcase.js';
 
@@ -97,5 +98,42 @@ describe('Try the live demo', () => {
 
     expect(button.disabled).toBe(false);
     expect(button.hasAttribute('aria-busy')).toBe(false);
+  });
+});
+
+describe('remembered language', () => {
+  const storage = () => {
+    const values = new Map();
+    return { values, setItem: (key, value) => values.set(key, value) };
+  };
+  const page = (lang, body = '') => {
+    const doc = document.implementation.createHTMLDocument('');
+    doc.documentElement.lang = lang;
+    doc.body.innerHTML = body;
+    return doc;
+  };
+
+  it('remembers Kiswahili for the app when a Kiswahili page is read', () => {
+    const store = storage();
+    initLocaleMemory(page('sw-KE'), store);
+    expect(store.values.get(LOCALE_STORAGE_KEY)).toBe('sw');
+  });
+
+  it('leaves an app user\'s choice alone on an English page', () => {
+    const store = storage();
+    initLocaleMemory(page('en-KE'), store);
+    expect(store.values.has(LOCALE_STORAGE_KEY)).toBe(false);
+  });
+
+  it('remembers the language chosen in the header', () => {
+    const store = storage();
+    const doc = page('sw-KE', '<a href="/" data-locale-switch="en">English</a>');
+    initLocaleMemory(doc, store);
+    doc.querySelector('a').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    expect(store.values.get(LOCALE_STORAGE_KEY)).toBe('en');
+  });
+
+  it('carries on when storage is blocked', () => {
+    expect(() => rememberLocale('sw', { setItem: () => { throw new Error('blocked'); } })).not.toThrow();
   });
 });

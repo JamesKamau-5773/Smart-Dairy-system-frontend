@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SITE } from '../config.js';
 import { PHOTOS, PLANS, pageContent } from '../content.js';
 import { buildJsonLd } from '../jsonLd.js';
-import { PAGES, pageUrl } from '../pages.js';
+import { PAGES, allVersions, outputFile, pageUrl } from '../pages.js';
 import { photoVariants } from '../parts/picture.js';
 import { renderDocument } from '../renderDocument.js';
 import { faq } from '../sections/faq.js';
@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 describe('every public page', () => {
-  it.each([['home', 'en'], ['home', 'sw']])('%s in %s is a complete document', (id, locale) => {
+  it.each(allVersions().map(({ page: item, locale }) => [outputFile(item, locale), item.id, locale]))('%s is a complete document', (_file, id, locale) => {
     const html = render(id, locale);
     expect(html).not.toMatch(/\{\{[A-Z_]+\}\}|<!-- site:/);
     expect(html).toContain(`<html lang="${locale === 'en' ? 'en-KE' : 'sw-KE'}" data-page="${id}">`);
@@ -45,9 +45,11 @@ describe('every public page', () => {
     expect(html).toContain('<meta property="og:image" content="https://www.maziwasmart.co.ke/brand/og-image.png" />');
   });
 
-  it('indexes the English home page, and not Kiswahili until it is published', () => {
+  it('indexes the English home page only, until more pages and languages are published', () => {
     expect(render('home', 'en')).toContain('<meta name="robots" content="index, follow, max-image-preview:large" />');
-    expect(render('home', 'sw')).toContain('<meta name="robots" content="noindex, nofollow" />');
+    for (const [id, locale] of [['home', 'sw'], ['milkRecords', 'en'], ['about', 'sw']]) {
+      expect(render(id, locale), `${id} ${locale}`).toContain('<meta name="robots" content="noindex, nofollow" />');
+    }
   });
 
   it('adds reciprocal hreflang and og:locale:alternate once both languages are published', () => {
@@ -65,6 +67,7 @@ describe('every public page', () => {
   it('links a page to its other language only when that version is published or the page is a draft', () => {
     expect(render('home', 'en')).not.toContain('data-locale-switch');
     expect(render('home', 'sw')).toContain('<a href="/" hreflang="en-KE" lang="en" data-locale-switch="en"');
+    expect(render('milkRecords', 'en')).toContain('<a href="/sw/features/milk-records" hreflang="sw-KE" lang="sw" data-locale-switch="sw"');
     expect(render('home', 'en', BOTH)).toMatch(/<a href="\/sw" hreflang="sw-KE" lang="sw" data-locale-switch="sw" class="[^"]+">Kiswahili<\/a>/);
   });
 
@@ -86,7 +89,9 @@ describe('every public page', () => {
 
   it('leaves the SPA shell untouched', () => {
     const appHtml = readRoot('app.html');
-    expect(sitePlugin().transformIndexHtml.handler(appHtml, { filename: path.join(root, 'app.html') })).toBe(appHtml);
+    const plugin = sitePlugin();
+    plugin.configResolved({ command: 'serve' });
+    expect(plugin.transformIndexHtml.handler(appHtml, { filename: path.join(root, 'app.html') })).toBe(appHtml);
     expect(appHtml).toContain('<meta name="robots" content="noindex, nofollow" />');
   });
 });
@@ -100,14 +105,41 @@ describe('home page', () => {
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
   });
 
-  it('keeps the header and footer section links on the page', () => {
+  it('keeps section links on the page, and points them home from other pages', () => {
     expect(render()).toContain('<a href="#features"');
-    expect(render('home', 'sw')).toContain('<a href="#features"');
+    expect(render('about')).toContain('<a href="/#features"');
+    expect(render('about', 'sw')).toContain('<a href="/sw#features"');
   });
 
   it('marks the farmers\' English quotes on the Kiswahili page', () => {
     expect(render()).not.toContain('<blockquote lang=');
     expect(count(render('home', 'sw'), /<blockquote lang="en"/g)).toBe(content().testimonials.items.length);
+  });
+});
+
+describe('content pages', () => {
+  it('render their heading and section outline, and nothing for empty text', () => {
+    const html = render('milkRecords');
+    const { meta } = content('milkRecords');
+    expect(html).toMatch(new RegExp(`<h1 id="page-title"[^>]*>${meta.h1}</h1>`));
+    meta.sections.forEach((section) => expect(html).toContain(`>${section.heading}</h2>`));
+    expect(html).not.toMatch(/<p class="mt-4 text-\[17px\] leading-relaxed text-ink-700"><\/p>/);
+  });
+
+  it('render written paragraphs', () => {
+    const text = content('about');
+    const written = { ...text, meta: { ...text.meta, lead: 'Lead text.', sections: [{ heading: 'Why', body: ['One.', 'Two.'] }] } };
+    const html = renderDocument(template, written);
+    expect(html).toContain('Lead text.</p>');
+    expect(html).toContain('>One.</p>');
+    expect(html).toContain('>Two.</p>');
+  });
+
+  it('appear in the footer once published, and not while they are drafts', () => {
+    expect(render()).not.toContain('href="/features/milk-records"');
+    const pages = PAGES.map((item) => (item.id === 'milkRecords' ? { ...item, status: 'published' } : item));
+    const html = siteFooter({ name: SITE.name, year: 2026, footer: pageContent(page('home'), 'en', { pages }).footer });
+    expect(html).toContain('<a href="/features/milk-records" class="inline-flex min-h-11 items-center py-1 text-mist-300 hover:text-white">Milk records</a>');
   });
 });
 
@@ -123,6 +155,7 @@ describe('photos', () => {
     expect(eager[0]).toContain('src="/brand/logo-horizontal.svg"');
     expect(eager[1]).toContain('fetchpriority="high"');
     expect(eager[1]).toContain(PHOTOS.hero.name);
+    expect(count(render('about'), /rel="preload" as="image"/g)).toBe(1); // the header logo only
   });
 
   it('gives every photo alt text, every logo the product name or none, and every image dimensions', () => {
@@ -209,8 +242,8 @@ describe('contact details and actions', () => {
   });
 
   it('shows no email anywhere while SITE.email is empty', () => {
-    for (const locale of ['en', 'sw']) {
-      const html = render('home', locale);
+    for (const { page: item, locale } of allVersions()) {
+      const html = renderDocument(template, pageContent(item, locale));
       expect(html).not.toContain('mailto:');
       expect(html).not.toMatch(/gmail/i);
       expect(JSON.stringify(jsonLdOf(html))).not.toContain('"email"');
@@ -253,7 +286,7 @@ describe('schema.org JSON-LD', () => {
   it('emits Organization, WebSite, SoftwareApplication and FAQPage on the home page, Organization and WebSite elsewhere', () => {
     expect(types(render())).toEqual(['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage']);
     expect(types(render('home', 'sw'))).toEqual(['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage']);
-    expect(buildJsonLd(content('worksOffline'))['@graph'].map((node) => node['@type'])).toEqual(['Organization', 'WebSite']);
+    expect(types(render('worksOffline'))).toEqual(['Organization', 'WebSite']);
   });
 
   it('mirrors the visible FAQ exactly, in the page\'s language', () => {
@@ -299,6 +332,35 @@ describe('schema.org JSON-LD', () => {
   });
 });
 
+describe('build output', () => {
+  const bundleOf = (html) => ({
+    'index.html': { type: 'asset', fileName: 'index.html', source: html },
+  });
+  // index.html as Vite emits it: the source stylesheet tag replaced by the hashed one.
+  const built = template.replace('<link rel="stylesheet" href="/src/site/landing.css" />', '<link rel="stylesheet" crossorigin href="/assets/landing-abc.css">');
+
+  it('writes every page in every language', () => {
+    const bundle = bundleOf(built);
+    const emitted = {};
+    const plugin = sitePlugin();
+    plugin.configResolved({ command: 'build' });
+    expect(plugin.transformIndexHtml.handler(template, { filename: path.join(root, 'index.html') })).toBe(template);
+    plugin.generateBundle.handler.call({ emitFile: ({ fileName, source }) => { emitted[fileName] = source; } }, {}, bundle);
+
+    expect(bundle['index.html'].source).toContain('<html lang="en-KE" data-page="home">');
+    expect(bundle['index.html'].source).toContain('href="/assets/landing-abc.css"');
+    const expected = allVersions().map(({ page: item, locale }) => outputFile(item, locale)).filter((file) => file !== 'index.html');
+    expect(Object.keys(emitted).sort()).toEqual(expected.sort());
+    expect(emitted['sw/features/milk-records.html']).toContain('<html lang="sw-KE" data-page="milkRecords">');
+  });
+
+  it('warns at build start while placeholders remain', () => {
+    const warn = vi.fn();
+    sitePlugin().buildStart.call({ warn });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('SITE.email'));
+  });
+});
+
 describe('brand logo', () => {
   it('shows the supplied horizontal logo in the header, linking home, and no hand-drawn mark', () => {
     const html = render();
@@ -328,7 +390,6 @@ describe('brand SVG files', () => {
     expect(svg).not.toContain('xlink:href');
   });
 });
-
 describe('crawler files', () => {
   it('points robots.txt at the sitemap on the canonical host', () => {
     expect(readRoot('public/robots.txt')).toContain(`Sitemap: ${SITE.url}/sitemap.xml`);

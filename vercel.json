@@ -1,5 +1,59 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
   "rewrites": [
+    {
+      "source": "/sw",
+      "destination": "/sw.html"
+    },
+    {
+      "source": "/features/milk-records",
+      "destination": "/features/milk-records.html"
+    },
+    {
+      "source": "/sw/features/milk-records",
+      "destination": "/sw/features/milk-records.html"
+    },
+    {
+      "source": "/features/heat-and-breeding",
+      "destination": "/features/heat-and-breeding.html"
+    },
+    {
+      "source": "/sw/features/heat-and-breeding",
+      "destination": "/sw/features/heat-and-breeding.html"
+    },
+    {
+      "source": "/features/feed-planning",
+      "destination": "/features/feed-planning.html"
+    },
+    {
+      "source": "/sw/features/feed-planning",
+      "destination": "/sw/features/feed-planning.html"
+    },
+    {
+      "source": "/features/buyer-payments",
+      "destination": "/features/buyer-payments.html"
+    },
+    {
+      "source": "/sw/features/buyer-payments",
+      "destination": "/sw/features/buyer-payments.html"
+    },
+    {
+      "source": "/features/works-offline",
+      "destination": "/features/works-offline.html"
+    },
+    {
+      "source": "/sw/features/works-offline",
+      "destination": "/sw/features/works-offline.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/sw/about",
+      "destination": "/sw/about.html"
+    },
     {
       "source": "/(.+)",
       "destination": "/app.html"

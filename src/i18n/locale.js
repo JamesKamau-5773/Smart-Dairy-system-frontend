@@ -1,4 +1,5 @@
 import { isFeatureEnabled } from '../lib/featureFlags';
+import { LOCALE_STORAGE_KEY } from './localeStorageKey';
 
 // The app's language: English or Kiswahili. One module-level value so text read outside React
 // (error messages, toasts) follows the same choice as the screens. With the `kiswahili` flag off
@@ -13,7 +14,7 @@ export const DEFAULT_LOCALE = 'en';
 
 // A device preference, not farm data: it holds only "en" or "sw" and is read before anyone has
 // signed in (the login screen needs it), so it isn't scoped per user or farm.
-const STORAGE_KEY = 'maziwa.locale';
+const STORAGE_KEY = LOCALE_STORAGE_KEY;
 
 const isLocale = (value) => Object.hasOwn(LOCALES, value);
 

@@ -1,5 +1,6 @@
-// The public pages' only script: feature tabs and the page's action buttons.
-import { APP_PATHS } from './config.js';
+// The public pages' only script: feature tabs, the page's action buttons and the remembered language.
+import { LOCALE_STORAGE_KEY } from '../i18n/localeStorageKey.js';
+import { APP_PATHS, DEFAULT_LOCALE, LOCALES } from './config.js';
 
 // App showcase tabs (WAI-ARIA tabs pattern with automatic activation).
 // Without this script every panel stays visible, see landing.css.
@@ -79,8 +80,36 @@ export function initActions(root = document, actions = ACTIONS) {
   });
 }
 
+/** The language code ("en", "sw") of a page's <html lang>, or null. */
+const pageLocale = (root) => Object.keys(LOCALES).find((code) => LOCALES[code].htmlLang === root.documentElement.lang) ?? null;
+
+/** Remembers a language for the app on this device (blocked storage: not remembered). */
+export function rememberLocale(locale, storage = globalThis.localStorage) {
+  try {
+    storage?.setItem(LOCALE_STORAGE_KEY, locale);
+  } catch {
+    // Private mode or blocked storage.
+  }
+}
+
+/**
+ * Keeps the app's language in step with the public pages: reading a page in another language
+ * than the default remembers it, and so does choosing a language in the header, so "Start free"
+ * opens the app in the language the visitor was reading. An English page alone changes nothing,
+ * so an app user who chose Kiswahili keeps it.
+ */
+export function initLocaleMemory(root = document, storage = globalThis.localStorage) {
+  const locale = pageLocale(root);
+  if (locale && locale !== DEFAULT_LOCALE) rememberLocale(locale, storage);
+  root.addEventListener('click', (event) => {
+    const link = event.target.closest?.('[data-locale-switch]');
+    if (link) rememberLocale(link.dataset.localeSwitch, storage);
+  });
+}
+
 initShowcaseTabs();
 initActions();
+initLocaleMemory();
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) resetBusyActions();
 });

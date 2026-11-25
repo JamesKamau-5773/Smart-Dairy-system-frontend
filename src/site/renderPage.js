@@ -1,4 +1,5 @@
 import { closingCta } from './sections/closingCta.js';
+import { contentPage } from './sections/contentPage.js';
 import { dashboardPreview } from './sections/dashboardPreview.js';
 import { faq } from './sections/faq.js';
 import { hero } from './sections/hero.js';
@@ -26,7 +27,13 @@ const landingMain = (content) => [
   closingCta({ copy: content.closingCta, photo: content.ctaPhoto }),
 ];
 
-const MAIN = { landing: landingMain };
+/** A content page: its heading and sections, then the closing call to action. */
+const contentMain = (content) => [
+  contentPage(content.meta),
+  closingCta({ copy: content.closingCta, photo: content.ctaPhoto }),
+];
+
+const MAIN = { landing: landingMain, content: contentMain };
 
 /**
  * A public page's <body> content: the shared top bar, header and footer around the page's

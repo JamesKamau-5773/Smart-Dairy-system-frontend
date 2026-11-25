@@ -6,9 +6,10 @@ money and staff, from a phone, in English or Kiswahili, including when the conne
 
 This repo holds two things built together by Vite:
 
-- **The landing page** (`/`): a static marketing page generated at build time from
-  `src/site/`: business details in `config.js`, the route list in `pages.js`, and the English
-  and Kiswahili text in `copy/`.
+- **The public pages** (`/`, `/features/*`, `/about`, and the same under `/sw` in Kiswahili):
+  static HTML generated at build time from `src/site/`: business details in `config.js`, the
+  route list in `pages.js`, and the English and Kiswahili text in `copy/`. Draft pages and
+  Kiswahili are built but `noindex` until published.
 - **The app** (`/app.html` and every signed-in route): a React single-page app, installable as
   a PWA.
 
@@ -66,7 +67,7 @@ address switches scenario without a restart. Builds never include it (`src/dev/m
 | Command | What it does |
 |---|---|
 | `npm run dev` | Development server with hot reload |
-| `npm run build` | Production build of the landing page and the app into `dist/` |
+| `npm run build` | Production build of the public pages and the app into `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm test` | Unit and component tests (Vitest): watch mode in a terminal, single run in CI. `npx vitest run` for one run. |
 | `npm run test:watch` | Tests in watch mode |
@@ -74,6 +75,7 @@ address switches scenario without a restart. Builds never include it (`src/dev/m
 | `npm run test:e2e` | Phone-sized Playwright journeys against a built app with a mocked backend |
 | `npm run test:e2e:full` | The same journeys against a real backend (`E2E_BASE_URL`, default `http://localhost:5173`) |
 | `npm run images` | Regenerates the landing page's AVIF, WebP and JPEG photo sizes (needs ImageMagick 7 or 6.9.12+) |
+| `npm run vercel-config` | Rewrites `vercel.json` from `src/site/`. A test fails while it is out of date. |
 
 Before opening a pull request, run `npx vitest run`, `npm run lint` and `npm run build`.
 
