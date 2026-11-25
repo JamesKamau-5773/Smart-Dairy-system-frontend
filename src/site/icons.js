@@ -1,4 +1,4 @@
-// The app's icon set (lucide-react), rendered to static SVG for the landing page.
+// The app's icon set (lucide-react), rendered to static SVG for the public pages.
 import { __iconNode as calculator } from 'lucide-react/dist/esm/icons/calculator.mjs';
 import { __iconNode as check } from 'lucide-react/dist/esm/icons/check.mjs';
 import { __iconNode as clipboardList } from 'lucide-react/dist/esm/icons/clipboard-list.mjs';
@@ -65,7 +65,7 @@ const renderAttributes = (attributes) => Object.entries(attributes)
 /** Decorative inline SVG with lucide's default attributes. Size it with the className. */
 export const icon = (name, className = 'size-5') => {
   const node = ICONS[name];
-  if (!node) throw new Error(`Unknown landing icon "${name}". Add it to src/landing/icons.js.`);
+  if (!node) throw new Error(`Unknown public-page icon "${name}". Add it to src/site/icons.js.`);
 
   const children = node.map(([tag, attributes]) => `<${tag} ${renderAttributes(attributes)} />`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW_BOXES[name] ?? '0 0 24 24'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${className} shrink-0" aria-hidden="true" focusable="false">${children}</svg>`;

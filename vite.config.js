@@ -2,8 +2,8 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
-import { landingPage } from './src/landing/landingPlugin.js'
-import { spaFallback } from './src/landing/spaFallback.js'
+import { sitePlugin } from './src/site/sitePlugin.js'
+import { spaFallback } from './src/site/spaFallback.js'
 
 export default defineConfig({
   appType: 'mpa',
@@ -17,7 +17,7 @@ export default defineConfig({
   },
   plugins: [
     spaFallback(),
-    landingPage(),
+    sitePlugin(),
     react(),
     VitePWA({
       registerType: 'autoUpdate',

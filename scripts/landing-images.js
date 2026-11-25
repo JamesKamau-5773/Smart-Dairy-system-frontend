@@ -4,8 +4,8 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PHOTOS } from '../src/landing/content.js';
-import { photoVariants } from '../src/landing/parts/picture.js';
+import { PHOTOS } from '../src/site/content.js';
+import { photoVariants } from '../src/site/parts/picture.js';
 
 const root = path.resolve(import.meta.dirname, '..');
 const QUALITY = { avif: '50', webp: '72', jpg: '78' };

@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEMO_BUTTON, SHOWCASE } from '../content.js';
+import { pageContent } from '../content.js';
 import { ACTIONS, DEMO_PATH, initActions, initShowcaseTabs, resetBusyActions, startDemo } from '../landing.js';
+import { PAGES } from '../pages.js';
 import { demoButton } from '../parts/demoButton.js';
 import { showcaseTabs } from '../sections/showcase.js';
+
+const { demo: DEMO_BUTTON, showcase: SHOWCASE } = pageContent(PAGES[0], 'en');
 
 const tabs = () => [...document.querySelectorAll('[role="tab"]')];
 const activePanels = () => [...document.querySelectorAll('[data-showcase-panel][data-active]')].map((panel) => panel.id);

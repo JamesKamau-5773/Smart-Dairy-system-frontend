@@ -1,12 +1,12 @@
 import baseConfig from './tailwind.config.js';
 
-// Landing page only: reuse the app theme but scan just the landing sources,
+// Public pages only: reuse the app theme but scan just the landing sources,
 // so the public page ships a small stylesheet instead of the whole app's CSS.
 // Brand blue, ink and border greys come from the shared theme. The tokens below
 // exist only on the marketing page (design-reference/landing-reference.dc.html).
 export default {
   ...baseConfig,
-  content: ['./index.html', './src/landing/**/*.js'],
+  content: ['./index.html', './src/site/**/*.js'],
   theme: {
     ...baseConfig.theme,
     extend: {

@@ -1,4 +1,5 @@
-// The landing page's only script: feature tabs and the page's action buttons.
+// The public pages' only script: feature tabs and the page's action buttons.
+import { APP_PATHS } from './config.js';
 
 // App showcase tabs (WAI-ARIA tabs pattern with automatic activation).
 // Without this script every panel stays visible, see landing.css.
@@ -38,7 +39,7 @@ export function initShowcaseTabs(root = document) {
 
 // The app route that starts a demo session. This static page has no API client or session, so
 // the app does the sign-in and shows its progress, failures and rate limits.
-export const DEMO_PATH = '/demo';
+export const DEMO_PATH = APP_PATHS.demo;
 
 /**
  * "Try the live demo": marks the clicked button busy (so a second tap doesn't queue another

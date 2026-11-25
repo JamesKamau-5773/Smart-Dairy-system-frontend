@@ -7,7 +7,8 @@ money and staff, from a phone, in English or Kiswahili, including when the conne
 This repo holds two things built together by Vite:
 
 - **The landing page** (`/`): a static marketing page generated at build time from
-  `src/landing/`.
+  `src/site/`: business details in `config.js`, the route list in `pages.js`, and the English
+  and Kiswahili text in `copy/`.
 - **The app** (`/app.html` and every signed-in route): a React single-page app, installable as
   a PWA.
 
@@ -103,7 +104,7 @@ Never put secrets in a `VITE_` variable: everything in them is shipped to the br
 src/
   App.jsx              Routes, sign-in gates and page access
   main.jsx             App entry (React Query, auth, theme)
-  landing/             Landing page: content, templates and the Vite plugin that renders it
+  site/                Public pages: config, route list, copy (en/sw), templates and the Vite plugin
   pages/               Routed pages, by area (operations, finance, inventory, nutrition, hr, auth, ...)
   components/
     ui/                Shared building blocks: BaseModal, Confirmation, list load states, FieldError, ...

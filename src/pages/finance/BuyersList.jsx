@@ -19,7 +19,7 @@ import { formatMoneyText } from '../../components/ui/Money';
 import { ListLoadNotices, StatValue } from '../../components/ui/ListLoadState';
 import { getListLoadState, hasRowsToShow } from '../../lib/listLoadState';
 import { formatCount } from '../../lib/numberFormat';
-import { SITE } from '../../landing/content';
+import { SITE } from '../../site/config';
 import { normalizeKenyanPhone } from '../../lib/phone';
 import { customerTypeLabel, financeCopy } from '../../i18n/finance';
 import { shellCopy } from '../../i18n/shell';

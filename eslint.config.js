@@ -153,12 +153,12 @@ const TYPOGRAPHY_MIGRATED = [
   'src/pages/external/CustomerPortal.jsx',
 ]
 // Allowed raw values: the tokens file and the Tailwind configs that define the old scale,
-// the landing page until its own phase (it keeps its fluid display sizes), copy, and tests.
+// the public pages until their own phase (it keeps its fluid display sizes), copy, and tests.
 const TYPOGRAPHY_EXEMPT = [
   'src/styles/brand.css',
   'tailwind.config.js',
   'tailwind.landing.config.js',
-  'src/landing/**',
+  'src/site/**',
   'src/i18n/**',
   '**/__tests__/**',
   '**/*.test.{js,jsx}',
