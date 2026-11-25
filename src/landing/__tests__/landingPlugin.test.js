@@ -279,3 +279,15 @@ describe('landing page brand logo', () => {
     expect(graphNode('Organization').logo).toBe(`${SITE.url}/brand/icon-512.png`);
   });
 });
+
+describe('brand SVG files', () => {
+  // Each logo once carried its artwork twice (href and the legacy xlink:href). Every browser
+  // since 2019 reads href, so one copy renders identically at about half the size.
+  const brandSvgs = fs.readdirSync(path.join(root, 'public/brand')).filter((file) => file.endsWith('.svg'));
+
+  it.each(brandSvgs)('%s embeds its artwork at most once, with no xlink:href', (file) => {
+    const svg = readRoot(`public/brand/${file}`);
+    expect(count(svg, /data:image\/[a-z]+;base64,/g)).toBeLessThanOrEqual(1);
+    expect(svg).not.toContain('xlink:href');
+  });
+});
