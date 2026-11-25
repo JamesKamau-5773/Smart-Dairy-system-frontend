@@ -6,8 +6,13 @@
  */
 import { allVersions, localePath, outputFile } from './pages.js';
 
-/** Every path not served by a file or a public page is the app (app.html). */
-export const APP_REWRITE_SOURCE = '/(.+)';
+/**
+ * Every path not served by a file or a public page is the app (app.html), except
+ * /.well-known/* and paths that end in a file extension: those 404 when the file doesn't
+ * exist, so probes such as /llms.txt or /.well-known/ard.json get a real "not found" instead of
+ * the app's HTML. No app route has a dot in its last segment.
+ */
+export const APP_REWRITE_SOURCE = '/((?!\\.well-known/)(?!.*\\.[A-Za-z0-9]+$).+)';
 
 /** Public pages: /features/milk-records -> /features/milk-records.html, /sw -> /sw.html. */
 const pageRewrites = () => allVersions()

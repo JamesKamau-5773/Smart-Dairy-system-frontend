@@ -9,11 +9,12 @@ import { sitePlugin } from './src/site/sitePlugin.js'
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // Navigations the service worker must leave to the network instead of answering with app.html:
-// every public page (src/site/pages.js), any path with a file extension (robots.txt,
-// sitemap.xml, ...) and the API.
+// every public page (src/site/pages.js), any path with a file extension (robots.txt, llms.txt,
+// sitemap.xml, the IndexNow key, ...), /.well-known/ and the API.
 export const navigateFallbackDenylist = [
   ...allVersions().map(({ page, locale }) => new RegExp(`^${escapeRegExp(localePath(page, locale))}$`)),
   /^\/index\.html$/,
+  /^\/\.well-known\//,
   /\/[^/]+\.[A-Za-z0-9]+$/,
   /^\/api\//,
   /^\/uploads\//,

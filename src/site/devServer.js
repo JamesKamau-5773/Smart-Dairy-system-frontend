@@ -7,7 +7,7 @@ import { findVersion, outputFile } from './pages.js';
  * - the generated crawler files (robots.txt, sitemap.xml, llms.txt, the IndexNow key);
  * - public pages: in dev, index.html rendered for the requested page (sitePlugin reads the
  *   original URL); in preview, the built file (/features/milk-records -> /features/milk-records.html);
- * - anything with a file extension: static files, or a 404;
+ * - /.well-known/* and anything with a file extension: static files, or a 404;
  * - every other page request: the app (app.html).
  */
 
@@ -20,7 +20,7 @@ const isPageRequest = (req) => req.method === 'GET' && Boolean(req.headers.accep
  */
 export function routeRequest(req, mode) {
   const pathname = req.url.split('?')[0];
-  if (!isPageRequest(req) || path.extname(pathname)) return;
+  if (!isPageRequest(req) || pathname.startsWith('/.well-known/') || path.extname(pathname)) return;
 
   const version = findVersion(pathname);
   if (version) {

@@ -30,9 +30,11 @@ describe('dev and preview routing (mirrors vercel.json)', () => {
     expect(route('/features/unknown')).toBe('/app.html');
   });
 
-  it('leaves files and non-page requests alone', () => {
+  it('leaves files, /.well-known/ and non-page requests alone, so missing ones 404', () => {
     expect(route('/robots.txt')).toBe('/robots.txt');
-    expect(route('/sitemap.xml')).toBe('/sitemap.xml');
+    expect(route('/llms.txt')).toBe('/llms.txt');
+    expect(route('/.well-known/ard.json')).toBe('/.well-known/ard.json');
+    expect(route('/.well-known/anything')).toBe('/.well-known/anything');
     expect(route('/src/main.jsx', 'dev', { accept: '*/*' })).toBe('/src/main.jsx');
     expect(route('/dashboard', 'preview', { method: 'POST' })).toBe('/dashboard');
   });

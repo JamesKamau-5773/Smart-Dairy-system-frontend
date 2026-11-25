@@ -10,8 +10,8 @@ describe('service worker navigation fallback', () => {
     allVersions().forEach(({ page, locale }) => expect(deniesFallback(localePath(page, locale)), localePath(page, locale)).toBe(true));
   });
 
-  it('leaves files to the network', () => {
-    ['/robots.txt', '/sitemap.xml', '/index.html'].forEach((pathname) => expect(deniesFallback(pathname), pathname).toBe(true));
+  it('leaves files and /.well-known/ to the network', () => {
+    ['/robots.txt', '/sitemap.xml', '/llms.txt', '/.well-known/ard.json', '/index.html'].forEach((pathname) => expect(deniesFallback(pathname), pathname).toBe(true));
   });
 
   it('still answers app routes with app.html offline', () => {
