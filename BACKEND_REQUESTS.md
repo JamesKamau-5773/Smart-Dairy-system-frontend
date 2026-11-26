@@ -32,6 +32,7 @@ Everything below is open. Suggested order:
 10. **People's names, not phone numbers: BR-033** (personal data shown to other staff today).
 11. **Production Log, one row per cow per day: BR-034** (with the farm's milking sessions).
 12. **The farm's day: BR-035** (`farm_today` in `/auth/me`, so "Today" is the backend's day).
+13. **Phase 1 follow-ups: BR-036 onwards** (a reason on the tenant-mismatch 403, …).
 
 Each entry names the frontend files waiting on it; search for `TODO(BR-0xx)`.
 
@@ -1058,4 +1059,27 @@ say which you prefer.
 
 **Frontend now:** `farmToday()` returns `farm_today` when the session carries it, and otherwise
 the device date in the backend's timezone, marked `TODO(BR-035)`.
+
+---
+
+## BR-036 — A reason on the `X-Tenant-ID` mismatch 403
+
+**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/utils/context.py` (line ~117), `app/api/herdsman.py` (line ~36) · **Frontend:** `contexts/AuthContext.jsx` (`ACCESS_REFUSED_EVENT`), `components/ui/FarmUnavailableSheet.jsx`
+
+B3 answers an `X-Tenant-ID` that disagrees with the session with
+`403 {"code": "FORBIDDEN", "error": "Tenant context mismatch."}`. Only the English text tells it
+apart from every other `FORBIDDEN`, and the frontend never branches on `error` text.
+
+**Frontend now:** after any `403 FORBIDDEN` it reads `/auth/me` again; when `/me`'s `tenant_id`
+is not the `X-Tenant-ID` the refused request sent, it shows "This farm is no longer available
+to you" and moves on to the account's farm. That costs a `/me` read on every refused action,
+and can't tell a mismatch from a plain refusal when `/me` can't be reached.
+
+**Request.** Add a reason, as `UNAUTHENTICATED` has:
+
+```json
+{ "code": "FORBIDDEN", "error": "Tenant context mismatch.", "details": { "reason": "tenant_mismatch" } }
+```
+
+on both routes above (and any other place that answers the mismatch). No other change.
 

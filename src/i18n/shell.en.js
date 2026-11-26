@@ -108,6 +108,9 @@ export const shellCopy = {
       : `${count} saved changes couldn’t be sent and need your attention.`),
     sending: (count) => `Back online. Sending ${count} saved ${count === 1 ? 'change' : 'changes'}…`,
     queued: (count) => `Waiting to send ${count} saved ${count === 1 ? 'change' : 'changes'}…`,
+    signInToSave: (count) => (count === 1
+      ? '1 saved change is waiting for you to sign in. Sign in to save it.'
+      : `${count} saved changes are waiting for you to sign in. Sign in to save them.`),
     review: 'Review',
   },
 

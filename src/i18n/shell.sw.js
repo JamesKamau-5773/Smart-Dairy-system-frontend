@@ -107,6 +107,9 @@ export const shellCopy = {
       : `Mabadiliko ${count} yaliyohifadhiwa hayakuweza kutumwa na yanahitaji uangalizi wako.`), // REVIEW
     sending: (count) => `Umerudi mtandaoni. Inatuma ${saved(count)}…`,
     queued: (count) => `Inasubiri kutuma ${saved(count)}…`,
+    signInToSave: (count) => (count === 1
+      ? 'Badiliko 1 lililohifadhiwa linasubiri uingie. Ingia ili lihifadhiwe.'
+      : `Mabadiliko ${count} yaliyohifadhiwa yanasubiri uingie. Ingia ili yahifadhiwe.`), // REVIEW
     review: 'Angalia',
   },
 

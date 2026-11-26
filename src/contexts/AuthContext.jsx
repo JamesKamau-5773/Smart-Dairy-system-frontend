@@ -1,16 +1,23 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { authApi, normalizeSessionUser, normalizeTenantProfile, tenantApi } from '../lib/backendApi';
 import { clearSession, loadSession, saveSession } from '../lib/sessionStore';
 import { tenantRef } from '../lib/tenantRef';
 import { describeAuthError, getAuthErrorMessage } from '../lib/authErrorMessages';
-import { SESSION_EXPIRED_EVENT } from '../lib/sessionEvents';
+import { ACCESS_REFUSED_EVENT, isTenantReason, SESSION_EXPIRED_EVENT } from '../lib/sessionEvents';
+import { getApiErrorDetails } from '../lib/apiErrors';
+import offlineQueue from '../lib/offlineQueue';
 import { setFarmTimeZone, setFarmToday } from '../lib/localDate';
 import { reportError } from '../lib/telemetry';
 
 const AuthContext = createContext();
 
 const isSessionRejected = (error) => [401, 403].includes(error?.response?.status);
+
+// The server accepted a session again: changes that waited for a sign-in are sent now.
+const resumeQueuedChanges = () => {
+  offlineQueue.resumeAfterSignIn().catch((error) => reportError(error, { where: 'AuthContext.resumeQueuedChanges' }));
+};
 
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
@@ -20,6 +27,28 @@ export function AuthProvider({ children }) {
   // server answered with (sign-in, /me, 2FA) is a different object, so it counts as confirmed.
   const [unconfirmedUser, setUnconfirmedUser] = useState(null);
   const [confirmUnreachable, setConfirmUnreachable] = useState(false);
+  // Why the backend ended the session (401 `details.reason`): the sign-in sheet says it, and so
+  // does the login page after a full sign-out (`endedReason`, a workspace reason or a saved
+  // session refused on reopening).
+  const [expiredReason, setExpiredReason] = useState(null);
+  const [endedReason, setEndedReason] = useState(null);
+  // A refused action whose X-Tenant-ID no longer matches the account's workspace (/me says so).
+  const [farmUnavailable, setFarmUnavailable] = useState(false);
+  // The latest refreshUser, for listeners that live as long as the provider.
+  const refreshRef = useRef(null);
+
+  // Drops the session on this device: state, storage, and the request headers that read them.
+  const forgetSession = async () => {
+    setCurrentUser(null);
+    setSessionExpired(false);
+    setExpiredReason(null);
+    setFarmUnavailable(false);
+    await clearSession();
+    tenantRef.tenantId = null;
+    tenantRef.farmId = null;
+  };
+  const forgetRef = useRef(forgetSession);
+  useEffect(() => { forgetRef.current = forgetSession; });
 
   // Farm calendar dates follow the backend's timezone once the session reports it, and
   // "Today" follows the backend's farm day when it sends one (BR-035).
@@ -31,9 +60,37 @@ export function AuthProvider({ children }) {
   }, [currentUser?.farm_today]);
 
   useEffect(() => {
-    const onExpired = () => setSessionExpired(true);
+    const onExpired = (event) => {
+      const reason = event?.detail?.reason ?? null;
+      if (isTenantReason(reason)) {
+        // The workspace is gone, not just the sign-in: back to the login page, which says why.
+        setEndedReason(reason);
+        forgetRef.current();
+        return;
+      }
+      setExpiredReason(reason);
+      setSessionExpired(true);
+    };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
+
+  // A refused action may mean the account's access or workspace changed: read /me again (one
+  // read at a time). If the workspace the page sent is no longer the account's, say so.
+  useEffect(() => {
+    let inFlight = null;
+    const onRefused = (event) => {
+      const sentTenantId = event?.detail?.tenantId ?? null;
+      inFlight ??= Promise.resolve(refreshRef.current?.())
+        .then((user) => {
+          if (user && sentTenantId != null && String(user.tenant_id) !== String(sentTenantId)) setFarmUnavailable(true);
+        })
+        // Offline or refused: the saved session stands (a 401 ends it through its own event).
+        .catch(() => {})
+        .finally(() => { inFlight = null; });
+    };
+    window.addEventListener(ACCESS_REFUSED_EVENT, onRefused);
+    return () => window.removeEventListener(ACCESS_REFUSED_EVENT, onRefused);
   }, []);
 
   useEffect(() => {
@@ -71,6 +128,7 @@ export function AuthProvider({ children }) {
             tenantRef.farmId = normalizedUser.farm_id ?? null;
             setCurrentUser(normalizedUser);
             await saveSession(normalizedUser);
+            resumeQueuedChanges();
           } catch (error) {
             if (cancelled) return;
             if (!isSessionRejected(error)) {
@@ -86,10 +144,8 @@ export function AuthProvider({ children }) {
               setSessionExpired(true);
               return;
             }
-            setCurrentUser(null);
-            await clearSession();
-            tenantRef.tenantId = null;
-            tenantRef.farmId = null;
+            setEndedReason(getApiErrorDetails(error).reason ?? null);
+            await forgetRef.current();
           }
           return;
         }
@@ -119,14 +175,11 @@ export function AuthProvider({ children }) {
           const normalizedUser = normalizeSessionUser(mergedUser);
           setCurrentUser(normalizedUser);
           await saveSession(normalizedUser);
+          resumeQueuedChanges();
         }
       } catch (error) {
-        if (error?.response?.status === 401) {
-          setCurrentUser(null);
-          await clearSession();
-          tenantRef.tenantId = null;
-          tenantRef.farmId = null;
-        }
+        // No saved session and no cookie: simply signed out, nothing to explain.
+        if (error?.response?.status === 401) await forgetRef.current();
       } finally {
         if (!cancelled) {
           setIsLoading(false);
@@ -150,6 +203,9 @@ export function AuthProvider({ children }) {
       setCurrentUser(user);
       await saveSession(user);
       setSessionExpired(false);
+      setExpiredReason(null);
+      setEndedReason(null);
+      resumeQueuedChanges();
 
       return { success: true, user };
     } catch (error) {
@@ -212,13 +268,8 @@ export function AuthProvider({ children }) {
       // Signing out on this phone must not depend on the server; just note the failure.
       reportError(error, { where: 'AuthContext.logout' });
     } finally {
-      setCurrentUser(null);
-      setSessionExpired(false);
-      await clearSession();
-      
-      // Wipe the network interceptor variables
-      tenantRef.tenantId = null;
-      tenantRef.farmId = null;
+      setEndedReason(null);
+      await forgetSession();
     }
   };
 
@@ -235,9 +286,12 @@ export function AuthProvider({ children }) {
     const user = await authApi.me();
     await updateSession(user);
     setSessionExpired(false);
+    setExpiredReason(null);
     setConfirmUnreachable(false);
+    resumeQueuedChanges();
     return normalizeSessionUser(user);
   };
+  useEffect(() => { refreshRef.current = refreshUser; });
 
   // Passing two-factor issues a new token and revokes the one it was made with: store the new
   // session in place of the old one (sessionStorage, IndexedDB, and the request headers that read
@@ -262,7 +316,13 @@ export function AuthProvider({ children }) {
 
   return React.createElement(
     AuthContext.Provider,
-    { value: { currentUser, login, startDemo, register, claimAccount, completeRequiredPasswordReset, logout, updateSession, refreshUser, replaceSession, isLoading, sessionExpired, sessionConfirmed, sessionUnconfirmable } },
+    {
+      value: {
+        currentUser, login, startDemo, register, claimAccount, completeRequiredPasswordReset, logout, updateSession, refreshUser, replaceSession,
+        isLoading, sessionExpired, sessionConfirmed, sessionUnconfirmable,
+        expiredReason, endedReason, farmUnavailable, dismissFarmUnavailable: () => setFarmUnavailable(false),
+      },
+    },
     children,
   );
 }

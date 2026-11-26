@@ -9,6 +9,7 @@ import DemoBanner from '../components/plan/DemoBanner';
 import DemoRefusalNotice from '../components/plan/DemoRefusalNotice';
 import ErrorBoundary from '../components/errors/ErrorBoundary';
 import SessionExpiredSheet from '../components/ui/SessionExpiredSheet';
+import FarmUnavailableSheet from '../components/ui/FarmUnavailableSheet';
 import { usePrefetchOfflineEssentials } from '../hooks/usePrefetchOfflineEssentials';
 import { useLayoutEffect, useRef, useState } from 'react';
 import PageAccessGate from './PageAccessGate';
@@ -92,6 +93,7 @@ export default function DashboardLayout({ children = null }) {
 
       <MobileBottomNav />
       <SessionExpiredSheet />
+      <FarmUnavailableSheet />
       <DemoRefusalNotice />
       <DebugBar />
 

@@ -68,6 +68,16 @@ export const authCopy = {
     hint: 'Tumia herufi 8 au zaidi, zenye herufi na namba.',
   },
 
+  sessionEnded: {
+    expired: 'Muda wako wa kuingia umeisha. Ingia tena ili kuendelea.', // REVIEW
+    revoked: 'Umetolewa kwenye kifaa hiki. Ingia tena ili kuendelea.', // REVIEW
+    missing: 'Hatukuweza kuthibitisha kuingia kwako. Ingia tena ili kuendelea.', // REVIEW
+    invalid: 'Hatukuweza kuthibitisha kuingia kwako. Ingia tena ili kuendelea.', // REVIEW
+    tenant_changed: 'Akaunti yako imehamishiwa kwenye shamba jingine. Ingia tena ili ulifungue.', // REVIEW
+    tenant_missing: 'Kuingia kwako hakulingani tena na shamba lolote. Ingia tena.', // REVIEW
+    tenant_invalid: 'Kuingia kwako hakulingani tena na shamba lolote. Ingia tena.', // REVIEW
+  },
+
   login: {
     title: 'Ingia kwenye shamba lako',
     titleReturning: 'Karibu tena',

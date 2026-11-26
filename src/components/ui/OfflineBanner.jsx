@@ -8,7 +8,7 @@ const { offline: copy } = shellCopy;
 
 /** Plain-language connection notice shown above every app page while it matters. */
 export default function OfflineBanner() {
-  const { online, pendingCount, needsAttentionCount, flushing } = useOfflineQueue();
+  const { online, pendingCount, needsAttentionCount, awaitingSignInCount, flushing } = useOfflineQueue();
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
   let tone;
@@ -28,6 +28,10 @@ export default function OfflineBanner() {
     tone = 'border-danger-500/30 bg-danger-50 text-danger-900';
     Icon = AlertTriangle;
     message = copy.needsAttention(needsAttentionCount);
+  } else if (awaitingSignInCount > 0) {
+    tone = 'border-warning-500/40 bg-warning-50 text-ink';
+    Icon = CloudOff;
+    message = copy.signInToSave(awaitingSignInCount);
   } else if (pendingCount > 0) {
     tone = 'border-brand-200 bg-brand-50 text-brand-900';
     Icon = Loader2;

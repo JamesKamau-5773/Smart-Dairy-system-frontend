@@ -1,6 +1,8 @@
 import apiClient, { createIdempotencyKey } from './apiClient';
 import { buildProductionYieldPayload, getApiErrorMessage } from './backendApi';
-import { enqueueRequest, getAll, remove, update } from './offlineMutationStore';
+import { getApiErrorCode } from './apiErrors';
+import { enqueueRequest, getAll, QUEUE_STATUS, remove, update } from './offlineMutationStore';
+import { commonCopy } from '../i18n/common';
 
 const BASE_RETRY_DELAY_MS = 2000;
 const MAX_RETRY_DELAY_MS = 5 * 60 * 1000;
@@ -34,16 +36,30 @@ async function enqueue(item, { idempotencyKey } = {}) {
   return entry.id;
 }
 
+// A 401 is always the session, never the change (UNAUTHENTICATED, whatever its reason).
+const isSessionEnded = (error) => error?.response?.status === 401 || getApiErrorCode(error) === 'UNAUTHENTICATED';
+
 async function markFailure(entry, error) {
   const status = error?.response?.status;
-  const code = error?.response?.data?.code;
+  const code = getApiErrorCode(error);
   const attempts = entry.attempts + 1;
-  // 401: the session ended; keep the change and send it after the farmer signs in again.
-  const isRetryable = !status || status >= 500 || status === 401 || code === 'IDEMPOTENCY_IN_PROGRESS';
+  if (isSessionEnded(error)) {
+    // The session ended, not the change: it stays on this phone, unsent and untried, until the
+    // farmer signs in again (resumeAfterSignIn). It never counts as needing attention.
+    await update({
+      ...entry,
+      attempts,
+      status: QUEUE_STATUS.AWAITING_SIGN_IN,
+      nextAttemptAt: null,
+      lastError: { status: status ?? null, code, message: commonCopy.queue.awaitingSignIn, occurredAt: new Date().toISOString() },
+    });
+    return;
+  }
+  const isRetryable = !status || status >= 500 || code === 'IDEMPOTENCY_IN_PROGRESS';
   await update({
     ...entry,
     attempts,
-    status: isRetryable ? 'PENDING' : 'NEEDS_ATTENTION',
+    status: isRetryable ? QUEUE_STATUS.PENDING : QUEUE_STATUS.NEEDS_ATTENTION,
     nextAttemptAt: isRetryable
       ? new Date(Date.now() + retryDelay(attempts)).toISOString()
       : null,
@@ -65,7 +81,7 @@ function flush() {
   return activeFlush;
 }
 
-const isDue = (entry) => entry.status !== 'NEEDS_ATTENTION'
+const isDue = (entry) => entry.status === QUEUE_STATUS.PENDING
   && !(entry.nextAttemptAt && Date.parse(entry.nextAttemptAt) > Date.now());
 
 async function runFlush() {
@@ -82,7 +98,8 @@ async function runFlush() {
         synced += 1;
       } catch (error) {
         await markFailure(entry, error);
-        if (!error?.response) break;
+        // No connection, or no session: the rest would fail the same way.
+        if (!error?.response || isSessionEnded(error)) break;
       }
     }
     return { synced, pending: (await getAll()).length };
@@ -91,10 +108,22 @@ async function runFlush() {
   }
 }
 
+/**
+ * After the server accepts a session again (sign-in, or /me confirming the saved one): changes
+ * that were waiting for it go back to PENDING, and are sent straight away when online.
+ */
+async function resumeAfterSignIn() {
+  const waiting = (await getAll()).filter((entry) => entry.status === QUEUE_STATUS.AWAITING_SIGN_IN);
+  if (waiting.length === 0) return { synced: 0 };
+  await Promise.all(waiting.map((entry) => update({ ...entry, status: QUEUE_STATUS.PENDING, nextAttemptAt: null })));
+  return navigator.onLine ? flush() : { synced: 0 };
+}
+
 export default {
   enqueue,
   enqueueRequest,
   getAll,
   remove,
   flush,
+  resumeAfterSignIn,
 };

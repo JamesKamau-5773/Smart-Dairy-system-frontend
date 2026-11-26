@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import offlineQueue from '../lib/offlineQueue';
+import { QUEUE_STATUS } from '../lib/offlineMutationStore';
 
 /** Live connection state plus the current user's queued (unsent) changes. */
 export function useOfflineQueue() {
@@ -32,6 +33,14 @@ export function useOfflineQueue() {
     };
   }, []);
 
-  const needsAttention = entries.filter((entry) => entry.status === 'NEEDS_ATTENTION');
-  return { online, entries, flushing, pendingCount: entries.length, needsAttentionCount: needsAttention.length };
+  const countOf = (status) => entries.filter((entry) => entry.status === status).length;
+  return {
+    online,
+    entries,
+    flushing,
+    pendingCount: entries.length,
+    needsAttentionCount: countOf(QUEUE_STATUS.NEEDS_ATTENTION),
+    // Refused only because the session ended: sent once the farmer signs in again.
+    awaitingSignInCount: countOf(QUEUE_STATUS.AWAITING_SIGN_IN),
+  };
 }

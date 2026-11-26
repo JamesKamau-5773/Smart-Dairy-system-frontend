@@ -73,6 +73,18 @@ export const authCopy = {
     hint: 'Use 8 or more characters with letters and numbers.',
   },
 
+  // Why the backend ended the session (401 UNAUTHENTICATED, `details.reason`, backend
+  // frontend-impact-phase-1 §2 and B3). Shown on the sign-in sheet and on the login page.
+  sessionEnded: {
+    expired: 'Your sign-in has expired. Log in again to carry on.',
+    revoked: 'You were signed out of this device. Log in again to carry on.',
+    missing: 'Your sign-in couldn’t be checked. Log in again to carry on.',
+    invalid: 'Your sign-in couldn’t be checked. Log in again to carry on.',
+    tenant_changed: 'Your account was moved to another farm workspace. Log in again to open it.',
+    tenant_missing: 'Your sign-in no longer matches a farm workspace. Log in again.',
+    tenant_invalid: 'Your sign-in no longer matches a farm workspace. Log in again.',
+  },
+
   login: {
     title: 'Log in to your farm',
     titleReturning: 'Karibu tena',

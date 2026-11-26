@@ -4,7 +4,8 @@ import { isReplayableMutation } from './offlinePolicy';
 import { tenantRef } from './tenantRef';
 import { httpClientConfig } from './httpClientConfig';
 import { API_BASE_URL } from './apiBaseUrl';
-import { SESSION_EXPIRED_EVENT } from './sessionEvents';
+import { ACCESS_REFUSED_EVENT, SESSION_EXPIRED_EVENT } from './sessionEvents';
+import { getApiErrorCode, getApiErrorDetails } from './apiErrors';
 import { notifyDemoRefusal } from './demoRefusal';
 import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
 
@@ -129,7 +130,10 @@ apiClient.interceptors.response.use(
     await readBlobErrorBody(error);
     if (error.response?.status === 401 && sessionStorage.getItem('jivu_user')) {
       // The page stays mounted (keeping anything typed) while AuthProvider asks the farmer to sign in again.
-      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { reason: getApiErrorDetails(error).reason ?? null } }));
+    }
+    if (error.response?.status === 403 && getApiErrorCode(error) === 'FORBIDDEN') {
+      window.dispatchEvent(new CustomEvent(ACCESS_REFUSED_EVENT, { detail: { tenantId: config?.headers?.['X-Tenant-ID'] ?? null } }));
     }
     notifyDemoRefusal(error);
     // The platform admin on a farm route, or before two-factor: the app moves to the platform
