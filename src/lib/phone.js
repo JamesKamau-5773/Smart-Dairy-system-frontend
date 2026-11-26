@@ -34,3 +34,23 @@ export function displayPhone(value) {
   const normalized = normalizeKenyanPhone(value);
   return normalized ? formatKenyanPhoneInput(normalized) : String(value ?? '');
 }
+
+/** "254722263584" -> "•••• 584": someone's number shown to others, with only its last 3 digits. */
+export function maskPhone(value) {
+  return `•••• ${String(value ?? '').replace(/\D/g, '').slice(-3)}`;
+}
+
+/**
+ * A person's name as the backend sent it, for showing to other people; `fallback` when there is
+ * none. Some accounts carry a phone number as their name (BR-033), so a name that is a phone
+ * number is masked, never shown in full. The one place this is decided: the Production Log's
+ * Milker and Recorded by, and the record sheet's "Milked by" and "Recorded by", all use it.
+ *
+ * Temporary: remove the masking when BR-033 lands (the backend then sends a display name and
+ * never a phone number); tracked in docs/backlog.md.
+ */
+export function personNameText(value, fallback = '—') {
+  const text = String(value ?? '').trim();
+  if (!text) return fallback;
+  return looksLikePhone(text) ? maskPhone(text) : text;
+}
