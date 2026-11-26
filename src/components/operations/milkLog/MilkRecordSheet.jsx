@@ -54,7 +54,8 @@ export default function MilkRecordSheet({
               <dt className="text-body text-ink-500">{label}</dt>
               <dd className="m-0 flex min-w-0 items-center gap-1.5 text-right text-body text-ink-900">
                 {Icon && <Icon size={14} className="shrink-0 text-ink-600" aria-hidden="true" />}
-                <span className="truncate">{value}</span>
+                {/* Wraps rather than cuts off: the sheet is where a long name is read in full. */}
+                <span className="min-w-0 break-words">{value}</span>
               </dd>
             </div>
           ))}

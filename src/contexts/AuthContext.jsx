@@ -5,7 +5,7 @@ import { clearSession, loadSession, saveSession } from '../lib/sessionStore';
 import { tenantRef } from '../lib/tenantRef';
 import { describeAuthError, getAuthErrorMessage } from '../lib/authErrorMessages';
 import { SESSION_EXPIRED_EVENT } from '../lib/sessionEvents';
-import { setFarmTimeZone } from '../lib/localDate';
+import { setFarmTimeZone, setFarmToday } from '../lib/localDate';
 import { reportError } from '../lib/telemetry';
 
 const AuthContext = createContext();
@@ -17,10 +17,14 @@ export function AuthProvider({ children }) {
   const [isLoading, setIsLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  // Farm calendar dates follow the backend's timezone once the session reports it.
+  // Farm calendar dates follow the backend's timezone once the session reports it, and
+  // "Today" follows the backend's farm day when it sends one (BR-035).
   useEffect(() => {
     setFarmTimeZone(currentUser?.farm_timezone);
   }, [currentUser?.farm_timezone]);
+  useEffect(() => {
+    setFarmToday(currentUser?.farm_today);
+  }, [currentUser?.farm_today]);
 
   useEffect(() => {
     const onExpired = () => setSessionExpired(true);

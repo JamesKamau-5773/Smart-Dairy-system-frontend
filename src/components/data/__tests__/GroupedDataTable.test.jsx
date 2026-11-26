@@ -12,7 +12,7 @@ vi.mock('../../../lib/localDate', async (importOriginal) => ({ ...(await importO
 const columns = [
   { id: 'session', header: 'Session', width: 'w-[8rem]' },
   { id: 'cow', header: 'Cow' },
-  { id: 'total', header: 'Litres', align: 'right', width: 'w-[8rem]' },
+  { id: 'litres', header: 'Litres', align: 'right', width: 'w-[8rem]' },
   { id: 'actions', header: 'Actions', align: 'right', width: 'w-[8rem]' },
 ];
 const column = Object.fromEntries(columns.map((entry) => [entry.id, entry]));
@@ -31,7 +31,7 @@ const renderRow = (row) => (
   <tr key={row.id} className="h-11">
     <td className={cellClass(column.session)}>Evening</td>
     <td className={cellClass(column.cow)}>{row.cow}</td>
-    <td className={cellClass(column.total)}>{row.litres} L</td>
+    <td className={cellClass(column.litres)}>{row.litres} L</td>
     <td className={cellClass(column.actions)} />
   </tr>
 );

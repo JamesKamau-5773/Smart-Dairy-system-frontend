@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { groupByDaySession, normalizeYieldRow, statusEmphasis, vsAverage } from '../milkRecords';
+import { normalizeYieldRow, statusEmphasis, vsAverage } from '../milkRecords';
 import { formatFarmTime, setFarmTimeZone } from '../localDate';
 
 describe('normalizeYieldRow (API → milk record)', () => {
@@ -53,34 +53,6 @@ describe('normalizeYieldRow (API → milk record)', () => {
     expect(normalizeYieldRow({ ...api, recorded_by_is_milker: false }).recordedByIsMilker).toBe(false);
     expect(normalizeYieldRow({ ...api, recorded_by_is_milker: 'yes' }).recordedByIsMilker).toBeNull();
     expect(normalizeYieldRow({ ...api, recorded_at: '2026-11-18T03:20:00+00:00' }).recordedAt).toBe('2026-11-18T03:20:00+00:00');
-  });
-});
-
-describe('groupByDaySession', () => {
-  const record = (id, day, session) => ({ id, day, session });
-
-  it('groups by farm day and session in the order the backend sent (newest first), sorting nothing', () => {
-    const groups = groupByDaySession([
-      record(1, '2026-11-18', 'Morning'),
-      record(2, '2026-11-18', 'Morning'),
-      record(3, '2026-11-17', 'Evening'),
-      record(4, '2026-11-17', 'Morning'),
-      record(5, '2026-11-17', 'Morning'),
-    ]);
-    expect(groups.map((group) => [group.day, group.session, group.records.map((r) => r.id)])).toEqual([
-      ['2026-11-18', 'Morning', [1, 2]],
-      ['2026-11-17', 'Evening', [3]],
-      ['2026-11-17', 'Morning', [4, 5]],
-    ]);
-  });
-
-  it('keeps keys unique when a day and session come back again later in the list', () => {
-    const groups = groupByDaySession([record(1, '2026-11-18', 'Morning'), record(2, '2026-11-17', 'Evening'), record(3, '2026-11-18', 'Morning')]);
-    expect(new Set(groups.map((group) => group.key)).size).toBe(3);
-  });
-
-  it('falls back to the record’s date when it has no bucket day', () => {
-    expect(groupByDaySession([{ id: 1, day: null, date: '2026-11-01', session: 'Evening' }])[0].day).toBe('2026-11-01');
   });
 });
 

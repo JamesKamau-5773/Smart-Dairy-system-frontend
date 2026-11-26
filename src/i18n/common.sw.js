@@ -125,6 +125,7 @@ export const commonCopy = {
     countUnavailable: 'idadi haipatikani',
     totalsFailed: 'Jumla za makundi zimeshindwa kupakia, kwa hivyo vichwa vinaonyesha —.',
     ungrouped: 'Kundi la tarehe halipatikani',
+    today: 'Leo',
     emptyDay: 'Hakuna rekodi zilizopakiwa kwa siku hii.',
   },
 

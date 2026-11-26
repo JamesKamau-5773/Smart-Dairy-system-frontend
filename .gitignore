@@ -54,3 +54,6 @@ coverage
 .vitest
 playwright-report
 test-results
+
+# UI before/after screenshots: kept locally, never committed
+docs/screenshots/

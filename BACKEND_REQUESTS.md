@@ -29,6 +29,9 @@ Everything below is open. Suggested order:
 7. **Safe saves and missing features:** BR-005, BR-006, BR-007, BR-010.
 8. **Brand: BR-031** (logo on server-made PDFs, receipts and emails).
 9. **Demo farm: BR-032** (done on backend `development`; run migration `p8a9b0c1d2e3`).
+10. **People's names, not phone numbers: BR-033** (personal data shown to other staff today).
+11. **Production Log, one row per cow per day: BR-034** (with the farm's milking sessions).
+12. **The farm's day: BR-035** (`farm_today` in `/auth/me`, so "Today" is the backend's day).
 
 Each entry names the frontend files waiting on it; search for `TODO(BR-0xx)`.
 
@@ -896,3 +899,163 @@ Already full in the demo: herd, breeding logs and performance, heat watch, semen
 records and trend, milk usage, dispositions, buyers and customers, deliveries, ledger and its
 totals, dairy unit economics, milk inventory report, safety board and holds, inventory and stock,
 feed recipes, feeding groups, yield targets, routines.
+
+---
+
+## BR-033 — Names, never phone numbers, where people are shown to others
+
+**Status:** Open · **Raised:** 2026-11-25 · **Backend:** `app/utils/user_display.py` (`name_for_user`), `app/services/auth_service.py` (registration) · **Frontend:** `lib/phone.js` (`personNameText`), `components/operations/milkLog/milkLogColumns.jsx`, `pages/operations/productionLog.jsx` (record sheet)
+
+**What farmers see today.** The Production Log's Milker column showed `+254 722 263 584` on
+every row for one farm: the full phone number of the person who milked, shown to all staff, and
+the widest value in the table. The frontend now masks a name that is a phone number
+(`•••• 584`), but only the backend can send the name itself.
+
+**Cause.** `milk_row_context` sends `milker_name` (and `recorded_by_name`) from
+`name_for_user(user)`. That function skips an all-digit **username** but returns `user.name`
+as it is, and for accounts that signed up with a phone number `user.name` **is** the phone
+number: `AuthService` sets `username = phone_username(phone_number)` (line 341) and, when no
+name is sent, `name = … or username` (lines 388 and 450). On the local database, users 4, 6
+and 7 have their phone number as their name.
+
+**Requests.**
+
+1. **`name_for_user` never returns a phone number.** When `user.name` is empty or looks like a
+   phone number (only digits, spaces, `+`, `-`, `(`, `)`, with 9 or more digits), fall back as
+   it already does for the username: the role label ("Farmer", "Farm hand"). The same rule for
+   `Employee.full_name` wherever an employee's name is sent (`milker_name`, staff lists). This
+   covers every list that shows `*_by_name` fields, not only milk records.
+2. **Registration requires a real name.** `POST /api/auth/register` (and the WhatsApp sign-up
+   path) should reject a missing name or a name that is a phone number with a per-field error
+   (`full_name`, reason code as in BR-017, for example `NAME_REQUIRED` / `NAME_IS_PHONE`),
+   instead of storing the phone number as the name.
+3. **Existing accounts.** A one-off data fix (or a prompt on next sign-in) for users whose
+   `name` is their phone number. Until then, item 1 keeps the number from being shown.
+4. **Responses return a display name. Full phone numbers of milkers/recorders are not returned
+   to roles that only view production records.** Milk record rows send `milker` and
+   `recorded_by` as user ids next to the names; no milk or production response should carry a
+   milker's or recorder's phone number (in a name field or any other) for roles that only view
+   production records.
+
+**Frontend follow-up (not yet done):** the register form requires the name only for the
+super-admin owner setup (`lib/authValidation.js`, `full_name`); it should require it for every
+farm sign-up and show the backend's reason codes once item 2 lands (docs/backlog.md). Until
+items 1 and 4 land, `personNameText` (`lib/phone.js`) masks a name that is a phone number
+(`•••• 584`); it is removed then (docs/backlog.md).
+
+---
+
+## BR-034 — Production Log: one row per cow per day, and the farm's milking sessions
+
+**Status:** Open · **Raised:** 2026-11-25 · **Frontend:** `components/operations/milkLog/milkLogColumns.jsx` (`LITRES_COLUMNS`), `components/periods/periodConfigs.jsx` (`productionGroupConfig.columnTotals`), `pages/operations/productionLog.jsx`
+
+**Today.** `GET /api/production/yield` sends one row per milking (one `MilkLog`). A cow milked
+morning and evening appears twice on a day. The table therefore shows **Session** and
+**Litres** per row. Farmers expect one line per cow per day with Morning / Midday / Evening and
+the day's total, and the frontend must not add sessions up or compare days itself.
+`GET /api/production/group-totals` gives year, month, week and day totals only (`litres`,
+`entries`, `avg_litres_per_day`); there is no per-cow or per-session figure, and no endpoint
+groups by cow and day (`/api/production/history/<cow_id>` covers one cow).
+
+### 1. `GET /api/production/yield/daily`: one row per cow per farm day
+
+Same filters, paging, ordering (newest day first) and permissions as `GET /api/production/yield`
+(`date_from`, `date_to`, `session`, search by cow name or tag, `page`, `per_page`), and the same
+`summary` block. One item per cow per farm-local day:
+
+```json
+{
+  "items": [
+    {
+      "key": "2026-11-25|42",
+      "cow_id": 42, "cow_tag": "SF-009", "cow_name": "Upendo",
+      "day": "2026-11-25",
+      "bucket": { "year": "2026", "month": "2026-11", "day": "2026-11-25" },
+      "sessions": {
+        "Morning": {
+          "id": 9812, "litres": "6.0", "status": "VERIFIED", "timestamp": "2026-11-25T03:10:00+00:00",
+          "milker_id": 7, "milker_name": "Wanjiru Kamau", "recorded_by_name": "Wanjiru Kamau", "recorded_via": "app",
+          "avg_litres": "6.3", "vs_avg_litres": "-0.3", "significant_drop": false
+        },
+        "Midday": null,
+        "Evening": { "id": 9830, "litres": "6.0", "status": "RECORDED", "…": "same fields as Morning" }
+      },
+      "total_litres": "12.0",
+      "avg_litres": "12.4",
+      "vs_avg_litres": "-0.4",
+      "significant_drop": false,
+      "status": "RECORDED",
+      "milker_names": ["Wanjiru Kamau"]
+    }
+  ],
+  "meta": { "page": 1, "per_page": 100, "total": 433, "pages": 5 },
+  "summary": { "…": "as GET /api/production/yield", "session_counts": { "Morning": 431, "Midday": 0, "Evening": 402 } }
+}
+```
+
+- `sessions`: every session the farm milks (see 2), `null` where the cow has no record that
+  session. Each entry keeps its record `id` so the row's actions (verify, edit, delete) still
+  act on one milking, and every field the milk list sends today.
+- `total_litres`: the day's litres for the cow (1 dp string).
+- `avg_litres` / `vs_avg_litres` / `significant_drop`: the day's total against the cow's 7-day
+  average of daily totals, by the same rule and window as the per-session figures (BR-026),
+  or null when there aren't enough days. Please say if the day-level drop should come from the
+  milk-drop rule instead.
+- `status`: one status for the day, decided by the backend (suggested: the most serious of its
+  sessions, Isolated > Flagged > Recorded > Verified). The frontend shows it as sent.
+- `milker_names`: distinct milkers that day, names per BR-033.
+
+### 2. The farm's milking sessions, and how many records each has
+
+- A farm setting **milking sessions per day**: which of Morning, Midday, Evening the farm milks
+  (default Morning and Evening), stored on the farm and sent in the session payload (with
+  `active_farm`) as `"milking_sessions": ["Morning", "Evening"]`, editable by the farmer in
+  settings (there is no farm settings endpoint yet; please name the one you add). The table
+  shows a column per listed session, so a two-milking farm never sees an empty Midday column,
+  and the record form can offer only those sessions.
+- `summary.session_counts` on both milk lists, for the same filters: records per session
+  (`{ "Morning": 431, "Midday": 0, "Evening": 402 }`), so a session the farm has stopped using
+  can still be shown when old records have it.
+
+### 3. Group totals stay as they are
+
+`GET /api/production/group-totals` already sums litres by year, month and day for the same
+filters; with the new rows its `litres` go under the Total column. `entries` should then count
+cow-days for `/yield/daily` (or add `cow_days` next to it), so "9 entries" under a day matches
+its rows. (BR-029 already asks for `cow_count` on the day level, and a `session` level.)
+
+**Frontend when this lands:** replace `LITRES_COLUMNS` (Session, Litres) with Morning / Midday
+/ Evening / Total built from `milking_sessions`, read `GET /production/yield/daily`, and key the
+group total by `total` in `productionGroupConfig`. Until then the table stays one row per
+milking.
+
+---
+
+## BR-035 — The farm's day in `/auth/me`
+
+**Status:** Open · **Raised:** 2026-11-25 · **Backend:** `app/api/auth.py` (`/auth/me`), `app/utils/clock.py` · **Frontend:** `lib/localDate.js` (`farmToday`, `TODO(BR-035)`), `contexts/AuthContext.jsx`, `components/periods/GroupedList.jsx`
+
+The backend decides farm days (`clock.py`: `farm_today()`, Africa/Nairobi via
+`FARM_TIMEZONE`). `/auth/me` sends only `farm_timezone`, so the frontend still works out
+"today" from the **device's clock** read in that timezone. A phone with a wrong clock, or a
+session that hasn't loaded `/auth/me` yet (the device's own timezone is used then), marks the
+wrong day "Today" on the Production Log, and opens the wrong day group.
+
+**Request.** On `GET /api/auth/me` (and the login / demo session payload):
+
+```json
+{ "farm_timezone": "Africa/Nairobi", "farm_today": "2026-11-25" }
+```
+
+- `farm_today`: `clock.farm_today().isoformat()`, the farm's calendar day when the response
+  was made (ISO 8601 date, `YYYY-MM-DD`).
+
+**A date read once goes stale at farm midnight** if the app stays open. The frontend could read
+`/auth/me` again when the tab regains focus (not built yet); it would be more robust to also send `farm_today`
+in the `meta` of the milk lists (`GET /api/production/yield`, and `/yield/daily` from BR-034),
+so the day that reads "Today" always comes in the same response as the rows it labels. Please
+say which you prefer.
+
+**Frontend now:** `farmToday()` returns `farm_today` when the session carries it, and otherwise
+the device date in the backend's timezone, marked `TODO(BR-035)`.
+

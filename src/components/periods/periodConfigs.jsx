@@ -77,10 +77,13 @@ export const productionGroupConfig = {
   levelIndent: { year: 'pl-4', month: 'pl-8', day: 'pl-12' },
   chevronClassName: 'text-brand',
   cellClassName: '!px-4',
-  // Desktop table: litres under the Total (L) column (the header names the unit), the entry
-  // count next to the label.
+  // The farm's current day reads "Today" (table and phone cards).
+  markToday: true,
+  // Desktop table: litres under the Litres column (the header names the unit), the entry
+  // count next to the label. When the rows become one per cow per day (BR-034), key it by the
+  // Total column instead (see milkLogColumns.jsx).
   columnTotals: {
-    total: (totals) => <span className="whitespace-nowrap text-body-strong tabular-nums text-brand">{formatLitres(totals.litres, { unit: false })}</span>,
+    litres: (totals) => <span className="whitespace-nowrap text-body-strong tabular-nums text-brand">{formatLitres(totals.litres, { unit: false })}</span>,
   },
   labelMeta: (totals) => entriesMeta(totals.entries),
   renderSummary: (totals) => (

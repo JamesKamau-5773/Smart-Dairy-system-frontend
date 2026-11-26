@@ -1,6 +1,7 @@
-// Milk records on the Production Log: the API row mapped for display, and the phone list's
-// grouping. Display only: litres are formatted, never added up; the date, session, status and
-// the change against the cow's average are the backend's.
+// Milk records on the Production Log: the API row mapped for display, and how the phone cards
+// show the change against the average and the status. Display only: litres are formatted,
+// never added up; the date, session, status and the change against the cow's average are the
+// backend's.
 import { toLocalIsoDate } from './localDate';
 import { toLitresText } from './numberFormat';
 
@@ -85,26 +86,6 @@ export function normalizeYieldRow(row) {
     recordedByIsMilker: booleanOrNull(row?.recorded_by_is_milker),
     recordedAt: row?.recorded_at ?? null,
   };
-}
-
-/**
- * The phone list's groups: one per farm day and session, in the order the backend sent the
- * records (newest first), so nothing is sorted here. Records of the same day and session that
- * arrive together form one group.
- *
- * @returns {Array<{ key: string, day: string|null, session: string|null, records: object[] }>}
- */
-export function groupByDaySession(records) {
-  const groups = [];
-  for (const record of records) {
-    const day = record.day ?? record.date ?? null;
-    const session = record.session ?? null;
-    const key = `${day ?? '—'}|${String(session ?? '').toLowerCase()}`;
-    const last = groups[groups.length - 1];
-    if (last && last.key === key) last.records.push(record);
-    else groups.push({ key: groups.some((group) => group.key === key) ? `${key}#${groups.length}` : key, day, session, records: [record] });
-  }
-  return groups;
 }
 
 /**

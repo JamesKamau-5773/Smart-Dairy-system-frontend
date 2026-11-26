@@ -61,7 +61,7 @@ export default function GroupedDataTable({
     <>
       {isLoading && <SlowLoadingHint label={rowsLabel} />}
       {loadState === 'stale' && <StaleDataNotice label={rowsLabel} error={error} onRetry={onRetry} />}
-      <div className={`${breakpoint.table} ${scroll ? 'overflow-x-auto' : ''}`}>
+      <div className={scroll ? `${breakpoint.table} overflow-x-auto` : breakpoint.table}>
         <table className={`w-full table-fixed border-collapse text-left ${tableClassName}`}>
           <TableHead columns={columns} variant={headerVariant} />
           <tbody className="bg-card" aria-busy={isLoading}>
