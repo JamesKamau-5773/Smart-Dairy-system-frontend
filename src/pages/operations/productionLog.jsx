@@ -30,9 +30,8 @@ import toast from "react-hot-toast";
 import { productionCopy as copy, sessionLabel } from "../../i18n/production";
 import { formatCowIdentity } from "../../lib/cowIdentity";
 import { formatFarmTime, todayLocalIso, toLocalIsoDate } from '../../lib/localDate';
-import { groupByDaySession, normalizeYieldRow, vsAverage } from '../../lib/milkRecords';
+import { normalizeYieldRow, vsAverage } from '../../lib/milkRecords';
 import { enumLabel } from '../../lib/enumLabel';
-import MilkRecordList from '../../components/operations/milkLog/MilkRecordList';
 import MilkRecordRow from '../../components/operations/milkLog/MilkRecordRow';
 import MilkRecordSheet from '../../components/operations/milkLog/MilkRecordSheet';
 import { reportError } from '../../lib/telemetry';
@@ -55,12 +54,8 @@ function logDevError(message, details) {
 }
 
 const getBucket = (row) => row.bucket;
-// The desktop table's GroupedDataTable also renders cards below md; phones use MilkRecordList
-// instead, so it gets none.
-const renderNoCard = () => null;
 // The sheet's props while closed (it renders nothing then).
 const EMPTY_SHEET = { title: '', subtitle: '', litres: '', vsAvg: null, details: [], primaryAction: { label: '', onClick: () => {} } };
-
 // The rows' look; the columns themselves are in milkLogColumns.jsx.
 const ROW_CLASS = 'border-b border-ink-100 bg-card text-body transition-colors hover:bg-ink-50';
 // The details line up with the cow's name: past the details button's column and the cell padding.
@@ -195,7 +190,14 @@ export default function YieldLog() {
       <button type="button" onClick={() => openCreateLog()} className="btn-command">{copy.recordFirst}</button>
     </div>
   );
-  const emptyMessage = hasActiveFilters ? copy.emptyFiltered : milkFirstTimeEmpty;
+  const emptyMessage = hasActiveFilters ? (
+    <div className="flex flex-col items-center gap-2">
+      <p>{copy.emptyFiltered}</p>
+      <button type="button" onClick={filters.reset} className="inline-flex min-h-11 items-center px-2 text-control text-brand underline underline-offset-2">
+        {copy.clearFilters}
+      </button>
+    </div>
+  ) : milkFirstTimeEmpty;
 
   const openEditLog = (row) => {
     setFastLogMode('edit');
@@ -271,36 +273,27 @@ export default function YieldLog() {
     />
   );
 
-  // ── Phones: a list grouped by farm day and session, each row opening a details sheet ──
-  // Everything shown is the backend's: the farm day (`bucket.day`), session, status, litres and
-  // the change against the cow's average. "Today" is the farm's date (its timezone from the
-  // backend), never the browser's UTC date.
+  // ── Phones: the same Year → Month → Day groups and backend totals, one card per record,
+  // each opening a details sheet. Everything shown is the backend's: the farm day
+  // (`bucket.day`), session, status, litres and the change against the cow's average. "Today"
+  // is the farm's date (its timezone from the backend), never the browser's UTC date.
   const phoneCopy = copy.phone;
-  const today = todayLocalIso();
   const [sheetRecordId, setSheetRecordId] = useState(null);
   const sheetRecord = sheetRecordId == null ? null : milkRows.find((row) => row.id === sheetRecordId) ?? null;
   const closeSheet = () => setSheetRecordId(null);
 
   const statusText = (status) => (status ? enumLabel(copy.statuses, status) : '—');
-  const phoneGroups = useMemo(() => groupByDaySession(milkRows).map((group) => ({
-    key: group.key,
-    label: [
-      group.day ? formatDayLabel(group.day, { withYear: group.day.slice(0, 4) !== today.slice(0, 4) }) : '—',
-      sessionLabel(group.session),
-    ].join(' · '),
-    isToday: group.day === today,
-    rows: group.records,
-  })), [milkRows, today]);
 
-  const renderPhoneRow = (row) => {
+  const renderCard = (row) => {
     const litresText = formatLitres(row.amount, { unit: false });
     const time = formatFarmTime(row.timestamp);
+    const session = sessionLabel(row.session);
     const exception = row.status && row.status !== 'Verified' ? statusText(row.status) : null;
     return (
       <MilkRecordRow
         key={row.id}
-        cow={formatCowIdentity({ cowName: row.cowName, cowTag: row.cowId })}
-        time={time}
+        cow={cowLabel(row)}
+        meta={[session, time].filter(Boolean).join(' · ')}
         litres={formatLitres(row.amount)}
         vsAvg={vsAverage(row.vsAvgLitres)}
         significantDrop={row.significantDrop}
@@ -309,7 +302,7 @@ export default function YieldLog() {
         ariaLabel={phoneCopy.rowLabel({
           cow: [row.cowName, row.cowId].filter(Boolean).join(' ') || formatCowIdentity({}),
           litres: litresText,
-          session: sessionLabel(row.session),
+          session,
           time,
           status: exception,
         })}
@@ -331,6 +324,8 @@ export default function YieldLog() {
       significantDrop: row.significantDrop,
       averageText: row.avgLitres == null ? null : phoneCopy.vsAvg(formatLitres(row.avgLitres)),
       details: [
+        // The cow's full name: the title above it, and the card, may cut it short.
+        { key: 'cow', label: copy.columns.cow, value: cowLabel(row) },
         { key: 'status', label: phoneCopy.status, value: statusText(row.status), icon: STATUS_ICON[row.status] },
         { key: 'session', label: phoneCopy.sessionLabel, value: sessionLabel(row.session) },
         { key: 'milker', label: phoneCopy.milkedBy, value: personNameText(row.milker) },
@@ -415,29 +410,7 @@ export default function YieldLog() {
       </FilterPanel>
 
       <section aria-label={copy.sectionLabel} className="flex flex-col overflow-clip rounded-xl border border-ink/10 bg-card shadow-sm md:overflow-hidden">
-        {/* Phones: the grouped list (the desktop table is below). */}
-        <div className="md:hidden">
-          <MilkRecordList
-            groups={phoneGroups}
-            renderRow={renderPhoneRow}
-            loadState={yieldRows.loadState}
-            error={yieldRowsError}
-            onRetry={yieldRows.refetch}
-            rowsLabel={copy.rowsLabel}
-            todayLabel={phoneCopy.today}
-            empty={hasActiveFilters ? (
-              <div className="flex flex-col items-center gap-2">
-                <p>{phoneCopy.noMatch}</p>
-                <button type="button" onClick={filters.reset} className="inline-flex min-h-11 items-center px-2 text-control text-brand underline underline-offset-2">
-                  {phoneCopy.clearFilters}
-                </button>
-              </div>
-            ) : milkFirstTimeEmpty}
-          />
-          <MilkRecordSheet open={Boolean(sheetProps)} onClose={closeSheet} labels={{ close: phoneCopy.close, yield: phoneCopy.yield }} {...(sheetProps ?? EMPTY_SHEET)} />
-        </div>
-
-        <div className="hidden md:block">
+        {/* A table that fits its container from md up; cards below it. */}
         <GroupedDataTable
           columns={columns}
           rows={milkRows}
@@ -447,7 +420,7 @@ export default function YieldLog() {
           onRetryGroups={groupTotals.refetch}
           config={productionGroupConfig}
           renderRow={renderRow}
-          renderCard={renderNoCard}
+          renderCard={renderCard}
           tableFrom="md"
           headerVariant="neutral"
           loadState={yieldRows.loadState}
@@ -456,7 +429,7 @@ export default function YieldLog() {
           rowsLabel={copy.rowsLabel}
           empty={emptyMessage}
         />
-        </div>
+        <MilkRecordSheet open={Boolean(sheetProps)} onClose={closeSheet} labels={{ close: phoneCopy.close, yield: phoneCopy.yield }} {...(sheetProps ?? EMPTY_SHEET)} />
       </section>
     </div>
   );

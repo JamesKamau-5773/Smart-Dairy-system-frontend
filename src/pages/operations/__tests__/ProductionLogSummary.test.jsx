@@ -67,8 +67,8 @@ beforeEach(() => {
   });
 });
 
-// The phone list (shown below md) in the milk entries section; the filters are in the panel above.
-const phoneList = () => document.querySelector('section[aria-label="Milk entries"] > .md\\:hidden > div:first-child');
+// The phone cards (shown below md) in the milk entries section; the filters are in the panel above.
+const phoneList = () => document.querySelector('section[aria-label="Milk entries"] > .md\\:hidden');
 
 const rowOf = async (table, cow) => (await within(table).findByRole('link', { name: `${cow} · ${cow}` })).closest('tr');
 const cellsOf = async (table, cow) => (await rowOf(table, cow)).querySelectorAll('td');
@@ -181,23 +181,34 @@ describe('Production Log', () => {
     expect(cow.nextElementSibling.className).toContain('break-words');
   });
 
-  it('groups the phone list by farm day and session, in the backend’s order, newest first', async () => {
-    api.listYield.mockResolvedValue([
-      row('t1', '2026-11-16', 'Neema', { session: 'Morning' }),
-      row('t2', '2026-11-16', 'Joyce', { session: 'Morning' }),
-      ...novemberRows,
-      row('old', '2025-12-30', 'Zawadi', { session: 'Morning' }),
-    ]);
+  it('gives phones cards in the same Year → Month → Day groups, with the backend’s totals', async () => {
     renderLog();
+    await screen.findByRole('table');
     const phone = phoneList();
-    await within(phone).findByRole('button', { name: /^Zawadi/ });
-    const headings = within(phone).getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
-    expect(headings).toEqual(['Mon 16 Nov · MorningToday', 'Sun 15 Nov · Evening', 'Sun 15 Nov · Afternoon', 'Tue 30 Dec 2025 · Morning']);
-    expect(within(phone).getAllByRole('button', { name: /litres/ }).map((button) => button.getAttribute('aria-label').split(',')[0]))
-      .toEqual(['Neema Neema', 'Joyce Joyce', 'Joyce Joyce', 'Sofia Sofia', 'Zawadi Zawadi']);
+    expect(phone.className).toBe('md:hidden');
+    const card = await within(phone).findByRole('button', { name: /^Joyce Joyce, 5\.0 litres, Evening$/ });
+    const groups = within(phone).getAllByRole('button', { expanded: true }).map((button) => button.getAttribute('aria-label'));
+    expect(groups).toEqual(['2026, 2 entries, 11.5 L', 'November, 2 entries, 11.5 L', 'Sun 15 Nov, 2 entries, 11.5 L']);
+    expect(card.textContent).toContain('Evening');
+    expect(card.textContent).toContain('5.0 L');
   });
 
-  it('badges only the exceptions on phone rows: Pending outlined, Flagged and Isolated solid, Verified none', async () => {
+  it('marks the farm’s current day as Today', async () => {
+    api.listYield.mockResolvedValue([row('t1', '2026-11-16', 'Neema', { session: 'Morning' }), ...novemberRows]);
+    api.getGroupTotals.mockResolvedValue({ groups: [
+      { level: 'year', key: '2026', label: '2026', litres: '16.5', entries: 3 },
+      { level: 'month', key: '2026-11', parent: '2026', label: 'November', litres: '16.5', entries: 3 },
+      { level: 'day', key: '2026-11-16', parent: '2026-11', litres: '5.0', entries: 1 },
+      { level: 'day', key: '2026-11-15', parent: '2026-11', litres: '11.5', entries: 2 },
+    ] });
+    renderLog();
+    await screen.findByRole('table');
+    const todayGroup = await within(phoneList()).findByRole('button', { name: /^Mon 16 Nov, Today, 1 entry/ });
+    expect(todayGroup.textContent).toContain('Today');
+    expect(within(phoneList()).getByRole('button', { name: /^Sun 15 Nov, 2 entries/ }).textContent).not.toContain('Today');
+  });
+
+  it('badges only the exceptions on phone cards: Pending outlined, Flagged and Isolated solid, Verified none', async () => {
     api.listYield.mockResolvedValue([
       row('v', '2026-11-15', 'Verified'),
       row('p', '2026-11-15', 'Pending', { status: 'RECORDED' }),
@@ -205,6 +216,7 @@ describe('Production Log', () => {
       row('i', '2026-11-15', 'Isolated', { status: 'ISOLATED' }),
     ]);
     renderLog();
+    await screen.findByRole('table');
     const phone = phoneList();
     const badgeOf = async (cow) => (await within(phone).findByRole('button', { name: new RegExp(`^${cow} ${cow}`) })).querySelector('.rounded-full');
     expect(await badgeOf('Verified')).toBeNull();
@@ -212,6 +224,15 @@ describe('Production Log', () => {
     expect((await badgeOf('Pending')).textContent).toBe('Pending');
     expect((await badgeOf('Flagged')).className).toContain('bg-ink-900');
     expect((await badgeOf('Isolated')).textContent).toBe('Kept apart');
+  });
+
+  it('offers to clear the filters when nothing matches them', async () => {
+    api.listYield.mockResolvedValue([]);
+    renderLog('/operations/yield?session=Morning');
+    const clear = (await screen.findAllByRole('button', { name: 'Clear filters' }))[0];
+    expect(screen.getAllByText('No milk log entries match the selected filters.').length).toBeGreaterThan(0);
+    fireEvent.click(clear);
+    await waitFor(() => expect(api.listYield).toHaveBeenLastCalledWith({ date_from: '2026-01-01', date_to: '2026-11-16' }));
   });
 
   it('opens a record’s details from its row, and closes them with Escape back to the row', async () => {
@@ -226,7 +247,7 @@ describe('Production Log', () => {
     expect(within(sheet).getByText('Sun 15 Nov 2026 · Afternoon')).toBeTruthy();
     expect(within(sheet).getByText('6.5 L')).toBeTruthy();
     const details = Object.fromEntries(within(sheet).getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling.textContent]));
-    expect(details).toEqual({ Status: 'Flagged', Session: 'Afternoon', 'Milked by': '•••• 584', 'Recorded by': 'WhatsApp' });
+    expect(details).toEqual({ Cow: 'Sofia · Sofia', Status: 'Flagged', Session: 'Afternoon', 'Milked by': '•••• 584', 'Recorded by': 'WhatsApp' });
     expect(within(sheet).getByRole('button', { name: 'Edit record' })).toBeTruthy();
     expect(within(sheet).getByRole('link', { name: 'Milk history' }).getAttribute('href')).toBe('/operations/animal/Sofia/milk-history');
     expect(within(sheet).getByRole('button', { name: 'Delete record' })).toBeTruthy();

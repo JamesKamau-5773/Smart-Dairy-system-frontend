@@ -3,11 +3,12 @@ import MilkStatusPill from './MilkStatusPill';
 import VsAverageText from './VsAverageText';
 
 /**
- * One milking record on the phone list: one tappable row (opens its details). Cow and time on
- * the left, litres and the change against the cow's average on the right. Presentational: it
- * shows the text it is given.
+ * One milking record on the phone list: one tappable row (opens its details). Cow and its
+ * session and time (`meta`, "Morning · 06:10") on the left, litres and the change against the
+ * cow's average on the right; a status badge only for exceptions. Presentational: it shows
+ * the text it is given.
  */
-export default function MilkRecordRow({ cow, time, litres, vsAvg, significantDrop, status, statusLabel, ariaLabel, onOpen }) {
+export default function MilkRecordRow({ cow, meta, litres, vsAvg, significantDrop, status, statusLabel, ariaLabel, onOpen }) {
   return (
     <button
       type="button"
@@ -21,7 +22,7 @@ export default function MilkRecordRow({ cow, time, litres, vsAvg, significantDro
           <span className="truncate text-control text-brand">{cow}</span>
           <MilkStatusPill status={status} label={statusLabel} />
         </span>
-        <span className="mt-0.5 block text-meta text-ink-500">{time ?? '—'}</span>
+        <span className="mt-0.5 block truncate text-meta text-ink-500">{meta || '—'}</span>
       </span>
       <span className="shrink-0 text-right">
         <span className="block text-record-figure text-brand">{litres}</span>

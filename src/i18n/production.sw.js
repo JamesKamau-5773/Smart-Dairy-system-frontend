@@ -49,6 +49,7 @@ export const productionCopy = {
   emptyFirst: 'Bado hakuna maziwa yaliyorekodiwa. Ukamuaji utakaorekodiwa utaonekana hapa.',
   recordFirst: 'Rekodi ukamuaji wa kwanza',
   emptyFiltered: 'Hakuna rekodi za maziwa zinazolingana na vichujio ulivyochagua.',
+  clearFilters: 'Ondoa vichujio', // REVIEW
 
   deleteTitle: 'Futa rekodi ya maziwa',
   deleteMessage: (cow) => `Futa rekodi ya maziwa ya ${cow}? Hili haliwezi kurudishwa.`,
@@ -89,14 +90,11 @@ export const productionCopy = {
 
   // Orodha ya rekodi kwenye simu.
   phone: {
-    today: 'Leo',
     atAvg: 'wastani', // REVIEW
     drop: 'kushuka', // REVIEW
     higher: 'juu',
     lower: 'chini',
     rowLabel: ({ cow, litres, session, time, status }) => [cow, `lita ${litres}`, session, time, status].filter(Boolean).join(', '),
-    noMatch: 'Hakuna rekodi zinazolingana na vichujio hivi', // REVIEW
-    clearFilters: 'Ondoa vichujio', // REVIEW
     sheetLabel: 'Maelezo ya rekodi ya maziwa', // REVIEW
     close: 'Funga',
     yield: 'Mavuno', // REVIEW

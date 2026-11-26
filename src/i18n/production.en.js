@@ -51,6 +51,7 @@ export const productionCopy = {
   emptyFirst: 'No milk recorded yet. Logged milkings will appear here.',
   recordFirst: 'Record the first milking',
   emptyFiltered: 'No milk log entries match the selected filters.',
+  clearFilters: 'Clear filters',
 
   deleteTitle: 'Delete milk record',
   deleteMessage: (cow) => `Delete milk record for ${cow}? This can’t be undone.`,
@@ -89,14 +90,11 @@ export const productionCopy = {
 
   // The records list on phones (the desktop table keeps the keys above).
   phone: {
-    today: 'Today',
     atAvg: 'at avg',
     drop: 'drop',
     higher: 'up',
     lower: 'down',
     rowLabel: ({ cow, litres, session, time, status }) => [cow, `${litres} litres`, session, time, status].filter(Boolean).join(', '),
-    noMatch: 'No records match these filters',
-    clearFilters: 'Clear filters',
     sheetLabel: 'Milk record details',
     close: 'Close',
     yield: 'Yield',
