@@ -61,18 +61,15 @@ function CowCell({ row, wrapFrom }) {
   const label = cowLabel(row);
   return (
     <div className="min-w-0">
-      <div className="flex min-w-0 items-center gap-2 text-body-strong text-ink-900">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
-        <Link
-          to={milkHistoryPath(row)}
-          title={label}
-          className={`min-w-0 truncate break-words ${wrapFrom} text-ink-900 underline-offset-2 hover:text-brand hover:underline focus-visible:whitespace-normal focus-visible:text-brand focus-visible:underline focus-visible:outline-none`}
-        >
-          {cowLabelText(row)}
-        </Link>
-      </div>
+      <Link
+        to={milkHistoryPath(row)}
+        title={label}
+        className={`block min-w-0 truncate break-words ${wrapFrom} text-body-strong text-ink-900 underline-offset-2 hover:text-brand hover:underline focus-visible:whitespace-normal focus-visible:text-brand focus-visible:underline focus-visible:outline-none`}
+      >
+        {cowLabelText(row)}
+      </Link>
       {needsAction(row.status) && (
-        <div className={`mt-0.5 pl-3.5 ${VISIBLE_FROM[STATUS_FROM].detail}`}>
+        <div className={`mt-0.5 ${VISIBLE_FROM[STATUS_FROM].detail}`}>
           <MilkStatusText status={row.status} />
         </div>
       )}

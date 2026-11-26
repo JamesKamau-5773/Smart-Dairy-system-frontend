@@ -104,6 +104,9 @@ describe('Production Log', () => {
 
     const evening = await cellsOf(table, 'Joyce');
     expect([...evening].slice(2, 6).map((td) => td.textContent)).toEqual(['Evening', '5.0', 'Verified', '—']);
+    // The Cow cell is the name alone: no decorative mark before it.
+    expect(evening[1].firstChild.firstChild.tagName).toBe('A');
+    expect(evening[1].querySelector('[aria-hidden="true"]')).toBeNull();
 
     const midday = await cellsOf(table, 'Sofia');
     expect([...midday].slice(2, 6).map((td) => td.textContent)).toEqual(['Afternoon', '6.5', 'Flagged', '−2.1 L']);
