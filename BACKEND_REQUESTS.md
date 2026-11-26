@@ -1148,3 +1148,26 @@ buyers only. Once archived, a buyer can't be listed again, so the app could neve
 `is_active`, in the same shape. The default stays active only. The frontend's wholesale-buyer
 screen waits on this.
 
+---
+
+## BR-040 — Buyer performance: a wholesale buyer's outstanding ignores payments
+
+**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1, checking the B4 demo numbers) · **Backend:** `app/api/reports.py` (`GET /api/reports/buyer-performance`, the `Buyer` branch) · **Frontend:** `pages/operations/OperationsReportsPage.jsx` (not reached today, see below)
+
+For an id from the `buyers` table, `outstanding_balance_kes` is `sum(SalesLedger.total_cost)`
+over every sale, ignoring `amount_paid` and `payment_status`. Since Phase 1 a part-paid sale
+keeps its full `total_cost` (frontend-impact §5), so the report counts paid money as still owed.
+On the local demo (2026-11-01 – 2026-11-26):
+
+| Buyer | `/api/buyers` `current_balance` | buyer-performance `outstanding_balance_kes` |
+|---|---|---|
+| Kaptembwo Dairy Cooperative (40) | 47,423.40 | 129,526.80 |
+| Menengai Hills Hotel (41) | 487.00 | 6,825.00 |
+
+**Request:** use the same outstanding rule as the buyer list (`SalesLedger.outstanding_sql()`),
+so both answers agree.
+
+**Frontend now:** the report's buyer filter lists customers (`/finance/customers`), whose figures
+agree with their balances, so no screen shows these numbers yet. The wholesale-buyer screen
+(backlog) would.
+

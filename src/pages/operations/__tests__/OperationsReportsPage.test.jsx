@@ -138,6 +138,8 @@ describe('OperationsReportsPage', () => {
       expect(apiClientMock.get).toHaveBeenCalledWith('/reports/buyer-performance', withRange({ buyer_id: '7' }));
       expect(apiClientMock.get).toHaveBeenCalledWith('/reports/buyer-performance', withRange({ buyer_id: '9' }));
     });
+    // Each buyer's figures are the backend's; two buyers are never added up here (BR-012).
+    expect(screen.queryByText(/2,400,000|600,000/)).toBeNull();
   });
 
   it('refetches with a custom range chosen in the date-range control', async () => {
