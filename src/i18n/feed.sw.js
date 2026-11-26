@@ -8,10 +8,6 @@ const animals = (count) => `${count === 1 ? 'mnyama' : 'wanyama'} ${count}`;
 
 export const feedCopy = {
   errors: {
-    codes: {
-      STOCK_CHANGE_REQUIRES_MOVEMENT: 'Akiba haiwezi kubadilishwa hapa. Tumia ongeza akiba ili kila badiliko lirekodiwe.',
-      ITEM_IN_USE: 'Bidhaa hii inatumika kwenye michanganyiko, bechi au historia ya akiba, kwa hiyo haiwezi kufutwa. Iweke kando badala yake ili ifichwe na historia yake ibaki.', // REVIEW: "archive" = weka kando
-    },
     saveMix: 'Imeshindwa kuhifadhi mchanganyiko huu. Angalia asilimia kisha ujaribu tena.',
     loadToday: 'Imeshindwa kupakia mpango wa ulishaji wa leo.',
     recordFeeding: 'Imeshindwa kurekodi ulishaji. Angalia kiasi kisha ujaribu tena.',

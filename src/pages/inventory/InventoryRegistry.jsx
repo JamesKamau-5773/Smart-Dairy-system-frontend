@@ -13,7 +13,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/pop
 import DataWarningList from '../../components/inventory/DataWarningList';
 import { inventoryApi } from '../../lib/backendApi';
 import { getApiErrorBody, getApiErrorCode } from '../../lib/apiErrors';
-import { getFeedErrorMessage } from '../../lib/feedErrors';
+import { getApiErrorMessage } from '../../lib/apiErrors';
+import { errorsCopy } from '../../i18n/errors';
 import { getDataWarnings, isArchived } from '../../lib/inventoryItemRules';
 import { buildRestockMovement } from '../../lib/restockForm';
 import { buildStockOutMovement, isWriteOff } from '../../lib/stockChangeForm';
@@ -93,7 +94,7 @@ export default function InventoryRegistry() {
   const inventoryLoadState = getListLoadState(inventoryQuery);
 
   const showFailure = (error, fallback) => {
-    setErrorMessage(getFeedErrorMessage(error, fallback));
+    setErrorMessage(getApiErrorMessage(error, fallback));
     setShowError(true);
   };
 
@@ -179,7 +180,7 @@ export default function InventoryRegistry() {
       if (getApiErrorCode(error) === 'ITEM_IN_USE' && getApiErrorBody(error).can_archive !== false && canManageItems) {
         const archiveInstead = await confirmation.confirm({
           title: itemCopy.inUseTitle,
-          message: feedCopy.errors.codes.ITEM_IN_USE,
+          message: errorsCopy.codes.ITEM_IN_USE,
           confirmText: itemCopy.archiveInstead,
           type: 'warning',
         });

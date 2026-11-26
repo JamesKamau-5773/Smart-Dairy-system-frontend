@@ -10,11 +10,12 @@ import { toLoginPayload } from './identifier';
 
 import { normalizeNutritionRequestPayload } from './feedUtils';
 import { todayLocalIso } from './localDate';
-import { getApiErrorCode, getPlanErrorMessage } from './apiErrors';
+import { getApiErrorMessage } from './apiErrors';
 import { notifyDemoRefusal } from './demoRefusal';
 import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
-import { errorsCopy } from '../i18n/errors';
-import { getLocale } from '../i18n/locale';
+// The one error reader lives in apiErrors.js; pages import it from here as well.
+export { getApiErrorMessage };
+
 const HEALTH_BASE_URL = BACKEND_BASE_URL;
 
 const authClient = axios.create({
@@ -392,75 +393,6 @@ export function normalizeInventoryItem(item = {}) {
     is_active: item.is_active ?? item.isActive ?? true,
     data_warnings: Array.isArray(item.data_warnings) ? item.data_warnings : [],
   };
-}
-
-/**
- * A message for a failed request, chosen by the backend's error `code` first, then the HTTP
- * status. The backend's own `error` text is English, so it is shown only to English readers and
- * only where the code alone says little (validation, conflicts); Kiswahili readers get the
- * translated message for the code or status instead.
- *
- * @param {unknown} error The failed request.
- * @param {string} [fallback] What to say when nothing more specific is known.
- * @returns {string}
- */
-export function getApiErrorMessage(error, fallback = errorsCopy.fallback) {
-  // Plan, subscription and demo refusals read the same on every page.
-  const planMessage = getPlanErrorMessage(error);
-  if (planMessage) return planMessage;
-  const code = getApiErrorCode(error);
-  if (code && errorsCopy.codes[code]) return errorsCopy.codes[code];
-
-  const status = error?.response?.status;
-  const responseData = error?.response?.data;
-  const explicitMessage = typeof responseData === 'string'
-    ? responseData
-    : responseData?.message ?? responseData?.error ?? responseData?.detail ?? responseData?.details ?? null;
-  const displayMessage = typeof explicitMessage === 'string'
-    ? explicitMessage
-    : typeof explicitMessage?.message === 'string'
-      ? explicitMessage.message
-      : null;
-  const technicalMessage = /sql|database|constraint|integrity|traceback|exception|stack trace|foreign key|not null|unique key|relation .* does not exist|column .* does not exist|sqlalchemy|sqlite|psycopg|request failed with status code|network error/i;
-  // English free text from the server or the app: only for English readers, and only when safe.
-  const usableText = (message) => getLocale() === 'en'
-    && typeof message === 'string'
-    && message.trim().length > 0
-    && message.trim().length <= 240
-    && !technicalMessage.test(message);
-
-  if (!error?.response) {
-    if (error?.isAxiosError || error?.code === 'ERR_NETWORK' || error?.code === 'ECONNABORTED') {
-      return errorsCopy.network;
-    }
-    if (usableText(error?.message)) return error.message;
-    return fallback || errorsCopy.generic;
-  }
-
-  if (status >= 500) {
-    return fallback || errorsCopy.server;
-  }
-
-  if ([400, 422].includes(status)) {
-    if (usableText(displayMessage)) return displayMessage.trim();
-    const fieldDetail = explicitMessage && typeof explicitMessage === 'object'
-      ? explicitMessage.message
-      : null;
-    if (usableText(fieldDetail)) return fieldDetail.trim();
-    return errorsCopy.validation;
-  }
-
-  if (status === 409) {
-    return usableText(displayMessage) ? displayMessage.trim() : errorsCopy.conflict;
-  }
-
-  if (status === 401) return errorsCopy.unauthenticated;
-  if (status === 403) return errorsCopy.forbidden;
-  if (status === 404) return errorsCopy.notFound;
-  if (status === 429) return errorsCopy.rateLimited;
-
-  if (usableText(displayMessage)) return displayMessage.trim();
-  return fallback || errorsCopy.generic;
 }
 
 export function normalizeMedicalRecord(record = {}) {

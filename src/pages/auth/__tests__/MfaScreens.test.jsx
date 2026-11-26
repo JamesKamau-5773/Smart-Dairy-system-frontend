@@ -191,7 +191,7 @@ describe('verification on later sign-ins', () => {
   });
 
   it('sends the admin back to log in when the pre-2FA session has expired', async () => {
-    authApi.mfaVerify.mockRejectedValue(apiError(401, { msg: 'Token has expired' }));
+    authApi.mfaVerify.mockRejectedValue(apiError(401, { code: 'UNAUTHENTICATED', error: 'Token has expired', details: { reason: 'expired' } }));
     renderAt('/platform/two-factor', enrolled);
     typeCode('222222');
     submit('Sign in');

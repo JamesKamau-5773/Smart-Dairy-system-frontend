@@ -1,24 +1,13 @@
 import { authCopy } from '../i18n/auth';
-import { getApiErrorCode } from './apiErrors';
+import { errorsCopy } from '../i18n/errors';
+import { getApiErrorCode, internalErrorMessage, isInternalError, messageForCode } from './apiErrors';
 import { describeFieldDetail, getServerFieldErrors } from './serverFieldErrors';
 
-// Turns auth API failures into farmer-friendly text. Contract endpoints send a
-// machine-readable `code` (AUTH_API_CONTRACT §1.2); older ones only send a
-// status and `error`, so those still fall back to status-based messages.
+// Turns auth API failures into farmer-friendly text, by the backend's `code` (errors.md) through
+// the shared reader (apiErrors.js). A sign-in flow may word a code for itself
+// (authCopy.errors.byFlow); everything else reads errorsCopy.codes.
 
 const { errors: copy } = authCopy;
-
-const TECHNICAL_ERROR = /sql|database|constraint|integrity|traceback|exception|stack trace|foreign key|not null|unique key|relation .* does not exist|column .* does not exist|sqlalchemy|sqlite|psycopg/i;
-
-function getSafeServerMessage(data) {
-  const candidate = typeof data === 'string'
-    ? data
-    : data?.message ?? data?.error ?? data?.detail;
-  const message = typeof candidate === 'string' ? candidate.trim() : '';
-
-  if (!message || message.length > 240 || TECHNICAL_ERROR.test(message)) return null;
-  return message;
-}
 
 function getRawFieldErrors(data) {
   const errors = data?.fields ?? data?.field_errors ?? data?.errors;
@@ -75,28 +64,20 @@ export function getFieldErrorsFromError(error) {
     codeFields: CODE_FIELDS,
     codeMessage: (code) => {
       const violation = getPasswordViolationsFromError(error)[0];
-      return (violation && authCopy.password.errors[violation]) ?? copy.codes[code];
+      return (violation && authCopy.password.errors[violation]) ?? copy.byFlow.default[code] ?? errorsCopy.codes[code];
     },
   });
 }
 
-function getStatusMessage(status, data, flow) {
-  const flowCopy = copy.byFlow[flow] ?? copy.byFlow.default;
-
-  if (flow === 'login' && [401, 403].includes(status)) return flowCopy.unauthorized;
-  if (flow === 'bootstrap' && [401, 403].includes(status)) return flowCopy.unauthorized;
-  if (flow === 'bootstrap' && [404, 409, 410].includes(status)) return flowCopy.unavailable;
-  if (flow === 'register' && status === 409) return flowCopy.conflict;
-  // The backend answers 404 when the demo is switched off (docs/demo-account.md).
-  if (flow === 'demo' && status === 404) return flowCopy.unavailable;
-
-  if ([400, 422].includes(status)) {
-    return getFieldErrorSummary(data) ?? getSafeServerMessage(data) ?? copy.validation;
+/** The flow's own words for some codes, over the words every sign-in flow shares. */
+function flowOverrides(flowCopy) {
+  const overrides = { ...copy.byFlow.default, ...flowCopy };
+  // A service that's down reads as this flow's "couldn't … right now".
+  if (flowCopy.server) {
+    overrides.SERVICE_UNAVAILABLE = flowCopy.server;
+    overrides.UPSTREAM_ERROR = flowCopy.server;
   }
-
-  if (status >= 500) return flowCopy.server ?? copy.server;
-
-  return getSafeServerMessage(data) ?? flowCopy.fallback ?? copy.byFlow.default.fallback;
+  return overrides;
 }
 
 export function getAuthErrorMessage(error, flow) {
@@ -108,12 +89,19 @@ export function getAuthErrorMessage(error, flow) {
     const seconds = getRetryAfterSeconds(error);
     return seconds ? copy.rateLimitedFor(seconds) : copy.rateLimited;
   }
+  if (isInternalError(error)) return internalErrorMessage(error);
 
-  const code = getAuthErrorCode(error);
-  if (code === 'VALIDATION_ERROR') return getFieldErrorSummary(data) ?? copy.validation;
-  if (code && copy.codes[code]) return copy.codes[code];
+  const flowCopy = copy.byFlow[flow] ?? copy.byFlow.default;
+  if (getAuthErrorCode(error) === 'VALIDATION_ERROR') {
+    const summary = getFieldErrorSummary(data);
+    if (summary) return summary;
+  }
+  const codeMessage = messageForCode(error, flowOverrides(flowCopy));
+  if (codeMessage) return codeMessage;
 
-  return getStatusMessage(status, data, flow);
+  // No backend code: a gateway or proxy answered.
+  if (status >= 500) return flowCopy.server ?? errorsCopy.server;
+  return flowCopy.fallback ?? copy.byFlow.default.fallback;
 }
 
 /**

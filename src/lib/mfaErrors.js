@@ -20,18 +20,16 @@ const BY_CODE = Object.freeze({
   MFA_ALREADY_ENROLLED: MFA_FAILURES.ALREADY_ENROLLED,
   MFA_NOT_ENROLLED: MFA_FAILURES.NOT_ENROLLED,
   MFA_ENROLLMENT_NOT_STARTED: MFA_FAILURES.NOT_STARTED,
+  UNAUTHENTICATED: MFA_FAILURES.SESSION_EXPIRED,
 });
 
 /**
- * A wrong code is `401 MFA_INVALID_CODE`; any other 401 means the pre-2FA session (10 minutes)
- * has expired or was revoked, so the admin has to sign in with the password again.
+ * A wrong code is `401 MFA_INVALID_CODE`; `401 UNAUTHENTICATED` means the pre-2FA session
+ * (10 minutes) has expired or was revoked, so the admin has to sign in with the password again.
  */
 export function mfaFailure(details) {
   if (!details) return null;
-  if (BY_CODE[details.code]) return BY_CODE[details.code];
-  if (details.status === 429) return MFA_FAILURES.RATE_LIMITED;
-  if (details.status === 401) return MFA_FAILURES.SESSION_EXPIRED;
-  return MFA_FAILURES.OTHER;
+  return BY_CODE[details.code] ?? MFA_FAILURES.OTHER;
 }
 
 /** The clock time `seconds` from `now`, in the current language ("14:32"). */

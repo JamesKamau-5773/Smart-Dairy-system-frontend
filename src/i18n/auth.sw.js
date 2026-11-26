@@ -104,15 +104,8 @@ export const authCopy = {
     linked: 'Sasa unaweza kuingia kwa Google.',
     errorTitle: 'Kuingia kwa Google hakukufanikiwa',
     signupExpired: 'Kuingia kwa Google kumechukua muda mrefu. Tafadhali endelea na Google tena.',
-    errors: {
-      GOOGLE_CANCELLED: 'Kuingia kwa Google kumesitishwa.',
-      GOOGLE_STATE_MISMATCH: 'Jaribio hilo la kuingia limepitwa na muda. Tafadhali endelea na Google tena.',
-      GOOGLE_EMAIL_UNVERIFIED: 'Barua pepe yako ya Google bado haijathibitishwa. Ithibitishe kwa Google, au ingia kwa namba ya simu.',
-      GOOGLE_ALREADY_LINKED: 'Akaunti hii ya Google tayari imeunganishwa na akaunti nyingine ya Maziwa Smart.',
-      ACCOUNT_DISABLED: 'Akaunti hii imezimwa. Wasiliana na mwenye shamba au msimamizi.',
-      GOOGLE_UNAVAILABLE: 'Kuingia kwa Google hakupatikani kwa sasa. Ingia kwa namba ya simu badala yake.',
-      default: 'Kuna tatizo na kuingia kwa Google. Tafadhali jaribu tena.',
-    },
+    // The redirect's `error_code` reads from errorsCopy.codes; this is for any other.
+    errorDefault: 'Kuna tatizo na kuingia kwa Google. Tafadhali jaribu tena.',
   },
 
   register: {
@@ -284,44 +277,24 @@ export const authCopy = {
     offline: 'Huna mtandao. Unganisha kwenye intaneti kuendelea.',
     rateLimited: 'Majaribio mengi sana. Subiri kidogo, kisha ujaribu tena.',
     rateLimitedFor: (seconds) => `Majaribio mengi sana. Jaribu tena baada ya sekunde ${seconds}.`,
-    server: 'Hatukuweza kukamilisha hilo sasa hivi. Tafadhali jaribu tena baadaye kidogo.',
-    validation: 'Baadhi ya taarifa zinahitaji kurekebishwa. Angalia sehemu zilizowekwa alama ujaribu tena.',
-    codes: {
-      INVALID_PHONE: 'Weka namba ya simu ya Kenya, kwa mfano 0712 345 678.',
-      WEAK_PASSWORD: 'Chagua nenosiri imara zaidi.',
-      INVALID_CREDENTIALS: 'Namba ya simu au barua pepe na nenosiri havilingani. Viangalie ujaribu tena. Kama ulialikwa, washa akaunti yako kupitia kiungo cha mwaliko kwanza.',
-      ACCOUNT_DISABLED: 'Akaunti hii imezimwa. Wasiliana na mwenye shamba au msimamizi.',
-      INVALID_FARM: 'Shamba hilo si sehemu ya akaunti yako.',
-      PHONE_IN_USE: 'Akaunti nyingine tayari inatumia namba hii. Ingia badala yake, au tumia namba nyingine.',
-      EMAIL_IN_USE: 'Akaunti nyingine tayari inatumia barua pepe hii. Ingia badala yake, au acha barua pepe wazi.',
-      BOOTSTRAP_UNAVAILABLE: 'Uwekaji wa mwanzo wa mfumo haupatikani tena. Ingia kwa akaunti ya msimamizi wa mfumo.', // REVIEW
-      INVALID_BOOTSTRAP_KEY: 'Msimbo wa kuweka mmiliki haukuweza kuthibitishwa. Angalia msimbo uliopewa na msimamizi wa mfumo ujaribu tena.', // REVIEW
-      SIGNUP_SESSION_EXPIRED: 'Kuingia kwa Google kumechukua muda mrefu. Tafadhali endelea na Google tena.',
-      PHONE_REQUIRED: 'Ongeza namba yako ya simu kuendelea.',
-      PHONE_ALREADY_VERIFIED: 'Namba hii ya simu tayari imethibitishwa.',
-      CHANNEL_DISABLED: 'Chaguo hilo halipatikani kwa sasa. Chagua jingine.',
-      RESET_TOKEN_INVALID: 'Kiungo hiki cha kubadilisha si sahihi au kimeisha muda. Omba kipya.',
-      PASSWORD_MISMATCH: 'Manenosiri hayafanani.',
-      VERIFICATION_TOKEN_INVALID: 'Kiungo hiki cha kuthibitisha si sahihi au kimeisha muda.',
-      NOT_FOUND: 'Hatukupata ombi hilo. Tafadhali anza tena.',
-      UNAUTHENTICATED: 'Muda wako wa kuingia umeisha. Tafadhali ingia tena.',
-      DEMO_UNAVAILABLE: 'Shamba la majaribio linaandaliwa. Tafadhali jaribu tena baada ya dakika moja.', // REVIEW
-      MFA_INVALID_CODE: 'Msimbo huo si sahihi. Hakikisha saa ya simu yako iko sawa, kisha ujaribu tena.', // REVIEW
-      MFA_NOT_CONFIGURED: 'Kuingia kwa hatua mbili bado hakujawekwa kwenye seva. Muombe anayesimamia seva akuwekee.', // REVIEW
-    },
+    // Sign-in screens word some codes for their flow, by backend `code` (anything not here uses
+    // errorsCopy.codes). `server` is for a 5xx without its own words, `fallback` for the rest.
     byFlow: {
       login: {
-        unauthorized: 'Namba ya simu au barua pepe na nenosiri havilingani. Viangalie ujaribu tena. Kama ulialikwa, washa akaunti yako kupitia kiungo cha mwaliko kwanza.',
+        FORBIDDEN: 'Namba ya simu au barua pepe na nenosiri havilingani. Viangalie ujaribu tena. Kama ulialikwa, washa akaunti yako kupitia kiungo cha mwaliko kwanza.',
         server: 'Hatukuweza kukuingiza sasa hivi. Tafadhali jaribu tena baadaye kidogo.',
         fallback: 'Hatukuweza kukuingiza. Angalia namba ya simu au barua pepe na nenosiri, kisha ujaribu tena.',
       },
       register: {
-        conflict: 'Huenda shamba au akaunti tayari inatumia taarifa hizi. Angalia namba ya simu, au ingia kama tayari una akaunti.',
+        CONFLICT: 'Huenda shamba au akaunti tayari inatumia taarifa hizi. Angalia namba ya simu, au ingia kama tayari una akaunti.',
+        DUPLICATE_ACCOUNT: 'Huenda shamba au akaunti tayari inatumia taarifa hizi. Angalia namba ya simu, au ingia kama tayari una akaunti.',
         fallback: 'Hatukuweza kufungua akaunti. Angalia sehemu zote ujaribu tena. Tatizo likiendelea, wasiliana nasi.',
       },
       bootstrap: {
-        unauthorized: 'Msimbo wa kuweka mmiliki haukuweza kuthibitishwa. Angalia msimbo uliopewa na msimamizi wa mfumo ujaribu tena.', // REVIEW
-        unavailable: 'Uwekaji wa mwanzo wa mfumo haupatikani tena. Ingia kwa akaunti ya msimamizi wa mfumo.', // REVIEW
+        UNAUTHENTICATED: 'Msimbo wa kuweka mmiliki haukuweza kuthibitishwa. Angalia msimbo uliopewa na msimamizi wa mfumo ujaribu tena.', // REVIEW
+        FORBIDDEN: 'Msimbo wa kuweka mmiliki haukuweza kuthibitishwa. Angalia msimbo uliopewa na msimamizi wa mfumo ujaribu tena.', // REVIEW
+        NOT_FOUND: 'Uwekaji wa mwanzo wa mfumo haupatikani tena. Ingia kwa akaunti ya msimamizi wa mfumo.', // REVIEW
+        CONFLICT: 'Uwekaji wa mwanzo wa mfumo haupatikani tena. Ingia kwa akaunti ya msimamizi wa mfumo.', // REVIEW
         fallback: 'Hatukuweza kukamilisha uwekaji wa mfumo. Angalia taarifa ujaribu tena.', // REVIEW
       },
       claim: {
@@ -342,11 +315,16 @@ export const authCopy = {
         fallback: 'Hatukuweza kufungua akaunti yako. Angalia sehemu zote ujaribu tena.',
       },
       demo: {
-        unavailable: 'Shamba la majaribio halipatikani sasa hivi. Unaweza kufungua shamba lako bure badala yake.', // REVIEW
+        NOT_FOUND: 'Shamba la majaribio halipatikani sasa hivi. Unaweza kufungua shamba lako bure badala yake.', // REVIEW
         server: 'Hatukuweza kuanzisha shamba la majaribio sasa hivi. Tafadhali jaribu tena baadaye kidogo.', // REVIEW
         fallback: 'Hatukuweza kuanzisha shamba la majaribio. Tafadhali jaribu tena.', // REVIEW
       },
+      // Every sign-in flow.
       default: {
+        NOT_FOUND: 'Hatukupata ombi hilo. Tafadhali anza tena.',
+        UNAUTHENTICATED: 'Muda wako wa kuingia umeisha. Tafadhali ingia tena.',
+        PHONE_IN_USE: 'Akaunti nyingine tayari inatumia namba hii. Ingia badala yake, au tumia namba nyingine.',
+        EMAIL_IN_USE: 'Akaunti nyingine tayari inatumia barua pepe hii. Ingia badala yake, au acha barua pepe wazi.',
         fallback: 'Hatukuweza kukamilisha ombi hilo. Tafadhali jaribu tena.',
       },
     },

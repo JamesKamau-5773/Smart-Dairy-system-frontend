@@ -7,7 +7,7 @@ import AuthLayout from '../../components/auth/AuthLayout';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useOneTimeUrlToken } from '../../hooks/useOneTimeUrlToken';
 import { authApi } from '../../lib/backendApi';
-import { getAuthErrorMessage } from '../../lib/authErrorMessages';
+import { getAuthErrorCode, getAuthErrorMessage } from '../../lib/authErrorMessages';
 import SubmitButton from '../../components/auth/SubmitButton';
 import { authCopy } from '../../i18n/auth';
 
@@ -36,7 +36,7 @@ export default function VerifyEmailPage() {
       .catch((caught) => {
         // Only a definite answer from the server means the link is bad; a dropped
         // connection can be retried with the same link.
-        if (caught?.response?.status === 400) setStatus('invalid');
+        if (getAuthErrorCode(caught) === 'VERIFICATION_TOKEN_INVALID') setStatus('invalid');
         else setError(getAuthErrorMessage(caught));
       });
   }, [token, signedIn]);

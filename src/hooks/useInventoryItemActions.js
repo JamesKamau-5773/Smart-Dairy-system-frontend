@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { inventoryApi } from '../lib/backendApi';
-import { getFeedErrorMessage } from '../lib/feedErrors';
+import { getApiErrorMessage } from '../lib/apiErrors';
 import { feedCopy } from '../i18n/feed';
 import { useTenant } from './useTenant';
 
@@ -26,7 +26,7 @@ export function useInventoryItemActions() {
       await refresh();
       toast.success(successMessage(variables.item?.name ?? item?.name ?? ''));
     },
-    onError: (error) => toast.error(getFeedErrorMessage(error, errorFallback)),
+    onError: (error) => toast.error(getApiErrorMessage(error, errorFallback)),
   });
 
   const archive = useMutation(action(({ item }) => inventoryApi.archiveItem(item.id), feedCopy.item.archivedToast, feedCopy.errors.archive));

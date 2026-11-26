@@ -47,15 +47,23 @@ describe('financeApi.listLedgerEntries', () => {
 });
 
 describe('getApiErrorMessage', () => {
-  it('returns the message from an object-shaped validation detail', () => {
-    const error = {
-      response: {
-        status: 422,
-        data: { detail: { field: 'phone_number', message: 'Enter a valid phone number.' } },
-      },
-    };
+  const failed = (status, data, headers = {}) => ({ response: { status, data, headers } });
 
-    expect(getApiErrorMessage(error)).toBe('Enter a valid phone number.');
+  it('shows the backend’s sentence for a validation error (B2 texts)', () => {
+    expect(getApiErrorMessage(failed(400, { code: 'VALIDATION_ERROR', error: 'agreed_rate_per_liter must be a positive number.' })))
+      .toBe('agreed_rate_per_liter must be a positive number.');
+  });
+
+  it('shows every 500 as one message with the request reference, never the screen’s fallback', () => {
+    const error = failed(500, { code: 'INTERNAL_ERROR', error: 'An unexpected internal server error occurred.' }, { 'x-request-id': 'req-41' });
+    expect(getApiErrorMessage(error, 'Could not save this mix.')).toBe('Something went wrong on our side. Please try again. Reference: req-41');
+    expect(getApiErrorMessage(failed(500, { code: 'INTERNAL_ERROR' }))).toBe('Something went wrong on our side. Please try again.');
+  });
+
+  it('reads codes the backend gives words of their own, and keeps the screen’s words for status-only 5xx', () => {
+    expect(getApiErrorMessage(failed(503, { code: 'STORAGE_NOT_CONFIGURED' }), 'x')).toMatch(/uploads aren’t set up/);
+    expect(getApiErrorMessage(failed(503, { code: 'SERVICE_UNAVAILABLE' }), 'Couldn’t save.')).toBe('Couldn’t save.');
+    expect(getApiErrorMessage(failed(404, { code: 'FILE_NOT_AVAILABLE', error: 'Resource not found.' }))).toBe('This file isn’t available.');
   });
 });
 

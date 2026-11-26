@@ -109,15 +109,8 @@ export const authCopy = {
     linked: 'You can now log in with Google.',
     errorTitle: 'Google sign-in didn’t work',
     signupExpired: 'Your Google sign-in took too long. Please continue with Google again.',
-    errors: {
-      GOOGLE_CANCELLED: 'Google sign-in was cancelled.',
-      GOOGLE_STATE_MISMATCH: 'That sign-in attempt expired. Please continue with Google again.',
-      GOOGLE_EMAIL_UNVERIFIED: 'Your Google email isn’t verified yet. Verify it with Google, or log in with your phone number.',
-      GOOGLE_ALREADY_LINKED: 'This Google account is already linked to a different Maziwa Smart account.',
-      ACCOUNT_DISABLED: 'This account has been disabled. Contact your farm owner or administrator.',
-      GOOGLE_UNAVAILABLE: 'Google sign-in isn’t available right now. Log in with your phone number instead.',
-      default: 'Something went wrong with Google sign-in. Please try again.',
-    },
+    // The redirect's `error_code` reads from errorsCopy.codes; this is for any other.
+    errorDefault: 'Something went wrong with Google sign-in. Please try again.',
   },
 
   register: {
@@ -290,46 +283,24 @@ export const authCopy = {
     offline: 'You’re offline. Connect to the internet to continue.',
     rateLimited: 'Too many attempts. Wait a moment, then try again.',
     rateLimitedFor: (seconds) => `Too many attempts. Try again in ${seconds} seconds.`,
-    server: 'We couldn’t complete that right now. Please try again shortly.',
-    validation: 'Some details need attention. Review the labeled fields and try again.',
-    // Keyed by the backend `code` (AUTH_API_CONTRACT §1.2). Flow-specific
-    // overrides live under `byFlow`.
-    codes: {
-      INVALID_PHONE: 'Enter a Kenyan mobile number, for example 0712 345 678.',
-      WEAK_PASSWORD: 'Choose a stronger password.',
-      INVALID_CREDENTIALS: 'That phone number or email and password don’t match. Check them and try again. If you were invited, activate your account from the invite link first.',
-      ACCOUNT_DISABLED: 'This account has been disabled. Contact your farm owner or administrator.',
-      INVALID_FARM: 'That farm isn’t part of your account.',
-      PHONE_IN_USE: 'Another account already uses this phone number. Log in instead, or use a different number.',
-      EMAIL_IN_USE: 'Another account already uses this email. Log in instead, or leave email blank.',
-      BOOTSTRAP_UNAVAILABLE: 'Initial platform setup is no longer available. Sign in with the platform administrator account.',
-      INVALID_BOOTSTRAP_KEY: 'The owner setup code could not be verified. Check the code provided by your platform administrator and try again.',
-      SIGNUP_SESSION_EXPIRED: 'Your Google sign-in took too long. Please continue with Google again.',
-      PHONE_REQUIRED: 'Add your phone number to continue.',
-      PHONE_ALREADY_VERIFIED: 'This phone number is already verified.',
-      CHANNEL_DISABLED: 'That option isn’t available right now. Choose another one.',
-      RESET_TOKEN_INVALID: 'This reset link is invalid or has expired. Request a new one.',
-      PASSWORD_MISMATCH: 'The passwords don’t match.',
-      VERIFICATION_TOKEN_INVALID: 'This verification link is invalid or has expired.',
-      NOT_FOUND: 'We couldn’t find that request. Please start again.',
-      UNAUTHENTICATED: 'Your session has ended. Please log in again.',
-      DEMO_UNAVAILABLE: 'The demo farm is being prepared. Please try again in a minute.',
-      MFA_INVALID_CODE: 'That code isn’t right. Check that the time on your phone is correct, then try again.',
-      MFA_NOT_CONFIGURED: 'Two-step sign-in isn’t set up on the server yet. Ask the person who runs the server to configure it.',
-    },
+    // Sign-in screens word some codes for their flow, by backend `code` (anything not here uses
+    // errorsCopy.codes). `server` is for a 5xx without its own words, `fallback` for the rest.
     byFlow: {
       login: {
-        unauthorized: 'That phone number or email and password don’t match. Check them and try again. If you were invited, activate your account from the invite link first.',
+        FORBIDDEN: 'That phone number or email and password don’t match. Check them and try again. If you were invited, activate your account from the invite link first.',
         server: 'We couldn’t sign you in right now. Please try again shortly.',
         fallback: 'We couldn’t sign you in. Check your phone number or email and password, then try again.',
       },
       register: {
-        conflict: 'A farm or account may already use these details. Check the phone number, or sign in if you already have an account.',
+        CONFLICT: 'A farm or account may already use these details. Check the phone number, or sign in if you already have an account.',
+        DUPLICATE_ACCOUNT: 'A farm or account may already use these details. Check the phone number, or sign in if you already have an account.',
         fallback: 'We couldn’t create the account. Review the fields and try again. If the problem continues, contact support.',
       },
       bootstrap: {
-        unauthorized: 'The owner setup code could not be verified. Check the code provided by your platform administrator and try again.',
-        unavailable: 'Initial platform setup is no longer available. Sign in with the platform administrator account.',
+        UNAUTHENTICATED: 'The owner setup code could not be verified. Check the code provided by your platform administrator and try again.',
+        FORBIDDEN: 'The owner setup code could not be verified. Check the code provided by your platform administrator and try again.',
+        NOT_FOUND: 'Initial platform setup is no longer available. Sign in with the platform administrator account.',
+        CONFLICT: 'Initial platform setup is no longer available. Sign in with the platform administrator account.',
         fallback: 'We couldn’t complete platform setup. Review the details and try again.',
       },
       claim: {
@@ -350,11 +321,16 @@ export const authCopy = {
         fallback: 'We couldn’t create your account. Review the fields and try again.',
       },
       demo: {
-        unavailable: 'The live demo isn’t available right now. You can create your own free farm instead.',
+        NOT_FOUND: 'The live demo isn’t available right now. You can create your own free farm instead.',
         server: 'We couldn’t start the demo right now. Please try again shortly.',
         fallback: 'We couldn’t start the demo. Please try again.',
       },
+      // Every sign-in flow.
       default: {
+        NOT_FOUND: 'We couldn’t find that request. Please start again.',
+        UNAUTHENTICATED: 'Your session has ended. Please log in again.',
+        PHONE_IN_USE: 'Another account already uses this phone number. Log in instead, or use a different number.',
+        EMAIL_IN_USE: 'Another account already uses this email. Log in instead, or leave email blank.',
         fallback: 'We couldn’t complete that request. Please try again.',
       },
     },

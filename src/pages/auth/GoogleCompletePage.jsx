@@ -11,6 +11,7 @@ import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { getGateRoute, safeNextPath } from '../../lib/authState';
 import { getAuthErrorMessage } from '../../lib/authErrorMessages';
 import { authCopy } from '../../i18n/auth';
+import { errorsCopy } from '../../i18n/errors';
 
 const { google: copy, common } = authCopy;
 
@@ -40,7 +41,7 @@ export default function GoogleCompletePage() {
           <Link to={next} className="btn-command w-full py-4 text-control">{common.continue}</Link>
         </Outcome>
       ) : (
-        <Outcome type="danger" title={copy.errorTitle} message={copy.errors[errorCode] ?? copy.errors.default}>
+        <Outcome type="danger" title={copy.errorTitle} message={errorsCopy.codes[errorCode] ?? copy.errorDefault}>
           <GoogleSignInButton next={next} disabled={!online} />
           <Link to="/login" className="btn-ghost w-full">{common.backToLogin}</Link>
         </Outcome>

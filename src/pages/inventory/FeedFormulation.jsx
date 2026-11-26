@@ -10,7 +10,6 @@ import DataWarningList from '../../components/inventory/DataWarningList';
 import RecipeMeasurementFields from '../../components/nutrition/RecipeMeasurementFields';
 import { getApiErrorMessage, nutritionApi, inventoryApi } from '../../lib/backendApi';
 import { getApiErrorBody } from '../../lib/apiErrors';
-import { getFeedErrorMessage } from '../../lib/feedErrors';
 import { FEEDING_GROUPS } from '../../lib/feedingGroups';
 import { getDataWarnings } from '../../lib/inventoryItemRules';
 import { defaultMeasurements, toMeasurementPayload, validateMeasurements } from '../../lib/recipeMeasurements';
@@ -617,7 +616,7 @@ export default function FeedFormulation() {
       toast.success(feedCopy.mix.saved);
     },
     onError: (error) => {
-      setSaveError(`${feedCopy.planner.saveError} ${getFeedErrorMessage(error, feedCopy.errors.saveMix)}`);
+      setSaveError(`${feedCopy.planner.saveError} ${getApiErrorMessage(error, feedCopy.errors.saveMix)}`);
     },
   });
 

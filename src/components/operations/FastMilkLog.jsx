@@ -450,7 +450,7 @@ export default function FastMilkLog({ onClose, onSaveSuccess, onDeleteSuccess, m
 
       reportError(error, { where: 'FastMilkLog.save' });
       setMessageType('danger');
-      setMessage(error?.response?.status === 401
+      setMessage(code === 'UNAUTHENTICATED'
         ? copy.signedOut
         : getApiErrorMessage(error, copy.saveFailed));
     },

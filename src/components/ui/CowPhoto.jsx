@@ -4,13 +4,16 @@ import { commonCopy } from '../../i18n/common';
 
 /**
  * A cow photo that respects data saver: when it's on, the photo isn't downloaded until the
- * farmer taps "Show photo". `fallback` renders when there is no photo at all.
+ * farmer taps "Show photo". `fallback` renders when there is no photo at all, and in its place
+ * when the stored file can't be loaded (the backend answers 404 FILE_NOT_AVAILABLE, which an
+ * <img> can't read, so any failed load counts).
  */
 export default function CowPhoto({ src, alt, size, fallback = null, className = 'h-full w-full object-cover' }) {
   const [dataSaver] = useDataSaver();
   const [revealed, setRevealed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState(null);
 
-  if (!src) return fallback;
+  if (!src || failedSrc === src) return fallback;
 
   if (dataSaver && !revealed) {
     return (
@@ -25,5 +28,5 @@ export default function CowPhoto({ src, alt, size, fallback = null, className = 
     );
   }
 
-  return <img src={src} alt={alt} width={size} height={size} loading="lazy" decoding="async" className={className} />;
+  return <img src={src} alt={alt} width={size} height={size} loading="lazy" decoding="async" className={className} onError={() => setFailedSrc(src)} />;
 }
