@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { RoleRoute } from '../App';
 import { useAuth } from '../contexts/AuthContext';
-import { canManageMembers, UNIT_HELPER_ROLES } from '../lib/navAccess';
+import { can, CAPABILITY } from '../lib/capabilities';
 import { getDefaultLandingPath } from '../lib/roles';
 
 void React;
@@ -64,30 +64,39 @@ describe('RoleRoute runs the role check for every account', () => {
   });
 });
 
-describe('unit helpers match POST /api/units/conversions', () => {
-  const guard = (page) => <RoleRoute allowedRoles={UNIT_HELPER_ROLES}>{page}</RoleRoute>;
+// Routes for an action in capabilities.md follow /me `capabilities`, never the role.
+const withCaps = (user, capabilities) => ({ ...user, capabilities });
 
-  it.each([['owner', farmOwner], ['farm admin', farmAdmin], ['cooperative admin', coopAdmin]])('lets the %s in', (_label, user) => {
+describe('unit helpers follow units.list from /me', () => {
+  const guard = (page) => <RoleRoute allow={(user) => can(user, CAPABILITY.UNITS_LIST)}>{page}</RoleRoute>;
+
+  it.each([
+    ['owner', withCaps(farmOwner, ['units.list', 'units.save'])],
+    ['farm hand with the feeding page', withCaps(farmHand, ['units.list'])],
+  ])('lets the %s in', (_label, user) => {
     renderAt('/operations/unit-conversions', user, guard);
     expect(screen.getByText('Protected page')).toBeTruthy();
   });
 
-  it('keeps farm staff out', () => {
-    renderAt('/operations/unit-conversions', farmHand, guard);
+  it.each([
+    ['farm admin the backend didn’t list it for', withCaps(farmAdmin, [])],
+    ['session read before /me answered', farmOwner],
+  ])('keeps a %s out', (_label, user) => {
+    renderAt('/operations/unit-conversions', user, guard);
     expect(screen.queryByText('Protected page')).toBeNull();
   });
 });
 
-describe('member onboarding matches the backend’s member manager rule', () => {
-  const guard = (page) => <RoleRoute allow={canManageMembers}>{page}</RoleRoute>;
+describe('member onboarding follows members.invite from /me', () => {
+  const guard = (page) => <RoleRoute allow={(user) => can(user, CAPABILITY.MEMBERS_INVITE)}>{page}</RoleRoute>;
 
-  it.each([['single-farm owner', farmOwner], ['farm admin', farmAdmin], ['cooperative admin', coopAdmin]])('lets the %s in', (_label, user) => {
-    renderAt('/cooperative-admin/members', user, guard);
+  it.each([['single-farm owner', farmOwner], ['farm admin', farmAdmin], ['cooperative admin', coopAdmin]])('lets the %s in when /me lists it', (_label, user) => {
+    renderAt('/cooperative-admin/members', withCaps(user, ['members.invite']), guard);
     expect(screen.getByText('Protected page')).toBeTruthy();
   });
 
-  it.each([['cooperative member farmer', coopMember], ['farm hand', farmHand]])('keeps a %s out', (_label, user) => {
-    renderAt('/cooperative-admin/members', user, guard);
+  it.each([['cooperative member farmer', coopMember], ['farm hand', farmHand]])('keeps a %s out when /me doesn’t list it', (_label, user) => {
+    renderAt('/cooperative-admin/members', withCaps(user, ['units.list']), guard);
     expect(screen.queryByText('Protected page')).toBeNull();
   });
 });

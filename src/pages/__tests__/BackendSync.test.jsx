@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HerdRegistry from '../operations/HerdRegistry';
 import UnitConversions from '../nutrition/UnitConversions';
+import { OWNER_CAPABILITIES } from '../../test/capabilities';
 
 const api = vi.hoisted(() => ({
   herd: { list: vi.fn(), summary: vi.fn() },
@@ -23,7 +24,7 @@ vi.mock('../../lib/backendApi', async (importOriginal) => {
   };
 });
 vi.mock('../../hooks/useTenant', () => ({ useTenant: () => ({ tenantId: 't1', farmId: 'f1' }) }));
-vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'FARMER' } }) }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'FARMER', capabilities: OWNER_CAPABILITIES } }) }));
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 const serverDown = () => Promise.reject(Object.assign(new Error('HTTP 503'), { response: { status: 503, data: {} } }));

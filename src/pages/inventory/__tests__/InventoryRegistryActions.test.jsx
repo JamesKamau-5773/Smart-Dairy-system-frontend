@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import InventoryRegistry from '../InventoryRegistry';
+import { FARM_HAND_CAPABILITIES, OWNER_CAPABILITIES } from '../../../test/capabilities';
 
 void React;
 afterEach(cleanup);
@@ -39,7 +40,7 @@ const card = async (name) => (await screen.findByRole('heading', { name })).clos
 describe('InventoryRegistry', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    auth.currentUser = { id: 1, role: 'FARMER' };
+    auth.currentUser = { id: 1, role: 'FARMER', capabilities: OWNER_CAPABILITIES };
     api.listItems.mockImplementation(({ includeArchived } = {}) => Promise.resolve(includeArchived ? [sunflower, oldHay] : [sunflower]));
     api.archiveItem.mockResolvedValue({ ...sunflower, is_active: false });
     api.applyDataFix.mockResolvedValue({ ...sunflower, data_warnings: [] });
@@ -69,7 +70,7 @@ describe('InventoryRegistry', () => {
   });
 
   it('shows warnings but no fix or archive to staff', async () => {
-    auth.currentUser = { id: 2, role: 'FARM_HAND' };
+    auth.currentUser = { id: 2, role: 'FARM_HAND', capabilities: FARM_HAND_CAPABILITIES };
     renderRegistry();
     const item = await card('Sunflower Cake');
     expect(within(item).getByText(/looks like a percentage/)).toBeTruthy();
@@ -172,7 +173,7 @@ describe('InventoryRegistry', () => {
   });
 
   it('offers stock count to owners only', async () => {
-    auth.currentUser = { id: 2, role: 'FARM_HAND' };
+    auth.currentUser = { id: 2, role: 'FARM_HAND', capabilities: FARM_HAND_CAPABILITIES };
     renderRegistry();
     const item = await card('Sunflower Cake');
     expect(within(item).getByRole('button', { name: 'Use / write off' })).toBeTruthy();

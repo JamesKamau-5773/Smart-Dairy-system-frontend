@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { canManageInventoryItems } from '../permissions';
+import { canFixInventoryItems } from '../permissions';
 
-describe('canManageInventoryItems matches role_required(FARMER) on archive, restore and data fixes', () => {
+describe('canFixInventoryItems matches role_required(FARMER) on stock counts and data fixes', () => {
   it.each(['FARMER', 'FARM_ADMIN', 'ADMIN'])('allows %s', (role) => {
-    expect(canManageInventoryItems({ role })).toBe(true);
+    expect(canFixInventoryItems({ role })).toBe(true);
   });
 
   it.each(['SUPER_ADMIN', 'FARM_MANAGER', 'FARM_HAND', 'PRIMARY_ADMIN', 'OWNER'])('does not allow %s', (role) => {
-    expect(canManageInventoryItems({ role })).toBe(false);
+    expect(canFixInventoryItems({ role })).toBe(false);
   });
 
   it('does not allow a missing user', () => {
-    expect(canManageInventoryItems(null)).toBe(false);
+    expect(canFixInventoryItems(null)).toBe(false);
   });
 });

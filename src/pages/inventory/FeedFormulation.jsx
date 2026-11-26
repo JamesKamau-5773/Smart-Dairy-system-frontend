@@ -14,7 +14,7 @@ import { FEEDING_GROUPS } from '../../lib/feedingGroups';
 import { getDataWarnings } from '../../lib/inventoryItemRules';
 import { defaultMeasurements, toMeasurementPayload, validateMeasurements } from '../../lib/recipeMeasurements';
 import { getMixActionStates, getShareTotal } from '../../lib/mixPlannerRules';
-import { canManageInventoryItems } from '../../lib/permissions';
+import { canFixInventoryItems } from '../../lib/permissions';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../hooks/useTenant';
 import { useInventoryItemActions } from '../../hooks/useInventoryItemActions';
@@ -231,7 +231,7 @@ export default function FeedFormulation() {
   const [measureErrors, setMeasureErrors] = useState({});
   const measures = measuresByType[activeTab] ?? defaultMeasurements(activeTab);
   const { currentUser } = useAuth();
-  const canFixIngredients = canManageInventoryItems(currentUser);
+  const canFixIngredients = canFixInventoryItems(currentUser);
   const { applyDataFix } = useInventoryItemActions();
 
   // Synchronize the tab if a new draft is loaded while the component is already open

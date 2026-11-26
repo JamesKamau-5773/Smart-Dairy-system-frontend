@@ -6,6 +6,7 @@ import { PlatformAdminRoute } from '../App';
 import ConfirmedSessionGate from '../components/auth/ConfirmedSessionGate';
 import Sidebar from '../layouts/Sidebar';
 import { useAuth } from '../contexts/AuthContext';
+import { COOP_ADMIN_CAPABILITIES } from '../test/capabilities';
 
 void React;
 
@@ -15,7 +16,7 @@ afterEach(cleanup);
 
 const ALL_PAGES = ['dashboard', 'production', 'tasks', 'herd', 'member_admin'];
 const savedAdmin = { id: 1, role: 'SUPER_ADMIN', tenant_type: 'single', tenant_id: 't1', cooperative_id: 't1', farm_id: null, page_access: [], is_platform_admin: true, mfa_enrolled: true, mfa_verified: true };
-const coopAdmin = { id: 3, name: 'Coop Admin', role: 'ADMIN', tenant_type: 'cooperative', tenant_id: 't2', cooperative_id: 't2', farm_id: 'f2', farm_name: 'F2', page_access: ALL_PAGES };
+const coopAdmin = { id: 3, name: 'Coop Admin', role: 'ADMIN', tenant_type: 'cooperative', tenant_id: 't2', cooperative_id: 't2', farm_id: 'f2', farm_name: 'F2', page_access: ALL_PAGES, capabilities: COOP_ADMIN_CAPABILITIES };
 
 function renderPlatform(auth) {
   useAuth.mockReturnValue({ isLoading: false, refreshUser: vi.fn(async () => auth.currentUser), ...auth });

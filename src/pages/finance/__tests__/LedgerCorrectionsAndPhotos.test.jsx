@@ -28,6 +28,7 @@ vi.mock('../../../lib/backendApi', () => ({
 }));
 
 import FinancialLedger from '../FinancialLedger';
+import { OWNER_CAPABILITIES } from '../../../test/capabilities';
 
 const row = (overrides) => ({
   id: 1, date: '2026-11-02', status: 'POSTED', amount: 1200, reference_code: 'EXP-1', attachments: [], ...overrides,
@@ -63,7 +64,7 @@ beforeEach(() => {
   // The desktop table, where row actions are in the ⋮ menu.
   stubMatchMedia([TABLE_QUERY]);
   vi.clearAllMocks();
-  auth.currentUser = { role: 'FARMER' };
+  auth.currentUser = { role: 'FARMER', capabilities: OWNER_CAPABILITIES };
   api.categories.mockResolvedValue(categories);
   api.listLedgerEntries.mockResolvedValue({ items: [expense, otherIncome, customerIncome], meta: { total: 3 }, summary: {} });
   globalThis.URL.createObjectURL = vi.fn(() => 'blob:receipt');

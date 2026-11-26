@@ -8,9 +8,11 @@ import { hrApi, normalizeSessionUser, normalizeStaffRecord } from '../backendApi
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('farm member role policy', () => {
+describe('farm member role policy (members.invite, then the backend’s assignable roles)', () => {
+  const invite = ['members.invite'];
+
   it('lets cooperative admins assign all supported farm roles', () => {
-    const roles = getAssignableFarmMemberRoles({ role: 'ADMIN', tenant_type: 'cooperative' });
+    const roles = getAssignableFarmMemberRoles({ role: 'ADMIN', tenant_type: 'cooperative', capabilities: invite });
 
     expect(roles.map((option) => option.value)).toEqual([
       'FARM_ADMIN',
@@ -23,14 +25,20 @@ describe('farm member role policy', () => {
   });
 
   it('prevents farm admins from granting farm administrator access', () => {
-    const roles = getAssignableFarmMemberRoles({ role: 'FARM_ADMIN', tenant_type: 'cooperative' });
+    const roles = getAssignableFarmMemberRoles({ role: 'FARM_ADMIN', tenant_type: 'cooperative', capabilities: invite });
 
     expect(roles.map((option) => option.value)).not.toContain('FARM_ADMIN');
     expect(roles.map((option) => option.value)).toContain('FARM_MANAGER');
   });
 
-  it('does not give a farm manager account-administration rights', () => {
-    expect(getAssignableFarmMemberRoles({ role: 'FARM_MANAGER', tenant_type: 'cooperative' })).toEqual([]);
+  it('lets a single-farm owner assign every member role, as the backend does', () => {
+    const roles = getAssignableFarmMemberRoles({ role: 'FARMER', tenant_type: 'single', capabilities: invite });
+    expect(roles.map((option) => option.value)).toContain('FARM_ADMIN');
+  });
+
+  it('offers nothing without members.invite', () => {
+    expect(getAssignableFarmMemberRoles({ role: 'FARM_MANAGER', tenant_type: 'cooperative', capabilities: [] })).toEqual([]);
+    expect(getAssignableFarmMemberRoles({ role: 'FARMER', tenant_type: 'cooperative', capabilities: ['units.list'] })).toEqual([]);
   });
 });
 

@@ -72,6 +72,7 @@ export const hasPageAccess = (user, pageKey) => {
 
 // Command Center: the backend's page_access decides (`dashboard`). Sessions saved before
 // page_access existed fall back to the roles whose backend default includes the dashboard.
+// TODO(BR-037): drop the role fallbacks here once every session is known to carry page_access.
 export const canAccessCommandCenter = (user) => {
   if (Array.isArray(user?.page_access)) return hasPageAccess(user, 'dashboard');
   if (isSingleTenantUser(user)) return true;

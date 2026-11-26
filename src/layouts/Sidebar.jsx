@@ -6,8 +6,9 @@ import { X, ChevronRight, ChevronDown, HandCoins, Handshake, Wheat } from 'lucid
 import { CowHead, Farmhand, MilkChurn, MilkDropCheck, MilkYieldChart } from '../components/icons/farmIcons';
 import { useAuth } from '../contexts/AuthContext';
 import FarmSwitcher from './FarmSwitcher';
-import { canSeeBuyers, canSeeLedger, canSeeProductionLog, UNIT_HELPER_ROLES } from '../lib/navAccess';
-import { canAccessCommandCenter, canViewAdminControls, isCooperativeAdmin, hasRole, hasPageAccess } from '../lib/roles';
+import { canSeeBuyers, canSeeLedger, canSeeProductionLog } from '../lib/navAccess';
+import { can, CAPABILITY } from '../lib/capabilities';
+import { canAccessCommandCenter, canViewAdminControls, hasRole, hasPageAccess } from '../lib/roles';
 import { navItemHref } from '../lib/navigation';
 import { activeNavRoute, NAV_GROUPS, NAV_ROUTES } from '../lib/navRoutes';
 import { shellCopy } from '../i18n/shell';
@@ -50,8 +51,6 @@ export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }
   const canViewPayroll = showAdminControls;
   const canViewHerdsmanView = true;
   const canViewFeedNutrition = showAdminControls || Boolean(currentUser);
-  const isCoopAdmin = isCooperativeAdmin(currentUser);
-  const canManageMemberAccess = isCoopAdmin || hasRole(currentUser, ['FARM_ADMIN']);
   const showCommandCenter = canAccessCommandCenter(currentUser);
   const canViewCustomers = showAdminControls || hasRole(currentUser, ['FARMER']);
   const canViewMilkReport = Array.isArray(currentUser?.page_access)
@@ -61,7 +60,7 @@ export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }
   // Who may see each link (roles, plan, page access). Paths, groups and order: lib/navRoutes.
   const canSee = {
     // An admin link: shown once /me has confirmed the role in this page load, not from storage alone.
-    memberOnboarding: canManageMemberAccess && sessionConfirmed,
+    memberOnboarding: can(currentUser, CAPABILITY.MEMBERS_INVITE) && sessionConfirmed,
     commandCenter: showCommandCenter,
     production: canSeeProductionLog(currentUser),
     milkUsage: hasPageAccess(currentUser, 'production'),
@@ -76,8 +75,8 @@ export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }
     feedMixes: canViewFeedNutrition && hasPageAccess(currentUser, 'feed'),
     ingredients: showAdminControls && hasPageAccess(currentUser, 'inventory'),
     milkLab: canViewFeedNutrition && hasPageAccess(currentUser, 'feed'),
-    // The backend checks only the role here (no page key on /api/units), so the link does too.
-    unitHelpers: hasRole(currentUser, UNIT_HELPER_ROLES),
+    // The backend's capability decides (units.list), as it does for the page's route.
+    unitHelpers: can(currentUser, CAPABILITY.UNITS_LIST),
     buyers: canSeeBuyers(currentUser),
     customers: canViewCustomers && hasPageAccess(currentUser, 'customers'),
     inventory: showAdminControls && hasPageAccess(currentUser, 'inventory'),

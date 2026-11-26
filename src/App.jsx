@@ -4,7 +4,7 @@ import { useAuth } from './contexts/AuthContext';
 import { canAccessCommandCenter, getDefaultLandingPath, hasRole } from './lib/roles';
 import { AUTH_STATES, getAuthState, getGateRoute } from './lib/authState';
 import { getPageKeyForPath } from './lib/pageRoutes';
-import { UNIT_HELPER_ROLES, canManageMembers } from './lib/navAccess';
+import { can, CAPABILITY } from './lib/capabilities';
 import { useLocale } from './i18n/useLocale';
 import { authCopy } from './i18n/auth';
 import { isPlatformAdmin, platformRoute } from './lib/platformSession';
@@ -170,7 +170,9 @@ export const RoleRoute = ({ children, allowedRoles = [], allow = null }) => {
     return children;
   }
 
-  // Every other route checks the role the backend reports, for every kind of account.
+  // Every other route checks the role the backend reports, for every kind of account (or, for an
+  // action in capabilities.md, the capability through `allow`).
+  // TODO(BR-037): role lists are a fallback for sessions without page_access.
   const allowed = allow ? allow(currentUser) : hasRole(currentUser, allowedRoles);
   if (!allowed) {
     return <NoPageAccess allowedPath={getDefaultRoute(currentUser)} />;
@@ -310,7 +312,7 @@ export default function App() {
               element={(
                 // Admin screen: only after /me has confirmed the role in this page load.
                 <ConfirmedSessionGate>
-                  <RoleRoute allow={canManageMembers}>
+                  <RoleRoute allow={(user) => can(user, CAPABILITY.MEMBERS_INVITE)}>
                     {renderLazyPage(CooperativeAdminOnboardingPage, 'Loading member onboarding…')}
                   </RoleRoute>
                 </ConfirmedSessionGate>
@@ -358,7 +360,7 @@ export default function App() {
             <Route
               path="operations/unit-conversions"
               element={(
-                <RoleRoute allowedRoles={UNIT_HELPER_ROLES}>
+                <RoleRoute allow={(user) => can(user, CAPABILITY.UNITS_LIST)}>
                   {renderLazyPage(UnitConversions, 'Loading unit helpers…')}
                 </RoleRoute>
               )}

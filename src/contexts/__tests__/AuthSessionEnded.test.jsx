@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../AuthContext';
 import { authApi } from '../../lib/backendApi';
@@ -98,3 +98,45 @@ describe('a refused action (403 FORBIDDEN)', () => {
     expect(screen.getByText('farm ok')).toBeTruthy();
   });
 });
+
+describe('keeping capabilities current', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    loadSession.mockResolvedValue(savedSession);
+    authApi.me.mockResolvedValue({ ...savedSession, capabilities: ['units.list'] });
+    render(<AuthProvider><CapabilityProbe /></AuthProvider>);
+    await screen.findByText('can: units.list');
+  });
+  afterEach(cleanup);
+
+  it('reads /me again when the app comes back to the front, at most once in a while', async () => {
+    const callsBefore = authApi.me.mock.calls.length;
+    authApi.me.mockResolvedValue({ ...savedSession, capabilities: ['units.list', 'milk.release'] });
+
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+    await act(async () => { window.dispatchEvent(new Event('focus')); });
+
+    expect(await screen.findByText('can: units.list, milk.release')).toBeTruthy();
+    expect(authApi.me.mock.calls.length).toBe(callsBefore + 1);
+  });
+
+  it('reads /me after signing in, since the sign-in answer has no capabilities', async () => {
+    authApi.login.mockResolvedValue({ ...savedSession, token: 'new' });
+    authApi.me.mockResolvedValue({ ...savedSession, token: 'new', capabilities: ['ledger.correct'] });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign in' })); });
+
+    expect(await screen.findByText('can: ledger.correct')).toBeTruthy();
+  });
+});
+
+function CapabilityProbe() {
+  const { currentUser, isLoading, login } = useAuth();
+  if (isLoading) return <p>loading</p>;
+  return (
+    <>
+      <p>{`can: ${(currentUser?.capabilities ?? []).join(', ')}`}</p>
+      <button type="button" onClick={() => login({ login: '0712', password: 'x' })}>Sign in</button>
+    </>
+  );
+}

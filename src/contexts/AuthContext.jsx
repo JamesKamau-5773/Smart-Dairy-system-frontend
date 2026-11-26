@@ -14,6 +14,9 @@ const AuthContext = createContext();
 
 const isSessionRejected = (error) => [401, 403].includes(error?.response?.status);
 
+// Reading /me again when the app comes back to the front, at most this often.
+const FOCUS_REFRESH_MIN_MS = 30 * 1000;
+
 // The server accepted a session again: changes that waited for a sign-in are sent now.
 const resumeQueuedChanges = () => {
   offlineQueue.resumeAfterSignIn().catch((error) => reportError(error, { where: 'AuthContext.resumeQueuedChanges' }));
@@ -34,8 +37,10 @@ export function AuthProvider({ children }) {
   const [endedReason, setEndedReason] = useState(null);
   // A refused action whose X-Tenant-ID no longer matches the account's workspace (/me says so).
   const [farmUnavailable, setFarmUnavailable] = useState(false);
-  // The latest refreshUser, for listeners that live as long as the provider.
+  // The latest refreshUser and user, for listeners that live as long as the provider.
   const refreshRef = useRef(null);
+  const userRef = useRef(null);
+  useEffect(() => { userRef.current = currentUser; }, [currentUser]);
 
   // Drops the session on this device: state, storage, and the request headers that read them.
   const forgetSession = async () => {
@@ -91,6 +96,25 @@ export function AuthProvider({ children }) {
     };
     window.addEventListener(ACCESS_REFUSED_EVENT, onRefused);
     return () => window.removeEventListener(ACCESS_REFUSED_EVENT, onRefused);
+  }, []);
+
+  // What the account may do (/me `capabilities`, page access) can change on the server while the
+  // app is in the background: read /me again when it comes back to the front. Offline, the
+  // saved session (and its capabilities) stands.
+  useEffect(() => {
+    let lastRead = 0;
+    const onFront = () => {
+      if (document.visibilityState === 'hidden' || !navigator.onLine || !userRef.current) return;
+      if (Date.now() - lastRead < FOCUS_REFRESH_MIN_MS) return;
+      lastRead = Date.now();
+      Promise.resolve(refreshRef.current?.()).catch(() => {});
+    };
+    window.addEventListener('focus', onFront);
+    document.addEventListener('visibilitychange', onFront);
+    return () => {
+      window.removeEventListener('focus', onFront);
+      document.removeEventListener('visibilitychange', onFront);
+    };
   }, []);
 
   useEffect(() => {
@@ -206,6 +230,8 @@ export function AuthProvider({ children }) {
       setExpiredReason(null);
       setEndedReason(null);
       resumeQueuedChanges();
+      // The sign-in answer has no `capabilities`; /me has them (and confirms the rest).
+      Promise.resolve(refreshRef.current?.()).catch(() => {});
 
       return { success: true, user };
     } catch (error) {

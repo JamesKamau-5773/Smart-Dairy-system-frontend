@@ -39,7 +39,7 @@ function writeStoredActiveFarm(farm) {
 }
 
 export function TenantProvider({ children }) {
-  const { currentUser, updateSession } = useAuth();
+  const { currentUser, updateSession, refreshUser } = useAuth();
   const [activeFarm, setActiveFarm] = useState(() => readStoredActiveFarm());
   const [isSwitching, setIsSwitching] = useState(false);
   const [switchError, setSwitchError] = useState('');
@@ -95,8 +95,10 @@ export function TenantProvider({ children }) {
       queryClient.clear();
 
       // Update global auth state which triggers the useEffect above
-      updateSession(updatedUser);
+      await updateSession(updatedUser);
       writeStoredActiveFarm({ id: updatedUser.farm_id, name: updatedUser.farm_name });
+      // The switch answer has no `capabilities`: read them for this farm from /me.
+      refreshUser().catch(() => {});
 
     } catch (error) {
       // The farm didn't change; say so where the farmer chose it.
