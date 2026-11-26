@@ -1230,7 +1230,8 @@ export const financeApi = {
   listBuyers() {
     return apiClient.get('/buyers').then((response) => toArray(response.data));
   },
-  getBuyerProfile(buyerId) {
+  /** One buyer (B1): the same object as an item of listBuyers, archived buyers included. */
+  getBuyer(buyerId) {
     return apiClient.get(`/buyers/${buyerId}`).then((response) => toObject(response.data));
   },
   createBuyer(payload) {

@@ -1134,3 +1134,17 @@ and after any refused action).
 **Request:** add the same `capabilities` list (`capabilities_for(user)`) to the login, demo,
 two-factor and switch-farm session payloads.
 
+---
+
+## BR-039 — Archived buyers in the buyer list
+
+**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/finance.py` (`GET /api/buyers`) · **Frontend:** none yet (`docs/backlog.md`, "Wholesale buyers list + edit")
+
+`PATCH /api/buyers/<id>` accepts `is_active: false` (B1), but `GET /api/buyers` returns active
+buyers only. Once archived, a buyer can't be listed again, so the app could never offer
+"Restore", and a buyer's name stays taken (409 on create) with no way to find it.
+
+**Request:** `GET /api/buyers?include_archived=true` returns archived buyers too, each with its
+`is_active`, in the same shape. The default stays active only. The frontend's wholesale-buyer
+screen waits on this.
+
