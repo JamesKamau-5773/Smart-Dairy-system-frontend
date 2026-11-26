@@ -3,6 +3,11 @@
 // FEED_INVENTORY_API_CHANGES.md. It only covers what the smoke journeys use;
 // anything else is recorded in `unhandled` so a missing mock fails loudly.
 import { MOCK_API_ORIGIN } from '../../playwright.config.js';
+import { OWNER_CAPABILITIES } from '../../src/test/capabilities.js';
+
+// What the backend sends a single-farm owner on the session (GET /api/auth/me): every page, and
+// every capability (backend capabilities.md). Without page_access, routes fall back to role lists.
+const OWNER_PAGE_ACCESS = ['breeding', 'customers', 'dashboard', 'feed', 'feeding', 'finance', 'herd', 'inventory', 'medical', 'member_admin', 'payroll', 'production', 'reports', 'safety', 'staff', 'tasks'];
 
 const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
@@ -59,6 +64,7 @@ function handle(state, method, path, body, params) {
   if (method === 'POST' && path === '/auth/register') {
     state.user = {
       id: 1, name: body.farm_name, username: body.phone_number, role: 'FARMER', tenant_type: 'single', tenant_id: 'tenant_1',
+      cooperative_id: null, page_access: OWNER_PAGE_ACCESS, capabilities: [...OWNER_CAPABILITIES],
       farm_id: 'farm_1', farm_name: body.farm_name, available_farms: [], phone_number: `+${body.phone_number}`,
       email: body.email ?? null, auth_state: 'ACTIVE',
       account_flags: { needs_phone: false, phone_verified: false, email_verified: false, has_password: true, linked_providers: [] },
@@ -66,7 +72,7 @@ function handle(state, method, path, body, params) {
     return [201, session()];
   }
   if (method === 'POST' && path === '/auth/login') return state.user ? [200, session()] : [401, { code: 'INVALID_CREDENTIALS', error: 'Invalid credentials' }];
-  if (method === 'GET' && path === '/auth/me') return state.user ? [200, state.user] : [401, { msg: 'Missing JWT' }];
+  if (method === 'GET' && path === '/auth/me') return state.user ? [200, state.user] : [401, { code: 'UNAUTHENTICATED', error: 'Missing JWT in cookies or headers', details: { reason: 'missing' } }];
   if (method === 'POST' && path === '/auth/logout') return [200, {}];
 
   if (method === 'GET' && path === '/inventory/items') {
