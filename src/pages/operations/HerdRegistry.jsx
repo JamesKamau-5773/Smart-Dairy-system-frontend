@@ -150,26 +150,6 @@ export default function HerdRegistry() {
   };
   const countText = (value) => (value === null ? '—' : value);
 
-  // Keyboard shortcuts
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      // Cmd/Ctrl + K for search
-      if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
-        event.preventDefault();
-        searchInputRef.current?.focus();
-      }
-      // Escape to close modal
-      if (event.key === 'Escape' && isAddOpen) {
-        handleCloseModal();
-      }
-      if (event.key === 'Escape' && isEditOpen) {
-        handleCloseEditModal();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAddOpen, isEditOpen]);
 
   // Validation schema
   const validationSchema = {
@@ -327,6 +307,27 @@ export default function HerdRegistry() {
     if (photoInputRef.current) photoInputRef.current.value = '';
     setEditFormErrors({});
   };
+
+  // Keyboard shortcuts (after the close handlers they call).
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      // Cmd/Ctrl + K for search
+      if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      }
+      // Escape to close modal
+      if (event.key === 'Escape' && isAddOpen) {
+        handleCloseModal();
+      }
+      if (event.key === 'Escape' && isEditOpen) {
+        handleCloseEditModal();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAddOpen, isEditOpen]);
 
   const handlePhotoSelection = async (event) => {
     const input = event.target;
