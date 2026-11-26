@@ -1,5 +1,3 @@
-import { getLocale, LOCALES } from '../i18n/locale';
-
 // What a failed two-factor request means for the screen, from the backend's answer
 // (docs/platform-admin.md). `details` is describeAuthError's result.
 export const MFA_FAILURES = Object.freeze({
@@ -32,8 +30,3 @@ export function mfaFailure(details) {
   return BY_CODE[details.code] ?? MFA_FAILURES.OTHER;
 }
 
-/** The clock time `seconds` from `now`, in the current language ("14:32"). */
-export function retryTime(seconds, now = new Date()) {
-  const at = new Date(now.getTime() + Math.max(0, Number(seconds) || 0) * 1000);
-  return new Intl.DateTimeFormat(LOCALES[getLocale()]?.htmlLang ?? 'en-KE', { hour: '2-digit', minute: '2-digit' }).format(at);
-}

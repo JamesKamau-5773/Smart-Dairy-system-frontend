@@ -60,6 +60,11 @@ describe('getApiErrorMessage', () => {
     expect(getApiErrorMessage(failed(500, { code: 'INTERNAL_ERROR' }))).toBe('Something went wrong on our side. Please try again.');
   });
 
+  it('says how long to wait on a 429, from Retry-After', () => {
+    expect(getApiErrorMessage(failed(429, { code: 'RATE_LIMITED' }, { 'retry-after': '180' }))).toBe('Too many attempts. Try again in 3 minutes.');
+    expect(getApiErrorMessage(failed(429, { code: 'RATE_LIMITED' }))).toBe('Too many attempts were made. Wait a moment, then try again.');
+  });
+
   it('reads codes the backend gives words of their own, and keeps the screen’s words for status-only 5xx', () => {
     expect(getApiErrorMessage(failed(503, { code: 'STORAGE_NOT_CONFIGURED' }), 'x')).toMatch(/uploads aren’t set up/);
     expect(getApiErrorMessage(failed(503, { code: 'SERVICE_UNAVAILABLE' }), 'Couldn’t save.')).toBe('Couldn’t save.');

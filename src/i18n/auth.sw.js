@@ -15,7 +15,6 @@ export const authCopy = {
     copy: 'Nakili',
     copied: 'Imenakiliwa',
     working: 'Tafadhali subiri…',
-    waitSeconds: (seconds) => `Jaribu tena baada ya sekunde ${seconds}`,
   },
 
   fields: {
@@ -267,7 +266,6 @@ export const authCopy = {
     errorTitle: 'Imeshindikana kukuingiza', // REVIEW
     invalidCode: 'Msimbo huo si sahihi. Hakikisha saa ya simu yako iko sawa, kisha ujaribu tena.', // REVIEW
     invalidRecoveryCode: 'Msimbo huo wa dharura si sahihi au umeshatumika.', // REVIEW
-    rateLimitedUntil: (time) => `Majaribio mengi mno. Unaweza kujaribu tena saa ${time}.`, // REVIEW
     notConfigured: 'Kuingia kwa hatua mbili bado hakujawekwa kwenye seva, kwa hiyo msimamizi wa mfumo hawezi kuingia. Muombe anayesimamia seva akuwekee.', // REVIEW
     startFailed: 'Hatukuweza kuandaa msimbo wako wa kuweka. Jaribu tena.', // REVIEW
   },
@@ -285,8 +283,6 @@ export const authCopy = {
   errors: {
     network: 'Hatukuweza kuunganisha. Angalia mtandao wako ujaribu tena.',
     offline: 'Huna mtandao. Unganisha kwenye intaneti kuendelea.',
-    rateLimited: 'Majaribio mengi sana. Subiri kidogo, kisha ujaribu tena.',
-    rateLimitedFor: (seconds) => `Majaribio mengi sana. Jaribu tena baada ya sekunde ${seconds}.`,
     // Sign-in screens word some codes for their flow, by backend `code` (anything not here uses
     // errorsCopy.codes). `server` is for a 5xx without its own words, `fallback` for the rest.
     byFlow: {

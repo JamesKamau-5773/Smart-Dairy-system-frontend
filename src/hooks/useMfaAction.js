@@ -1,9 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useAsyncAction } from './useAsyncAction';
-import { MFA_FAILURES, mfaFailure, retryTime } from '../lib/mfaErrors';
+import { MFA_FAILURES, mfaFailure } from '../lib/mfaErrors';
 import { authCopy } from '../i18n/auth';
+import { errorsCopy } from '../i18n/errors';
 
 const { mfa: copy } = authCopy;
 
@@ -19,15 +20,11 @@ export function useMfaAction(action) {
   const navigate = useNavigate();
   const asyncAction = useAsyncAction(action, 'mfa');
   const { run: runAction } = asyncAction;
-  const [retryAt, setRetryAt] = useState(null);
 
   const run = useCallback(async (...args) => {
     const result = await runAction(...args);
     if (result.ok) return result;
     const failure = mfaFailure(result.error);
-    if (failure === MFA_FAILURES.RATE_LIMITED && result.error.retryAfter) {
-      setRetryAt(retryTime(result.error.retryAfter));
-    }
     if (failure === MFA_FAILURES.SESSION_EXPIRED) {
       await logout();
       navigate('/login', { replace: true, state: { notice: 'twoFactorTimedOut' } });
@@ -41,7 +38,8 @@ export function useMfaAction(action) {
   const message = ({ recovery = false } = {}) => {
     if (!asyncAction.error) return '';
     if (failure === MFA_FAILURES.INVALID_CODE) return recovery ? copy.invalidRecoveryCode : copy.invalidCode;
-    if (failure === MFA_FAILURES.RATE_LIMITED && retryAt) return copy.rateLimitedUntil(retryAt);
+    // The wait counts down live (the backend's Retry-After), never as a clock time.
+    if (failure === MFA_FAILURES.RATE_LIMITED && asyncAction.retryIn > 0) return errorsCopy.rateLimitedFor(asyncAction.retryIn);
     if (failure === MFA_FAILURES.NOT_CONFIGURED) return copy.notConfigured;
     return asyncAction.error.message;
   };

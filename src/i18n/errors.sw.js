@@ -2,11 +2,19 @@
  * Kiswahili for failed requests (keys as errors.en.js; anything missing falls back to English).
  * Lines marked REVIEW need checking by a native speaker before release.
  */
+// Muda wa kusubiri (429 Retry-After), kwa sekunde au dakika, kamwe si saa ya ukutani.
+const tryAgainIn = (seconds) => (seconds < 60
+  ? `Jaribu tena baada ya sekunde ${seconds}`
+  : `Jaribu tena baada ya dakika ${Math.ceil(seconds / 60)}`); // REVIEW
+
 export const errorsCopy = {
   network: 'Hatukuweza kufikia seva. Angalia mtandao wako ujaribu tena.',
   generic: 'Kuna tatizo. Tafadhali jaribu tena.',
   fallback: 'Haikuweza kukamilika. Tafadhali jaribu tena baadaye kidogo.',
   server: 'Huduma haipatikani kwa muda. Tafadhali jaribu tena baadaye kidogo.',
+
+  tryAgainIn,
+  rateLimitedFor: (seconds) => `Majaribio mengi sana. ${tryAgainIn(seconds)}.`, // REVIEW
 
   codes: {
     // General

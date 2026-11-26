@@ -3,8 +3,8 @@
 import { accountCopy } from '../i18n/account';
 import { authCopy } from '../i18n/auth';
 import { errorsCopy } from '../i18n/errors';
-import { getApiErrorBody, getApiErrorCode, internalErrorMessage, isDemoRefusal, isInternalError } from './apiErrors';
-import { getPasswordViolationsFromError, getRetryAfterSeconds } from './authErrorMessages';
+import { getApiErrorBody, getApiErrorCode, internalErrorMessage, isDemoRefusal, isInternalError, rateLimitMessage } from './apiErrors';
+import { getPasswordViolationsFromError } from './authErrorMessages';
 import { describeFieldDetail } from './serverFieldErrors';
 import { normalizeKenyanPhone } from './phone';
 
@@ -15,10 +15,7 @@ const isOffline = (error) => !error?.response;
 function generalMessage(error, fallback) {
   if (isDemoRefusal(error)) return null; // the app-wide sign-up prompt covers it
   if (isOffline(error)) return authCopy.errors.network;
-  if (error.response.status === 429) {
-    const seconds = getRetryAfterSeconds(error);
-    return seconds ? authCopy.errors.rateLimitedFor(seconds) : authCopy.errors.rateLimited;
-  }
+  if (error.response.status === 429) return rateLimitMessage(error);
   if (isInternalError(error)) return internalErrorMessage(error);
   return fallback;
 }

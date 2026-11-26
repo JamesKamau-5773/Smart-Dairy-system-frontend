@@ -18,7 +18,6 @@ export const authCopy = {
     copy: 'Copy',
     copied: 'Copied',
     working: 'Please wait…',
-    waitSeconds: (seconds) => `Try again in ${seconds}s`,
   },
 
   fields: {
@@ -275,7 +274,6 @@ export const authCopy = {
     errorTitle: 'Couldn’t sign you in',
     invalidCode: 'That code isn’t right. Check that the time on your phone is correct, then try again.',
     invalidRecoveryCode: 'That recovery code isn’t valid or was already used.',
-    rateLimitedUntil: (time) => `Too many attempts. You can try again at ${time}.`,
     notConfigured: 'Two-step sign-in isn’t set up on the server yet, so the platform admin can’t sign in. Ask the person who runs the server to configure it.',
     startFailed: 'We couldn’t prepare your setup code. Try again.',
   },
@@ -293,8 +291,6 @@ export const authCopy = {
   errors: {
     network: 'We couldn’t connect. Check your internet connection and try again.',
     offline: 'You’re offline. Connect to the internet to continue.',
-    rateLimited: 'Too many attempts. Wait a moment, then try again.',
-    rateLimitedFor: (seconds) => `Too many attempts. Try again in ${seconds} seconds.`,
     // Sign-in screens word some codes for their flow, by backend `code` (anything not here uses
     // errorsCopy.codes). `server` is for a 5xx without its own words, `fallback` for the rest.
     byFlow: {

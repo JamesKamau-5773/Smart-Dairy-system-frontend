@@ -32,6 +32,21 @@ export function getRequestId(error) {
   return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
 }
 
+/** Seconds from the `Retry-After` header on a 429 (exposed since backend Phase 1b), or null. */
+export function getRetryAfterSeconds(error) {
+  if (error?.response?.status !== 429) return null;
+  const headers = error.response.headers ?? {};
+  const raw = typeof headers.get === 'function' ? headers.get('retry-after') : headers['retry-after'] ?? headers['Retry-After'];
+  const seconds = Number.parseInt(raw, 10);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
+/** A 429's words: how long to wait, relative ("Try again in 3 minutes"), when the backend said. */
+export function rateLimitMessage(error) {
+  const seconds = getRetryAfterSeconds(error);
+  return seconds ? errorsCopy.rateLimitedFor(seconds) : errorsCopy.codes.RATE_LIMITED;
+}
+
 /**
  * Every 500 reads the same: one generic message and the request id, so a farmer can quote it
  * on WhatsApp. The backend keeps the details in its log under that id.
@@ -127,6 +142,7 @@ export function getApiErrorMessage(error, fallback = errorsCopy.fallback) {
   const planMessage = getPlanErrorMessage(error);
   if (planMessage) return planMessage;
   if (isInternalError(error)) return internalErrorMessage(error);
+  if (error.response.status === 429) return rateLimitMessage(error);
 
   const code = getApiErrorCode(error);
   if (error.response.status >= 500 && (!code || STATUS_ONLY_SERVER_CODES.has(code))) {

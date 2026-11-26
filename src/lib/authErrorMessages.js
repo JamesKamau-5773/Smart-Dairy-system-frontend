@@ -1,6 +1,6 @@
 import { authCopy } from '../i18n/auth';
 import { errorsCopy } from '../i18n/errors';
-import { getApiErrorCode, internalErrorMessage, isInternalError, messageForCode } from './apiErrors';
+import { getApiErrorCode, getRetryAfterSeconds, internalErrorMessage, isInternalError, messageForCode, rateLimitMessage } from './apiErrors';
 import { describeFieldDetail, getServerFieldErrors } from './serverFieldErrors';
 
 // Turns auth API failures into farmer-friendly text, by the backend's `code` (errors.md) through
@@ -32,14 +32,8 @@ function getFieldErrorSummary(data) {
 // Auth flows read the same envelope `code` as every other API call.
 export const getAuthErrorCode = getApiErrorCode;
 
-/** Seconds from the `Retry-After` header on a 429, or null. */
-export function getRetryAfterSeconds(error) {
-  if (error?.response?.status !== 429) return null;
-  const headers = error.response.headers ?? {};
-  const raw = typeof headers.get === 'function' ? headers.get('retry-after') : headers['retry-after'] ?? headers['Retry-After'];
-  const seconds = Number.parseInt(raw, 10);
-  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
-}
+// The Retry-After reader lives with the shared error reader; auth screens import it from here too.
+export { getRetryAfterSeconds };
 
 /** Backend password rule ids from a WEAK_PASSWORD response. */
 export function getPasswordViolationsFromError(error) {
@@ -85,10 +79,7 @@ export function getAuthErrorMessage(error, flow) {
 
   const { status, data } = error.response;
 
-  if (status === 429) {
-    const seconds = getRetryAfterSeconds(error);
-    return seconds ? copy.rateLimitedFor(seconds) : copy.rateLimited;
-  }
+  if (status === 429) return rateLimitMessage(error);
   if (isInternalError(error)) return internalErrorMessage(error);
 
   const flowCopy = copy.byFlow[flow] ?? copy.byFlow.default;

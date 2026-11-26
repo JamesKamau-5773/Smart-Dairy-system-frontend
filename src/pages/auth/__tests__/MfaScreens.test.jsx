@@ -174,20 +174,15 @@ describe('verification on later sign-ins', () => {
     expect(await screen.findByText('That recovery code isn’t valid or was already used.')).toBeTruthy();
   });
 
-  it('shows when the admin can try again after too many attempts (429)', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-11-23T14:30:00+03:00'));
+  it('says how long to wait after too many attempts (429), relative and never as a clock time', async () => {
     authApi.mfaVerify.mockRejectedValue(apiError(429, { code: 'RATE_LIMITED', error: 'Too many' }, { 'retry-after': '240' }));
     renderAt('/platform/two-factor', enrolled);
     typeCode('111111');
     submit('Sign in');
 
-    const message = await screen.findByText(/Too many attempts\. You can try again at/);
-    const expected = new Intl.DateTimeFormat('en-KE', { hour: '2-digit', minute: '2-digit' }).format(new Date('2026-11-23T14:34:00+03:00'));
-    expect(message.textContent).toContain(expected);
+    expect(await screen.findByText('Too many attempts. Try again in 4 minutes.')).toBeTruthy();
     // The countdown starts on the render after the error.
-    expect((await screen.findByRole('button', { name: /Try again in 240s/ })).disabled).toBe(true);
-    vi.useRealTimers();
+    expect((await screen.findByRole('button', { name: /Try again in 4 minutes/ })).disabled).toBe(true);
   });
 
   it('sends the admin back to log in when the pre-2FA session has expired', async () => {

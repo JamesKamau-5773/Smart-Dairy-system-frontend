@@ -83,10 +83,3 @@ export function formatPercentMagnitude(value) {
   return `${formatted.replace(/^−/, '')}%`;
 }
 
-/** "As of 21:04" time for cached data. */
-export function formatAsOfTime(timestamp) {
-  if (!timestamp) return null;
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }).format(date);
-}

@@ -3,12 +3,23 @@
  * never by the backend's English `error` text. Read through lib/apiErrors.js (getApiErrorMessage),
  * the plan messages, the offline messages and useServerFieldErrors.
  */
+// A wait the backend asked for (429 Retry-After), always relative so nobody has to read a
+// clock: seconds under a minute, then whole minutes (rounded up, so a retry is never early).
+const tryAgainIn = (seconds) => {
+  if (seconds < 60) return `Try again in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
+  const minutes = Math.ceil(seconds / 60);
+  return `Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+};
+
 export const errorsCopy = {
   network: 'We couldn’t reach the server. Check your connection and try again.',
   generic: 'Something went wrong. Please try again.',
   fallback: 'Could not complete this request. Please try again shortly.',
   // A response with no backend `code` (a proxy or gateway page): 5xx, then anything else.
   server: 'The service is temporarily unavailable. Please try again shortly.',
+
+  tryAgainIn,
+  rateLimitedFor: (seconds) => `Too many attempts. ${tryAgainIn(seconds)}.`,
 
   // The one map from the backend's error `code` (backend docs/contracts/errors.md) to what the
   // farmer reads. Sign-in screens may word a code for their flow (auth copy, errors.byFlow);

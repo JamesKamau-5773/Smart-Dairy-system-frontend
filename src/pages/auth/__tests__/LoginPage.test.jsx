@@ -146,7 +146,7 @@ describe('LoginPage', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
 
-    const button = await screen.findByRole('button', { name: /Try again in \d+s/ });
+    const button = await screen.findByRole('button', { name: /Try again in \d+ seconds/ });
     expect(button.disabled).toBe(true);
   });
 

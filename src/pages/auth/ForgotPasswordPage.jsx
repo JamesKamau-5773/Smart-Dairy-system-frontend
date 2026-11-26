@@ -15,6 +15,7 @@ import { formatKenyanPhoneInput, normalizeKenyanPhone } from '../../lib/phone';
 import { validateEmail, validatePhone } from '../../lib/authValidation';
 import { formatClock } from '../../lib/countdown';
 import { authCopy } from '../../i18n/auth';
+import { errorsCopy } from '../../i18n/errors';
 
 const { forgot: copy, fields, common } = authCopy;
 
@@ -228,7 +229,7 @@ function SentStep({ sent, expiresIn, resendIn, pending, error, online, onResend,
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <button type="button" onClick={onResend} className="btn-secondary flex-1 text-control" disabled={pending || resendIn > 0 || !online}>
-          {resendIn > 0 ? common.waitSeconds(resendIn) : copy.sendAgain}
+          {resendIn > 0 ? errorsCopy.tryAgainIn(resendIn) : copy.sendAgain}
         </button>
         <button type="button" onClick={onStartOver} className="btn-ghost flex-1 text-control">
           {copy.useOther}

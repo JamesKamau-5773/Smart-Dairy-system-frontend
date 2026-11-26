@@ -96,7 +96,7 @@ describe('Try the live demo (/demo)', () => {
     renderDemo();
 
     expect(await screen.findByText('Too many attempts. Try again in 30 seconds.')).toBeTruthy();
-    const retry = await screen.findByRole('button', { name: /Try again in \d+s/ });
+    const retry = await screen.findByRole('button', { name: /Try again in \d+ seconds/ });
     expect(retry.disabled).toBe(true);
   });
 

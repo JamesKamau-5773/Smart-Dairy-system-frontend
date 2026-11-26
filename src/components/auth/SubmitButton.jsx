@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { authCopy } from '../../i18n/auth';
+import { errorsCopy } from '../../i18n/errors';
 
 /**
  * Primary form button with the three states every auth action needs:
@@ -26,7 +27,7 @@ export default function SubmitButton({
       {pending ? (
         <><Loader2 size={18} className="animate-spin" aria-hidden="true" /> {pendingLabel}</>
       ) : retryIn > 0 ? (
-        authCopy.common.waitSeconds(retryIn)
+        errorsCopy.tryAgainIn(retryIn)
       ) : children}
     </button>
   );

@@ -120,7 +120,7 @@ export const commonCopy = {
     loadFailed: 'Imeshindwa kupakia jumla.',
     refreshFailed: 'Imeshindwa kusasisha.',
     checkConnection: 'Angalia mtandao wako.',
-    asOf: (time) => `Hadi saa ${time}`,
+    updated: (ago) => `Imesasishwa ${ago.toLowerCase()}`, // REVIEW
     scope: (label) => `Jumla za ${label}`,
     caption: (label) => `Muhtasari · ${label}`, // REVIEW
     acrossYears: 'Jumla huonyeshwa kwa mwaka mmoja kwa wakati. Chagua tarehe ndani ya mwaka mmoja ili kuziona.', // REVIEW

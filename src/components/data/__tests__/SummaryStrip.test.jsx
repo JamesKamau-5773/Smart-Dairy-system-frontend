@@ -27,6 +27,11 @@ describe('SummaryStrip', () => {
     expect(within(strip).getByRole('link', { name: /View full report/ }).getAttribute('href')).toBe('/operations/reports/milk-inventory');
   });
 
+  it('says how old saved figures are, relative, never as a clock time', () => {
+    renderStrip({ loadState: 'stale', asOf: Date.now() - 5 * 60 * 1000 });
+    expect(screen.getByText('Updated 5 minutes ago')).toBeTruthy();
+  });
+
   it('shows one line instead of the figures when the result is empty', () => {
     renderStrip({ empty: 'No entries' });
     expect(screen.getByText('No entries')).toBeTruthy();

@@ -124,7 +124,7 @@ export const commonCopy = {
     loadFailed: 'Couldn’t load totals.',
     refreshFailed: 'Couldn’t refresh.',
     checkConnection: 'Check your connection.',
-    asOf: (time) => `As of ${time}`,
+    updated: (ago) => `Updated ${ago.toLowerCase()}`,
     scope: (label) => `Totals for ${label}`,
     // The phone layout's caption over the figures: "Summary · 2026".
     caption: (label) => `Summary · ${label}`,
