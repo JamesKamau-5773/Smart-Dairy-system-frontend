@@ -85,6 +85,14 @@ export const ENVIRONMENTS = Object.freeze({
  */
 export const MEDIA_ORIGINS = Object.freeze(['https://res.cloudinary.com']);
 
+/**
+ * Where browsers send Content-Security-Policy violation reports (an absolute https URL), or ''
+ * for none. When set, the report-only policy in vercel.json carries report-uri and report-to,
+ * so violations from real traffic can be reviewed before the policy is enforced. Run
+ * `npm run vercel-config` after changing it.
+ */
+export const CSP_REPORT_URI = '';
+
 /** App routes the public pages link to. They serve app.html (noindex). */
 export const APP_PATHS = Object.freeze({
   register: '/register',

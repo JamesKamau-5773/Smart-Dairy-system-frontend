@@ -6,7 +6,7 @@
  * Node only (node:crypto): used by vite.config.js, the scripts and tests, never by the app.
  */
 import { createHash } from 'node:crypto';
-import { MEDIA_ORIGINS } from './config.js';
+import { CSP_REPORT_URI, MEDIA_ORIGINS } from './config.js';
 
 /**
  * Report-only while the policy is checked against real traffic: violations are logged in the
@@ -14,6 +14,17 @@ import { MEDIA_ORIGINS } from './config.js';
  * and run `npm run vercel-config`.
  */
 export const CSP_HEADER = 'Content-Security-Policy-Report-Only';
+
+/** The Reporting API group name the policy's report-to refers to (Reporting-Endpoints header). */
+export const CSP_REPORT_GROUP = 'csp-endpoint';
+
+/** A report URI must be an absolute https URL; '' means no reporting. */
+const checkReportUri = (reportUri) => {
+  if (reportUri && new URL(reportUri).protocol !== 'https:') {
+    throw new Error(`CSP_REPORT_URI must be an https URL, not ${reportUri}`);
+  }
+  return reportUri;
+};
 
 /** Headers that don't depend on the environment. */
 export const SECURITY_HEADERS = Object.freeze([
@@ -37,11 +48,12 @@ export const inlineScriptHashes = (html) => [...html.matchAll(/<script(\s[^>]*)?
 
 /**
  * The Content-Security-Policy for an environment.
- * @param {{ apiOrigin: string | null, scriptHashes?: string[] }} options
+ * @param {{ apiOrigin: string | null, scriptHashes?: string[], reportUri?: string }} options
  *   apiOrigin: the API this deployment calls (config.js ENVIRONMENTS).
  *   scriptHashes: from inlineScriptHashes(index.html).
+ *   reportUri: where violation reports go (config.js CSP_REPORT_URI); '' for none.
  */
-export function contentSecurityPolicy({ apiOrigin, scriptHashes = [] }) {
+export function contentSecurityPolicy({ apiOrigin, scriptHashes = [], reportUri = CSP_REPORT_URI }) {
   const api = apiOrigin ? [apiOrigin] : [];
   const directives = {
     'default-src': ["'self'"],
@@ -61,12 +73,15 @@ export function contentSecurityPolicy({ apiOrigin, scriptHashes = [] }) {
     'base-uri': ["'self'"],
     'form-action': ["'self'"],
     'frame-ancestors': ["'none'"],
+    // Both forms: report-uri for browsers without the Reporting API, report-to for the rest.
+    ...(checkReportUri(reportUri) && { 'report-uri': [reportUri], 'report-to': [CSP_REPORT_GROUP] }),
   };
   return Object.entries(directives).map(([name, sources]) => `${name} ${sources.join(' ')}`).join('; ');
 }
 
 /** Every header for one environment, as [{ key, value }]. */
-export const headersFor = ({ apiOrigin, scriptHashes }) => [
+export const headersFor = ({ apiOrigin, scriptHashes, reportUri = CSP_REPORT_URI }) => [
   ...SECURITY_HEADERS,
-  { key: CSP_HEADER, value: contentSecurityPolicy({ apiOrigin, scriptHashes }) },
+  { key: CSP_HEADER, value: contentSecurityPolicy({ apiOrigin, scriptHashes, reportUri }) },
+  ...(checkReportUri(reportUri) ? [{ key: 'Reporting-Endpoints', value: `${CSP_REPORT_GROUP}="${reportUri}"` }] : []),
 ];
