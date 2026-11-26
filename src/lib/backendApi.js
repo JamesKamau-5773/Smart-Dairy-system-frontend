@@ -34,9 +34,8 @@ authClient.interceptors.request.use((config) => {
       config.headers['Authorization'] = `Bearer ${session.token}`;
     }
 
-    const scopedTenantId = session?.tenant_id ?? session?.cooperative_id;
-    if (scopedTenantId) {
-      config.headers['X-Tenant-ID'] = scopedTenantId;
+    if (session?.tenant_id) {
+      config.headers['X-Tenant-ID'] = session.tenant_id;
     }
 
     if (session?.farm_id) {
@@ -181,10 +180,12 @@ export function normalizeSessionUser(payload, { allowCookieSession = false } = {
     };
   }
 
-  const tenantId = session.tenant_id ?? session.tenantId ?? session.cooperative_id ?? session.cooperativeId ?? null;
-  const tenantName = session.tenant_name ?? session.tenantName ?? session.cooperative_name ?? session.cooperativeName ?? null;
-  const cooperativeId = session.cooperative_id ?? session.cooperativeId ?? session.tenant_id ?? session.tenantId ?? null;
-  const cooperativeName = session.cooperative_name ?? session.cooperativeName ?? session.tenant_name ?? session.tenantName ?? null;
+  // The workspace is always `tenant_id`. `cooperative_id`/`cooperative_name` are set by the
+  // backend for a cooperative only (B8), and never filled in from the tenant here.
+  const tenantId = session.tenant_id ?? session.tenantId ?? null;
+  const tenantName = session.tenant_name ?? session.tenantName ?? null;
+  const cooperativeId = session.cooperative_id ?? session.cooperativeId ?? null;
+  const cooperativeName = session.cooperative_name ?? session.cooperativeName ?? null;
   // The role is the backend's `role`, unchanged; anything else is no role (lib/roles.js).
   // Role fields the frontend used to derive (role_set, organization_role, …) are dropped, so a
   // session saved by an older version can't carry them back in.
@@ -210,17 +211,18 @@ export function normalizeSessionUser(payload, { allowCookieSession = false } = {
 
 export function normalizeTenantProfile(payload, fallback = {}) {
   const profile = toObject(payload) ?? {};
-  const tenantId = profile.tenant_id ?? profile.tenantId ?? profile.cooperative_id ?? profile.cooperativeId ?? fallback.tenant_id ?? fallback.cooperative_id ?? null;
-  const tenantName = profile.tenant_name ?? profile.tenantName ?? profile.cooperative_name ?? profile.cooperativeName ?? fallback.tenant_name ?? fallback.cooperative_name ?? null;
+  const tenantId = profile.tenant_id ?? profile.tenantId ?? fallback.tenant_id ?? null;
+  const tenantName = profile.tenant_name ?? profile.tenantName ?? fallback.tenant_name ?? null;
 
   return {
     ...fallback,
     ...profile,
     role: normalizeRole(profile.role ? profile : fallback),
     tenant_id: tenantId,
-    cooperative_id: profile.cooperative_id ?? profile.cooperativeId ?? tenantId,
+    // Set by the backend for a cooperative only (B8).
+    cooperative_id: profile.cooperative_id ?? profile.cooperativeId ?? fallback.cooperative_id ?? null,
     tenant_name: tenantName,
-    cooperative_name: profile.cooperative_name ?? profile.cooperativeName ?? tenantName,
+    cooperative_name: profile.cooperative_name ?? profile.cooperativeName ?? fallback.cooperative_name ?? null,
     tenant_type: profile.tenant_type ?? profile.tenantType ?? fallback.tenant_type ?? 'single',
     farm_id: profile.farm_id ?? profile.farmId ?? fallback.farm_id ?? null,
     farm_name: profile.farm_name ?? profile.farmName ?? fallback.farm_name ?? null,

@@ -26,7 +26,7 @@ function activeScope() {
   if (!session) return null;
   return {
     actorId: String(session.id ?? session.user_id ?? session.identifier ?? ''),
-    tenantId: String(session.tenant_id ?? session.cooperative_id ?? ''),
+    tenantId: String(session.tenant_id ?? ''),
     farmId: String(session.farm_id ?? ''),
   };
 }

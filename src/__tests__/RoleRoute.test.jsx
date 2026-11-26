@@ -12,14 +12,14 @@ void React;
 vi.mock('../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
 afterEach(cleanup);
 
-// What GET /api/auth/me sends for each kind of account: the backend sends cooperative_id (= the tenant)
-// for every account, and page_access from its role defaults.
+// What GET /api/auth/me sends for each kind of account: cooperative_id only for a cooperative
+// (backend B8), and page_access from its role defaults.
 const ALL_PAGES = ['breeding', 'customers', 'dashboard', 'feed', 'feeding', 'finance', 'herd', 'inventory', 'medical', 'member_admin', 'payroll', 'production', 'reports', 'safety', 'staff', 'tasks'];
-const farmOwner = { id: 1, role: 'FARMER', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: 'tenant_1', farm_id: 'farm_1', page_access: ALL_PAGES };
-const farmAdmin = { id: 2, role: 'FARM_ADMIN', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: 'tenant_1', farm_id: 'farm_1', page_access: ALL_PAGES };
+const farmOwner = { id: 1, role: 'FARMER', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: null, farm_id: 'farm_1', page_access: ALL_PAGES };
+const farmAdmin = { id: 2, role: 'FARM_ADMIN', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: null, farm_id: 'farm_1', page_access: ALL_PAGES };
 const coopAdmin = { id: 3, role: 'ADMIN', tenant_type: 'cooperative', tenant_id: 'tenant_2', cooperative_id: 'tenant_2', farm_id: 'farm_2', page_access: ALL_PAGES };
 const coopMember = { id: 4, role: 'FARMER', tenant_type: 'cooperative', tenant_id: 'tenant_2', cooperative_id: 'tenant_2', farm_id: 'farm_3', page_access: ALL_PAGES };
-const farmHand = { id: 5, role: 'FARM_HAND', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: 'tenant_1', farm_id: 'farm_1', page_access: ['production', 'tasks', 'herd', 'feeding'] };
+const farmHand = { id: 5, role: 'FARM_HAND', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: null, farm_id: 'farm_1', page_access: ['production', 'tasks', 'herd', 'feeding'] };
 
 function renderAt(path, user, guard) {
   useAuth.mockReturnValue({ currentUser: user, isLoading: false });

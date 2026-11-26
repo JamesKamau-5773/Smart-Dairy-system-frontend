@@ -44,15 +44,8 @@ export const hasRole = (user, allowedRoles = []) => {
   return allowedRoles.some((role) => roleSet.includes(role));
 };
 
-export const isSingleTenantUser = (user) => {
-  if (!user) return false;
-
-  const tenantType = String(user.tenant_type || user.tenantType || '').toLowerCase();
-  if (tenantType === 'single') return true;
-
-  // Backward-compatibility for older sessions that have tenant scope but no cooperative scope.
-  return Boolean(user.tenant_id || user.tenantId) && !(user.cooperative_id || user.cooperativeId);
-};
+/** A single-farm workspace, by the backend's `tenant_type` (normalizeSessionUser defaults it to 'single'). */
+export const isSingleTenantUser = (user) => String(user?.tenant_type ?? '').toLowerCase() === 'single';
 
 export const isSuperAdmin = (user) => normalizeRole(user) === 'SUPER_ADMIN';
 export const isCooperativeAdmin = (user) => normalizeRole(user) === 'ADMIN';

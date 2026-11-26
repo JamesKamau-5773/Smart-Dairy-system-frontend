@@ -135,7 +135,7 @@ export function AuthProvider({ children }) {
         if (restoredUser) {
           // Open the app from the stored session straight away, so farmers can keep
           // working from cached data and the offline queue without a connection.
-          tenantRef.tenantId = restoredUser.tenant_id ?? restoredUser.cooperative_id ?? null;
+          tenantRef.tenantId = restoredUser.tenant_id ?? null;
           tenantRef.farmId = restoredUser.farm_id ?? null;
           setUnconfirmedUser(restoredUser);
           setCurrentUser(restoredUser);
@@ -148,7 +148,7 @@ export function AuthProvider({ children }) {
             if (cancelled) return;
 
             const normalizedUser = normalizeSessionUser(verifiedUser);
-            tenantRef.tenantId = normalizedUser.tenant_id ?? normalizedUser.cooperative_id ?? null;
+            tenantRef.tenantId = normalizedUser.tenant_id ?? null;
             tenantRef.farmId = normalizedUser.farm_id ?? null;
             setCurrentUser(normalizedUser);
             await saveSession(normalizedUser);

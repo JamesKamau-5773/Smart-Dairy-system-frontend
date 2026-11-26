@@ -74,10 +74,8 @@ apiClient.interceptors.request.use((config) => {
       config.headers['Authorization'] = `Bearer ${session.token}`;
     }
 
-    const sessionTenantId = session.tenant_id ?? session.cooperative_id;
-
-    if (!tenantRef.tenantId && sessionTenantId) {
-      tenantRef.tenantId = sessionTenantId;
+    if (!tenantRef.tenantId && session.tenant_id) {
+      tenantRef.tenantId = session.tenant_id;
     }
 
     if (!tenantRef.farmId && session.farm_id) {

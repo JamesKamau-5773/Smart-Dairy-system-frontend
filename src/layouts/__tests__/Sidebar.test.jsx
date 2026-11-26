@@ -99,7 +99,7 @@ describe('Sidebar', () => {
 });
 
 describe('Sidebar section headers', () => {
-  const farmer = { name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' };
+  const farmer = { name: 'Farmer', role: 'FARMER', tenant_type: 'single', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' };
 
   it('all start folded on desktop, with only the ungrouped links showing', () => {
     renderAs(farmer, { unfold: false });
@@ -158,7 +158,7 @@ describe('Sidebar section icons', () => {
 });
 
 describe('Sidebar phone drawer', () => {
-  const farmer = { name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' };
+  const farmer = { name: 'Farmer', role: 'FARMER', tenant_type: 'single', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' };
 
   it('closes on Escape and keeps Tab inside while open', async () => {
     const { fireEvent } = await import('@testing-library/react');

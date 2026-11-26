@@ -45,7 +45,7 @@ export function TenantProvider({ children }) {
   const [switchError, setSwitchError] = useState('');
 
   useEffect(() => {
-    const scopedTenantId = currentUser?.tenant_id ?? currentUser?.cooperative_id;
+    const scopedTenantId = currentUser?.tenant_id;
     if (currentUser && scopedTenantId) {
       const availableFarms = Array.isArray(currentUser.available_farms) ? currentUser.available_farms : [];
       const storedActiveFarm = readStoredActiveFarm();
@@ -112,15 +112,17 @@ export function TenantProvider({ children }) {
 
   return (
     <TenantContext.Provider value={{
-      tenantId: currentUser?.tenant_id ?? currentUser?.cooperative_id,
+      tenantId: currentUser?.tenant_id,
       farmId: activeFarm?.id ?? currentUser?.farm_id ?? null,
       farmName: activeFarm?.name ?? currentUser?.farm_name ?? null,
-      cooperativeId: currentUser?.cooperative_id ?? currentUser?.tenant_id,
-      cooperativeName: currentUser?.cooperative_name ?? currentUser?.tenant_name,
+      // Only a cooperative has these (backend B8); scoping always uses tenantId.
+      cooperativeId: currentUser?.cooperative_id ?? null,
+      cooperativeName: currentUser?.cooperative_name ?? null,
       tenantType: currentUser?.tenant_type,
       activeFarm,
       availableFarms: currentUser?.available_farms || [],
-      isCooperative: currentUser?.tenant_type === 'cooperative' || Boolean(currentUser?.cooperative_id),
+      // The backend's tenant_type alone decides; a single-farm workspace has no farm switcher.
+      isCooperative: currentUser?.tenant_type === 'cooperative',
       switchFarm,
       isSwitching,
       switchError,
