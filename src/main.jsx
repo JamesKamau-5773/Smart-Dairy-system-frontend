@@ -14,6 +14,7 @@ import { installGlobalErrorCapture } from './lib/telemetry';
 import { readStoredTheme } from './lib/themePreference';
 import { API_AVAILABLE } from './lib/apiBaseUrl';
 import NoApiPage from './pages/NoApiPage';
+import { isSharedStatementPath } from './lib/sharedStatementRoute';
 
 // Set the theme before React renders, to prevent a flash of the wrong one. ThemeProvider
 // reads the same saved value (src/lib/themePreference.js).
@@ -29,7 +30,8 @@ if (!API_AVAILABLE) {
   // Capture uncaught errors / unhandled rejections into the telemetry buffer.
   installGlobalErrorCapture();
 
-  registerSW({ immediate: true });
+  // Every app route installs the service worker, except a buyer's shared statement link.
+  if (!isSharedStatementPath(window.location.pathname)) registerSW({ immediate: true });
 
   root.render(
     <React.StrictMode>

@@ -9,12 +9,14 @@ import { resolveEnvironment } from './src/site/environment.js'
 import { allVersions, localePath, outputFile } from './src/site/pages.js'
 import { headersFor, inlineScriptHashes } from './src/site/securityHeaders.js'
 import { sitePlugin } from './src/site/sitePlugin.js'
+import { SHARED_STATEMENT_PREFIX } from './src/lib/sharedStatementRoute.js'
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // Navigations the service worker must leave to the network instead of answering with app.html:
 // every public page (src/site/pages.js), any path with a file extension (robots.txt, llms.txt,
-// sitemap.xml, the IndexNow key, ...), /.well-known/ and the API.
+// sitemap.xml, the IndexNow key, ...), /.well-known/, the API, and the shared statement page
+// (which never registers the worker; this keeps one installed earlier from serving it).
 export const navigateFallbackDenylist = [
   ...allVersions().map(({ page, locale }) => new RegExp(`^${escapeRegExp(localePath(page, locale))}$`)),
   /^\/index\.html$/,
@@ -22,6 +24,7 @@ export const navigateFallbackDenylist = [
   /\/[^/]+\.[A-Za-z0-9]+$/,
   /^\/api\//,
   /^\/uploads\//,
+  new RegExp(`^${escapeRegExp(SHARED_STATEMENT_PREFIX)}`),
 ]
 
 // Public pages the service worker doesn't precache, so app users don't download marketing

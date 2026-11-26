@@ -5,6 +5,7 @@ import { canAccessCommandCenter, getDefaultLandingPath, hasRole } from './lib/ro
 import { AUTH_STATES, getAuthState, getGateRoute } from './lib/authState';
 import { getPageKeyForPath } from './lib/pageRoutes';
 import { can, CAPABILITY } from './lib/capabilities';
+import { SHARED_STATEMENT_PREFIX } from './lib/sharedStatementRoute';
 import { useLocale } from './i18n/useLocale';
 import { authCopy } from './i18n/auth';
 import { isPlatformAdmin, platformRoute } from './lib/platformSession';
@@ -279,7 +280,7 @@ export default function App() {
               </RequiredPasswordResetRoute>
             )}
           />
-          <Route path="/shared/statement/:token" element={renderPublicPage(CustomerPortal, 'Loading statement…')} />
+          <Route path={`${SHARED_STATEMENT_PREFIX}:token`} element={renderPublicPage(CustomerPortal, 'Loading statement…')} />
           {/* The platform admin's two-factor steps; /me (lib/platformSession.js) picks which one. */}
           <Route
             path="/platform/two-factor/setup"
