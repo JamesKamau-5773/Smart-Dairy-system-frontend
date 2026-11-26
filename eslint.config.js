@@ -168,7 +168,10 @@ const TYPOGRAPHY_EXEMPT = [
 ]
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // Build and test output, and agent worktrees (.claude/: stale copies of the repo):
+  // dist/ holds every Vite build, the e2e ones too (dist/preview-no-api, any --outDir under it);
+  // Playwright writes test-results/, playwright-report/ and blob-report/.
+  globalIgnores(['dist', '.claude', 'test-results', 'playwright-report', 'blob-report']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
