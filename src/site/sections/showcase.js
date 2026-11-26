@@ -1,6 +1,7 @@
 import { each, escapeHtml } from '../html.js';
 import { icon } from '../icons.js';
 import { linkButton } from '../parts/button.js';
+import { picture } from '../parts/picture.js';
 import { sectionHeading } from '../parts/sectionHeading.js';
 
 // Feature tabs (WAI-ARIA tabs pattern, wired up in landing.js).
@@ -9,9 +10,12 @@ import { sectionHeading } from '../parts/sectionHeading.js';
 const benefit = (text) => `
               <li class="flex gap-3">${icon('check', 'mt-0.5 size-5 text-brand')}<span>${escapeHtml(text)}</span></li>`;
 
+// Each phone is half the panel, at most 15rem (240px) less its 8px frame: 224px from 544px wide.
+const SCREEN_SIZES = '(min-width: 544px) 224px, calc(50vw - 48px)';
+
 const screenshot = (screen, offset) => `
             <figure class="w-1/2 max-w-[15rem] rounded-3xl bg-ink-900 p-2${offset ? ' md:mt-12' : ''}">
-              <img src="${screen.src}" alt="${escapeHtml(screen.alt)}" width="${screen.width}" height="${screen.height}" loading="lazy" decoding="async" class="h-auto w-full rounded-modal bg-white" />
+              ${picture(screen, { sizes: SCREEN_SIZES, className: 'h-auto w-full rounded-modal bg-white' })}
             </figure>`;
 
 const tab = (item, index) => `

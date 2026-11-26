@@ -20,8 +20,9 @@ import { LOCALE_CODES, PAGES, homePath, isIndexable, localePath } from './pages.
  *   width: number,
  *   height: number,
  *   widths: number[],
- *   position: string,
- * }} Photo  A photo in public/images/. `npm run images` writes `widths` variants of it to public/images/landing/.
+ *   position?: string,
+ *   source?: string,
+ * }} Photo  A photo in public/ (`source`, default images/<name>.jpg). `npm run images` writes its `widths` variants to public/images/landing/.
  * @typedef {{ quote: string, name: string, location: string, herd: string }} Testimonial
  * @typedef {{
  *   name: string,
@@ -49,9 +50,15 @@ export const PHOTOS = {
   cta: { name: 'cta-cows-feeding', width: 1600, height: 843, widths: [640, 1024, 1600], position: 'center 45%' },
 };
 
-// Phone screenshots, cropped to the app (no status or browser bars). width/height are the files' pixel size.
-const screen = (file) => ({ src: `/images/showcase/${file}.jpg`, width: 738, height: 1292 });
-const screens = (...files) => files.map(screen);
+/**
+ * Phone screenshots in the feature tabs, cropped to the app (no status or browser bars), from
+ * public/images/showcase/. width/height are the source files' pixel size.
+ */
+const screen = (file) => ({ name: `showcase-${file}`, source: `images/showcase/${file}.jpg`, width: 738, height: 1292, widths: [360, 480, 738] });
+
+/** Every photo the pages use, for `npm run images` and its test. */
+export const SHOWCASE_SCREENS = ['milklog', 'trend', 'buyers', 'herd', 'feed', 'goals'].map(screen);
+const screens = (...files) => files.map((file) => SHOWCASE_SCREENS.find((item) => item.name === `showcase-${file}`));
 
 /**
  * Plans, in the order the copy lists them. Prices are not decided yet: a plan without a price

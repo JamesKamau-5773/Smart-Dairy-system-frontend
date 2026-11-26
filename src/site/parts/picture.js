@@ -1,14 +1,17 @@
 import { cx, escapeHtml } from '../html.js';
 
 /**
- * Responsive photos. `npm run images` (scripts/landing-images.mjs) writes every
- * variant listed by photoVariants() from public/images/<name>.jpg.
+ * Responsive photos. `npm run images` (scripts/site-images.js) writes every
+ * variant listed by photoVariants() from public/<photo.source> (default images/<name>.jpg).
  */
 
 export const FORMATS = ['avif', 'webp', 'jpg'];
 
 const variantUrl = (photo, width, format) => `/images/landing/${photo.name}-${width}.${format}`;
 const srcset = (photo, format) => photo.widths.map((width) => `${variantUrl(photo, width, format)} ${width}w`).join(', ');
+
+/** The source file a photo's variants are made from, relative to public/. */
+export const photoSource = (photo) => photo.source ?? `images/${photo.name}.jpg`;
 
 /** Every file the page expects for a photo: [{ width, format, url }]. */
 export const photoVariants = (photo) => photo.widths.flatMap((width) => FORMATS.map((format) => ({ width, format, url: variantUrl(photo, width, format) })));
@@ -23,7 +26,7 @@ export const picture = (photo, { sizes = '100vw', eager = false, className } = {
   return `<picture>
     <source type="image/avif" srcset="${srcset(photo, 'avif')}" sizes="${sizes}" />
     <source type="image/webp" srcset="${srcset(photo, 'webp')}" sizes="${sizes}" />
-    <img src="${variantUrl(photo, largest, 'jpg')}" srcset="${srcset(photo, 'jpg')}" sizes="${sizes}" alt="${escapeHtml(photo.alt)}" width="${photo.width}" height="${photo.height}" ${loading} decoding="async" class="${cx(className)}" style="object-position: ${escapeHtml(photo.position)}" />
+    <img src="${variantUrl(photo, largest, 'jpg')}" srcset="${srcset(photo, 'jpg')}" sizes="${sizes}" alt="${escapeHtml(photo.alt)}" width="${photo.width}" height="${photo.height}" ${loading} decoding="async" class="${cx(className)}"${photo.position ? ` style="object-position: ${escapeHtml(photo.position)}"` : ''} />
   </picture>`;
 };
 

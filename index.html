@@ -23,14 +23,10 @@
       }
     </script>
 
-    <!-- The header logo and the hero photo are preloaded; every other image lazy-loads. -->
-    <link rel="preload" as="image" type="image/svg+xml" href="/brand/logo-horizontal.svg" />
+    <!-- The hero photo (home page) and, in a build, the text font. Every other image lazy-loads. -->
     <!-- site:preload -->
 
-    <!-- Landing fonts: Manrope for text, JetBrains Mono for phone numbers -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" />
+    <!-- Fonts are self-hosted (src/site/landing.css). In a build this stylesheet is inlined. -->
     <link rel="stylesheet" href="/src/site/landing.css" />
     <script type="module" src="/src/site/landing.js"></script>
   </head>

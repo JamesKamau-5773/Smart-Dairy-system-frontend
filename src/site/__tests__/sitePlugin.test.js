@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INDEXNOW_KEY, SITE } from '../config.js';
-import { PHOTOS, PLANS, pageContent } from '../content.js';
+import { PHOTOS, PLANS, SHOWCASE_SCREENS, pageContent } from '../content.js';
 import { buildJsonLd } from '../jsonLd.js';
 import { PAGES, allVersions, outputFile, pageUrl } from '../pages.js';
 import { photoVariants } from '../parts/picture.js';
@@ -11,7 +11,7 @@ import { faq } from '../sections/faq.js';
 import { pricing } from '../sections/pricing.js';
 import { siteFooter } from '../sections/siteFooter.js';
 import { testimonials } from '../sections/testimonials.js';
-import { sitePlugin } from '../sitePlugin.js';
+import { fontPreloads, inlineStylesheets, sitePlugin } from '../sitePlugin.js';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const readRoot = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -159,10 +159,11 @@ describe('content pages', () => {
 });
 
 describe('photos', () => {
-  it('preloads only the header logo and the hero photo, and lazy-loads every other image', () => {
-    const html = render();
-    expect(count(html, /rel="preload" as="image"/g)).toBe(2);
-    expect(html).toContain(`/images/landing/${PHOTOS.hero.name}-`);
+  it('preloads the hero photo and the text font only, and lazy-loads every image but the header logo and hero', () => {
+    const html = renderDocument(template, content(), { preload: ['<link rel="preload" as="font" href="/assets/m.woff2" crossorigin />'] });
+    expect(count(html, /rel="preload" as="image"/g)).toBe(1);
+    expect(count(html, /rel="preload" as="font"/g)).toBe(1);
+    expect(html).not.toContain('href="/brand/logo-horizontal.svg" />');
 
     const images = html.match(/<img [^>]+>/g);
     const eager = images.filter((img) => !img.includes('loading="lazy"'));
@@ -170,7 +171,7 @@ describe('photos', () => {
     expect(eager[0]).toContain('src="/brand/logo-horizontal.svg"');
     expect(eager[1]).toContain('fetchpriority="high"');
     expect(eager[1]).toContain(PHOTOS.hero.name);
-    expect(count(render('about'), /rel="preload" as="image"/g)).toBe(1); // the header logo only
+    expect(render('about')).not.toContain('rel="preload" as="image"');
   });
 
   it('gives every photo alt text, every logo the product name or none, and every image dimensions', () => {
@@ -182,19 +183,20 @@ describe('photos', () => {
     }
   });
 
-  it('offers AVIF and WebP sources for each photo, and every variant exists on disk', () => {
+  it('offers AVIF and WebP for every photo and screenshot, and every variant exists on disk', () => {
     const html = render();
-    expect(count(html, /<source type="image\/avif"/g)).toBe(Object.keys(PHOTOS).length);
-    expect(count(html, /<source type="image\/webp"/g)).toBe(Object.keys(PHOTOS).length);
-    Object.values(PHOTOS).flatMap(photoVariants).forEach(({ url }) => {
+    const pictures = Object.keys(PHOTOS).length + SHOWCASE_SCREENS.length;
+    expect(count(html, /<source type="image\/avif"/g)).toBe(pictures);
+    expect(count(html, /<source type="image\/webp"/g)).toBe(pictures);
+    [...Object.values(PHOTOS), ...SHOWCASE_SCREENS].flatMap(photoVariants).forEach(({ url }) => {
       expect(fs.existsSync(path.join(root, 'public', url)), `${url} missing: run npm run images`).toBe(true);
     });
   });
 
-  it('lazy-loads every showcase screenshot', () => {
+  it('sizes the screenshots to the phone frames and lazy-loads them', () => {
     const html = render();
-    content().showcase.tabs.flatMap((tab) => tab.screens).forEach((screen) => {
-      expect(html).toMatch(new RegExp(`<img src="${screen.src}"[^>]+loading="lazy"`));
+    SHOWCASE_SCREENS.forEach((shot) => {
+      expect(html).toMatch(new RegExp(`<img src="/images/landing/${shot.name}-738\\.jpg"[^>]+sizes="\\(min-width: 544px\\) 224px, calc\\(50vw - 48px\\)"[^>]+loading="lazy"`));
     });
   });
 });
@@ -350,9 +352,18 @@ describe('schema.org JSON-LD', () => {
 describe('build output', () => {
   const bundleOf = (html) => ({
     'index.html': { type: 'asset', fileName: 'index.html', source: html },
+    'assets/landing-abc.css': { type: 'asset', fileName: 'assets/landing-abc.css', source: 'body{margin:0}' },
+    'assets/manrope-latin-wght-normal-XyZ1.woff2': { type: 'asset', fileName: 'assets/manrope-latin-wght-normal-XyZ1.woff2', source: '' },
   });
   // index.html as Vite emits it: the source stylesheet tag replaced by the hashed one.
   const built = template.replace('<link rel="stylesheet" href="/src/site/landing.css" />', '<link rel="stylesheet" crossorigin href="/assets/landing-abc.css">');
+
+  it('inlines the stylesheet and preloads the text font', () => {
+    const bundle = bundleOf(built);
+    expect(inlineStylesheets(built, bundle)).toContain('<style>body{margin:0}</style>');
+    expect(inlineStylesheets(built, bundle)).not.toContain('landing-abc.css');
+    expect(fontPreloads(bundle)).toEqual(['<link rel="preload" as="font" type="font/woff2" href="/assets/manrope-latin-wght-normal-XyZ1.woff2" crossorigin />']);
+  });
 
   it('writes every page in every language and the crawler files', () => {
     const bundle = bundleOf(built);
@@ -363,7 +374,7 @@ describe('build output', () => {
     plugin.generateBundle.handler.call({ emitFile: ({ fileName, source }) => { emitted[fileName] = source; } }, {}, bundle);
 
     expect(bundle['index.html'].source).toContain('<html lang="en-KE" data-page="home">');
-    expect(bundle['index.html'].source).toContain('href="/assets/landing-abc.css"');
+    expect(bundle['index.html'].source).toContain('<style>body{margin:0}</style>');
     const expected = allVersions().map(({ page: item, locale }) => outputFile(item, locale)).filter((file) => file !== 'index.html');
     expect(Object.keys(emitted).sort()).toEqual([...expected, 'robots.txt', 'sitemap.xml', 'llms.txt', `${INDEXNOW_KEY}.txt`].sort());
     expect(emitted['sw/features/milk-records.html']).toContain('<html lang="sw-KE" data-page="milkRecords">');
