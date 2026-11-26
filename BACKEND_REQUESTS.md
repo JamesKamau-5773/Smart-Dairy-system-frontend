@@ -1024,10 +1024,20 @@ filters; with the new rows its `litres` go under the Total column. `entries` sho
 cow-days for `/yield/daily` (or add `cow_days` next to it), so "9 entries" under a day matches
 its rows. (BR-029 already asks for `cow_count` on the day level, and a `session` level.)
 
+### 4. Who milked each session, for the row's details
+
+Who milked and who recorded are not table columns: every row's details list them
+(`milkLogDetails` in `milkLogColumns.jsx`, also used by the phone record sheet). With one row
+per cow per day, the details will show them **per session** ("Morning: Wanjiru Kamau ·
+Evening: Otieno"), so each `sessions.<name>` entry needs its own `milker_name`,
+`recorded_by_name`, `recorded_via` and `recorded_by_is_milker` (BR-033 naming rules). The
+day-level `milker_names` list alone is not enough: it can't say which session each milker
+did, or who recorded it.
+
 **Frontend when this lands:** replace `LITRES_COLUMNS` (Session, Litres) with Morning / Midday
 / Evening / Total built from `milking_sessions`, read `GET /production/yield/daily`, and key the
-group total by `total` in `productionGroupConfig`. Until then the table stays one row per
-milking.
+group total by `total` in `productionGroupConfig`. `milkLogDetails` then lists who milked and
+who recorded for each session. Until then the table stays one row per milking.
 
 ---
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { normalizeYieldRow, statusEmphasis, vsAverage } from '../milkRecords';
+import { needsAction, normalizeYieldRow, statusEmphasis, vsAverage } from '../milkRecords';
 import { formatFarmTime, setFarmTimeZone } from '../localDate';
 
 describe('normalizeYieldRow (API → milk record)', () => {
@@ -79,6 +79,10 @@ describe('statusEmphasis', () => {
     expect(statusEmphasis('Flagged')).toBe('solid');
     expect(statusEmphasis('Isolated')).toBe('solid');
     expect(statusEmphasis(null)).toBeNull();
+  });
+
+  it('counts only Flagged and Isolated as needing action (the solid badge)', () => {
+    expect(['Verified', 'Pending', 'Flagged', 'Isolated', null].map(needsAction)).toEqual([false, false, true, true, false]);
   });
 });
 
