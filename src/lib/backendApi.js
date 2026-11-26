@@ -1,7 +1,7 @@
 import axios from 'axios';
 import apiClient, { resolveBackendAssetUrl } from './apiClient';
 import { httpClientConfig } from './httpClientConfig';
-import { getPermissionSet, getRoleSet, normalizeRole } from './roles';
+import { normalizeRole } from './roles';
 import { API_CONTRACTS, validateResponse } from './apiContracts';
 import { buildCalfMilkFeedPayload, normalizeMilkDisposition } from './milkDisposition';
 import { API_BASE_URL, BACKEND_BASE_URL } from './apiBaseUrl';
@@ -12,6 +12,7 @@ import { normalizeNutritionRequestPayload } from './feedUtils';
 import { todayLocalIso } from './localDate';
 import { getApiErrorCode, getPlanErrorMessage } from './apiErrors';
 import { notifyDemoRefusal } from './demoRefusal';
+import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
 import { errorsCopy } from '../i18n/errors';
 import { getLocale } from '../i18n/locale';
 const HEALTH_BASE_URL = BACKEND_BASE_URL;
@@ -49,6 +50,7 @@ authClient.interceptors.request.use((config) => {
 // prompt as everywhere else.
 authClient.interceptors.response.use((response) => response, (error) => {
   notifyDemoRefusal(error);
+  if (notifyPlatformRefusal(error)) return heldRequest();
   return Promise.reject(error);
 });
 
@@ -145,6 +147,9 @@ export function withCurrentToken(data, currentToken) {
   return { ...data, token: currentToken };
 }
 
+// Role fields older frontend versions worked out from the role and saved with the session.
+const DERIVED_ROLE_FIELDS = Object.freeze(['role_set', 'permission_set', 'organization_role', 'operational_role', 'farm_role']);
+
 /**
  * `allowCookieSession` accepts a response without a token as long as it names a
  * user: the browser is then authenticated by the HttpOnly cookie alone (Google
@@ -179,25 +184,15 @@ export function normalizeSessionUser(payload, { allowCookieSession = false } = {
   const tenantName = session.tenant_name ?? session.tenantName ?? session.cooperative_name ?? session.cooperativeName ?? null;
   const cooperativeId = session.cooperative_id ?? session.cooperativeId ?? session.tenant_id ?? session.tenantId ?? null;
   const cooperativeName = session.cooperative_name ?? session.cooperativeName ?? session.tenant_name ?? session.tenantName ?? null;
-  const roleSet = getRoleSet(session);
-  const permissionSet = getPermissionSet(session);
-  const organizationRole = session.organization_role
-    ?? session.organizational_role
-    ?? session.org_role
-    ?? normalizeRole(session);
-  const operationalRole = session.operational_role
-    ?? session.farm_role
-    ?? roleSet.find((role) => !['SUPER_ADMIN', 'ADMIN', 'FARM_ADMIN'].includes(role))
-    ?? null;
+  // The role is the backend's `role`, unchanged; anything else is no role (lib/roles.js).
+  // Role fields the frontend used to derive (role_set, organization_role, …) are dropped, so a
+  // session saved by an older version can't carry them back in.
+  const backendFields = { ...session };
+  DERIVED_ROLE_FIELDS.forEach((field) => { delete backendFields[field]; });
 
   return {
-    ...session,
+    ...backendFields,
     role: normalizeRole(session),
-    role_set: roleSet,
-    permission_set: permissionSet,
-    organization_role: organizationRole,
-    operational_role: operationalRole,
-    farm_role: session.farm_role ?? operationalRole,
     token: session.token ?? session.access_token ?? session.accessToken ?? payload?.token ?? payload?.access_token ?? payload?.accessToken ?? null,
     tenant_id: tenantId,
     tenant_name: tenantName,
@@ -217,19 +212,10 @@ export function normalizeTenantProfile(payload, fallback = {}) {
   const tenantId = profile.tenant_id ?? profile.tenantId ?? profile.cooperative_id ?? profile.cooperativeId ?? fallback.tenant_id ?? fallback.cooperative_id ?? null;
   const tenantName = profile.tenant_name ?? profile.tenantName ?? profile.cooperative_name ?? profile.cooperativeName ?? fallback.tenant_name ?? fallback.cooperative_name ?? null;
 
-  const mergedRoleSource = { ...fallback, ...profile };
-  const roleSet = getRoleSet(mergedRoleSource);
-  const permissionSet = getPermissionSet(mergedRoleSource);
-
   return {
     ...fallback,
     ...profile,
     role: normalizeRole(profile.role ? profile : fallback),
-    role_set: roleSet,
-    permission_set: permissionSet,
-    organization_role: profile.organization_role ?? profile.organizational_role ?? profile.org_role ?? fallback.organization_role ?? fallback.organizational_role ?? normalizeRole(mergedRoleSource),
-    operational_role: profile.operational_role ?? profile.farm_role ?? fallback.operational_role ?? fallback.farm_role ?? roleSet.find((role) => !['SUPER_ADMIN', 'ADMIN', 'FARM_ADMIN'].includes(role)) ?? null,
-    farm_role: profile.farm_role ?? profile.operational_role ?? fallback.farm_role ?? fallback.operational_role ?? null,
     tenant_id: tenantId,
     cooperative_id: profile.cooperative_id ?? profile.cooperativeId ?? tenantId,
     tenant_name: tenantName,
@@ -941,7 +927,35 @@ export const authApi = {
   confirmEmailVerification(token) {
     return authClient.post('/auth/email/verification/confirm', { token }).then((response) => response.data);
   },
+
+  // Platform admin two-factor sign-in (backend docs/platform-admin.md). Confirm and verify answer
+  // with a NEW session in the login shape (the pre-2FA token is revoked): the caller stores it in
+  // place of the current one.
+  /** Starts enrolment: `{ secret, otpauth_uri }`. Only while not enrolled. */
+  mfaStartEnrolment() {
+    return authClient.post('/auth/mfa/enrollment').then((response) => response.data);
+  },
+  /** Finishes enrolment with a code from the app: `{ session, recoveryCodes }` (10 codes, shown once). */
+  mfaConfirmEnrolment(code) {
+    return authClient.post('/auth/mfa/enrollment/confirm', { code })
+      .then((response) => splitRecoveryCodes(response.data));
+  },
+  /** Passes 2FA with a TOTP `code` or a `recoveryCode`: `{ session }`. */
+  mfaVerify({ code, recoveryCode } = {}) {
+    const body = code ? { code } : { recovery_code: recoveryCode };
+    return authClient.post('/auth/mfa/verify', body)
+      .then((response) => ({ session: normalizeSessionUser(response.data, { allowCookieSession: true }) }));
+  },
 };
+
+// The recovery codes travel with the new session but must never be saved with it.
+export function splitRecoveryCodes(data) {
+  const { recovery_codes: recoveryCodes, ...sessionData } = data ?? {};
+  return {
+    session: normalizeSessionUser(sessionData, { allowCookieSession: true }),
+    recoveryCodes: Array.isArray(recoveryCodes) ? recoveryCodes.map(String) : [],
+  };
+}
 
 // Period totals (docs/contracts/period-totals.md). Transport only: every figure is
 // computed by the backend and returned as-is; adapters in lib/periodTotals.js map it.
@@ -1097,28 +1111,6 @@ export const tenantApi = {
 };
 
 export const onboardingApi = {
-  createCooperative(payload) {
-    return apiClient.post('/tenant/cooperatives', payload).then((response) => toObject(response.data));
-  },
-
-  createFirstAdmin(cooperativeId, payload) {
-    return requestWithFallback(apiClient, [
-      {
-        method: 'post',
-        url: `/tenant/cooperatives/${cooperativeId}/admins`,
-        data: payload,
-      },
-      {
-        method: 'post',
-        url: `/tenant/cooperatives/${cooperativeId}/invites`,
-        data: {
-          ...payload,
-          role: payload?.role ?? 'COOP_ADMIN',
-        },
-      },
-    ]).then((response) => toObject(response.data));
-  },
-
   inviteMember(payload) {
     return requestWithFallback(apiClient, [
       {

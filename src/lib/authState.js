@@ -1,3 +1,5 @@
+import { platformGateRoute } from './platformSession';
+
 // Routing decisions driven by the backend's `auth_state` and `account_flags`
 // (AUTH_API_CONTRACT §2). Sessions from a backend that predates the contract
 // have neither, so they fall back to the legacy `requires_password_reset` flag.
@@ -23,9 +25,13 @@ export function getAuthState(user) {
   return Object.values(AUTH_STATES).includes(user.auth_state) ? user.auth_state : AUTH_STATES.ACTIVE;
 }
 
-/** The screen a signed-in user must finish before entering the app, or null. */
+/**
+ * The screen a signed-in user must finish before entering the app, or null. The platform admin's
+ * two-factor step comes first: until it passes, the backend refuses everything else
+ * (403 MFA_REQUIRED), including a password change.
+ */
 export function getGateRoute(user) {
-  return GATE_ROUTES[getAuthState(user)] ?? null;
+  return platformGateRoute(user) ?? GATE_ROUTES[getAuthState(user)] ?? null;
 }
 
 const DEFAULT_FLAGS = Object.freeze({

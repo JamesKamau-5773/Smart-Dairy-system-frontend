@@ -123,6 +123,7 @@ export function getAuthErrorMessage(error, flow) {
 export function describeAuthError(error, flow) {
   return {
     message: getAuthErrorMessage(error, flow),
+    status: error?.response?.status ?? null,
     code: getAuthErrorCode(error),
     retryAfter: getRetryAfterSeconds(error),
     fieldErrors: getFieldErrorsFromError(error),

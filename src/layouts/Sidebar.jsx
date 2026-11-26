@@ -2,12 +2,12 @@ import React, { useRef, useState } from 'react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { DESKTOP_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { Link, useLocation } from 'react-router-dom';
-import { X, ChevronRight, ChevronDown, Building2, HandCoins, Handshake, Wheat } from 'lucide-react';
+import { X, ChevronRight, ChevronDown, HandCoins, Handshake, Wheat } from 'lucide-react';
 import { CowHead, Farmhand, MilkChurn, MilkDropCheck, MilkYieldChart } from '../components/icons/farmIcons';
 import { useAuth } from '../contexts/AuthContext';
 import FarmSwitcher from './FarmSwitcher';
 import { canSeeBuyers, canSeeLedger, canSeeProductionLog, UNIT_HELPER_ROLES } from '../lib/navAccess';
-import { canAccessCommandCenter, canViewAdminControls, isCooperativeAdmin, isSuperAdmin, hasRole, hasPageAccess } from '../lib/roles';
+import { canAccessCommandCenter, canViewAdminControls, isCooperativeAdmin, hasRole, hasPageAccess } from '../lib/roles';
 import { navItemHref } from '../lib/navigation';
 import { activeNavRoute, NAV_GROUPS, NAV_ROUTES } from '../lib/navRoutes';
 import { shellCopy } from '../i18n/shell';
@@ -19,7 +19,6 @@ const { nav: copy, brand: brandCopy } = shellCopy;
 // (components/icons/farmIcons). The owner's call (2026-11-18): an exception to the
 // functional-icons rule (d7f86bc) for section headers only; links stay text.
 const GROUP_ICONS = {
-  platform: Building2,
   cooperative: Handshake,
   operations: MilkChurn,
   herd: CowHead,
@@ -41,7 +40,7 @@ function SectionTitle({ groupId, title }) {
 }
 
 export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }) {
-  const { currentUser } = useAuth();
+  const { currentUser, sessionConfirmed } = useAuth();
   const location = useLocation();
   const [collapsedGroups, setCollapsedGroups] = useState({});
 
@@ -51,7 +50,6 @@ export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }
   const canViewPayroll = showAdminControls;
   const canViewHerdsmanView = true;
   const canViewFeedNutrition = showAdminControls || Boolean(currentUser);
-  const isPlatformAdmin = isSuperAdmin(currentUser);
   const isCoopAdmin = isCooperativeAdmin(currentUser);
   const canManageMemberAccess = isCoopAdmin || hasRole(currentUser, ['FARM_ADMIN']);
   const showCommandCenter = canAccessCommandCenter(currentUser);
@@ -62,8 +60,8 @@ export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }
 
   // Who may see each link (roles, plan, page access). Paths, groups and order: lib/navRoutes.
   const canSee = {
-    systemAdmin: isPlatformAdmin,
-    memberOnboarding: canManageMemberAccess,
+    // An admin link: shown once /me has confirmed the role in this page load, not from storage alone.
+    memberOnboarding: canManageMemberAccess && sessionConfirmed,
     commandCenter: showCommandCenter,
     production: canSeeProductionLog(currentUser),
     milkUsage: hasPageAccess(currentUser, 'production'),
@@ -78,7 +76,8 @@ export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }
     feedMixes: canViewFeedNutrition && hasPageAccess(currentUser, 'feed'),
     ingredients: showAdminControls && hasPageAccess(currentUser, 'inventory'),
     milkLab: canViewFeedNutrition && hasPageAccess(currentUser, 'feed'),
-    unitHelpers: hasRole(currentUser, UNIT_HELPER_ROLES) && hasPageAccess(currentUser, 'feed'),
+    // The backend checks only the role here (no page key on /api/units), so the link does too.
+    unitHelpers: hasRole(currentUser, UNIT_HELPER_ROLES),
     buyers: canSeeBuyers(currentUser),
     customers: canViewCustomers && hasPageAccess(currentUser, 'customers'),
     inventory: showAdminControls && hasPageAccess(currentUser, 'inventory'),

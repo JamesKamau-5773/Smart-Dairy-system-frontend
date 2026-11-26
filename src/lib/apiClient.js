@@ -6,6 +6,7 @@ import { httpClientConfig } from './httpClientConfig';
 import { API_BASE_URL } from './apiBaseUrl';
 import { SESSION_EXPIRED_EVENT } from './sessionEvents';
 import { notifyDemoRefusal } from './demoRefusal';
+import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
 
 export function resolveBackendAssetUrl(value) {
   if (!value || typeof value !== 'string') return null;
@@ -131,6 +132,9 @@ apiClient.interceptors.response.use(
       window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
     }
     notifyDemoRefusal(error);
+    // The platform admin on a farm route, or before two-factor: the app moves to the platform
+    // screen instead of showing an error, so this request never settles.
+    if (notifyPlatformRefusal(error)) return heldRequest();
     if (!config || !isNetworkFailure(error) || !isReplayableMutation(config)) {
       return Promise.reject(error);
     }

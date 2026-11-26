@@ -15,9 +15,13 @@ export const PAGE_ROUTES = Object.freeze([
   ['/feeding', 'feeding'],
   ['/feed-nutrition', 'feed'],
   ['/operations/lab', 'feed'],
+  // The feed mixing planner's second address (Milk Lab links here); the same page as /feed-nutrition/mix.
+  ['/operations/feed-formulation', 'feed'],
   ['/settings/unit-conversions', 'feed'],
   ['/operations/customers', 'customers'],
   ['/finance/buyers', 'customers'],
+  // A buyer's profile (linked from the buyer list); its API is /api/finance/customers/* ('customers').
+  ['/finance/customers', 'customers'],
   ['/finance/ledger', 'finance'],
   ['/operations/inventory', 'inventory'],
   ['/operations/reports', 'reports'],

@@ -16,6 +16,10 @@ export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  // The user restored from this device's storage, until GET /auth/me confirms it. Any user the
+  // server answered with (sign-in, /me, 2FA) is a different object, so it counts as confirmed.
+  const [unconfirmedUser, setUnconfirmedUser] = useState(null);
+  const [confirmUnreachable, setConfirmUnreachable] = useState(false);
 
   // Farm calendar dates follow the backend's timezone once the session reports it, and
   // "Today" follows the backend's farm day when it sends one (BR-035).
@@ -52,6 +56,7 @@ export function AuthProvider({ children }) {
           // working from cached data and the offline queue without a connection.
           tenantRef.tenantId = restoredUser.tenant_id ?? restoredUser.cooperative_id ?? null;
           tenantRef.farmId = restoredUser.farm_id ?? null;
+          setUnconfirmedUser(restoredUser);
           setCurrentUser(restoredUser);
           setIsLoading(false);
 
@@ -70,6 +75,7 @@ export function AuthProvider({ children }) {
             if (cancelled) return;
             if (!isSessionRejected(error)) {
               console.warn('Could not verify the saved session; continuing with it.', error);
+              setConfirmUnreachable(true);
               return;
             }
 
@@ -99,11 +105,15 @@ export function AuthProvider({ children }) {
         if (sessionUser) {
           let mergedUser = sessionUser;
 
-          try {
-            const profile = await tenantApi.profile();
-            mergedUser = normalizeTenantProfile(profile, sessionUser);
-          } catch {
-            // Tenant profile can fail for roles that do not belong to a specific cooperative.
+          // The platform admin has no farm tenant profile (and before two-factor the backend
+          // refuses it with 403 MFA_REQUIRED).
+          if (sessionUser.is_platform_admin !== true) {
+            try {
+              const profile = await tenantApi.profile();
+              mergedUser = normalizeTenantProfile(profile, sessionUser);
+            } catch {
+              // Tenant profile can fail for roles that do not belong to a specific cooperative.
+            }
           }
 
           const normalizedUser = normalizeSessionUser(mergedUser);
@@ -225,12 +235,34 @@ export function AuthProvider({ children }) {
     const user = await authApi.me();
     await updateSession(user);
     setSessionExpired(false);
+    setConfirmUnreachable(false);
     return normalizeSessionUser(user);
   };
 
+  // Passing two-factor issues a new token and revokes the one it was made with: store the new
+  // session in place of the old one (sessionStorage, IndexedDB, and the request headers that read
+  // them), then read the account back from /me with it. If /me can't be reached the new session
+  // from the 2FA answer stands.
+  const replaceSession = async (session) => {
+    await updateSession(session);
+    setSessionExpired(false);
+    try {
+      return await refreshUser();
+    } catch (error) {
+      reportError(error, { where: 'AuthContext.replaceSession' });
+      return normalizeSessionUser(session);
+    }
+  };
+
+  // True once the server has answered for the current user in this page load. Farm pages may run
+  // on the saved session without it (offline); platform and admin screens wait for it.
+  const sessionConfirmed = Boolean(currentUser) && currentUser !== unconfirmedUser;
+  // Confirmation failed for lack of a connection (not a rejection): those screens can say so.
+  const sessionUnconfirmable = !sessionConfirmed && confirmUnreachable;
+
   return React.createElement(
     AuthContext.Provider,
-    { value: { currentUser, login, startDemo, register, claimAccount, completeRequiredPasswordReset, logout, updateSession, refreshUser, isLoading, sessionExpired } },
+    { value: { currentUser, login, startDemo, register, claimAccount, completeRequiredPasswordReset, logout, updateSession, refreshUser, replaceSession, isLoading, sessionExpired, sessionConfirmed, sessionUnconfirmable } },
     children,
   );
 }

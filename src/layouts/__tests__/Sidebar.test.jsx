@@ -22,7 +22,7 @@ afterAll(() => { delete window.matchMedia; });
 // Staff accounts carry backend-assigned page_access; a herdsman gets the FARM_HAND defaults.
 const herdsman = {
   name: 'Herdsman',
-  role: 'Herdsman',
+  role: 'FARM_HAND',
   tenant_id: 't1',
   farm_id: 'f1',
   farm_name: 'F1',
@@ -82,8 +82,8 @@ describe('Sidebar', () => {
     expect(screen.getAllByRole('link', { name: 'Staff Registry' }).length).toBeGreaterThan(0);
   });
 
-  it('shows Customer Management for primary admin', () => {
-    renderAs({ name: 'Admin', role: 'PRIMARY_ADMIN', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' });
+  it('shows Customer Management for a cooperative admin', () => {
+    renderAs({ name: 'Admin', role: 'ADMIN', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' });
     expect(screen.getAllByRole('link', { name: 'Customer Management' }).length).toBeGreaterThan(0);
   });
 
