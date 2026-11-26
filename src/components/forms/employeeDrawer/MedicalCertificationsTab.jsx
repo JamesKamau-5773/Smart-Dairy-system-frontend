@@ -1,4 +1,3 @@
-import React from 'react';
 import { staffCopy } from '../../../i18n/staff';
 
 export default function MedicalCertificationsTab({ medicalData, setMedicalData, onSubmit, onClose }) {

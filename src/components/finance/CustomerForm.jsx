@@ -1,10 +1,49 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useOnValueChange } from '../../hooks/useOnValueChange';
 import { normalizeKenyanPhone } from '../../lib/phone';
 import { useServerFieldErrors } from '../../hooks/useServerFieldErrors';
 import FieldError from '../ui/FieldError';
 import { fieldErrorProps } from '../ui/fieldErrorProps';
 import { financeCopy } from '../../i18n/finance';
 
+// Preset customer types; anything else is "other" with its own text.
+const PRESET_TYPES = ['individual', 'company', 'cooperative'];
+
+/** The form's fields for a customer being edited, or blank ones for a new customer. */
+function formDataFor(customer) {
+  if (!customer) {
+    return {
+      id: null,
+      name: '',
+      contact_person: '',
+      phone_number: '',
+      email: '',
+      address: '',
+      account_balance: '',
+      customer_type: 'individual',
+      custom_customer_type: '',
+      // Backend field names (source of truth), not the older agreed_rate/existing_balance.
+      agreed_rate_per_liter: '',
+      daily_contract_liters: '',
+    };
+  }
+  const incomingType = customer.customer_type ? customer.customer_type.toLowerCase() : 'individual';
+  const isPreset = PRESET_TYPES.includes(incomingType);
+  return {
+    id: customer.id ?? customer.customer_id ?? null,
+    name: customer.name || '',
+    contact_person: customer.contact_person || '',
+    phone_number: customer.phone_number || '',
+    email: customer.email || '',
+    address: customer.address || '',
+    account_balance: customer.account_balance ?? customer.existing_balance ?? customer.balance ?? '',
+    agreed_rate_per_liter: customer.agreed_rate_per_liter ?? customer.agreed_rate ?? '',
+    daily_contract_liters: customer.daily_contract_liters ?? '',
+    // A preset type is chosen in the list; anything else is "other", with its text kept.
+    customer_type: isPreset ? incomingType : 'other',
+    custom_customer_type: !isPreset ? customer.customer_type : '',
+  };
+}
 
 /**
  * Add or edit a customer. `serverError` is the failed save, if any: the backend's per-field
@@ -13,62 +52,12 @@ import { financeCopy } from '../../i18n/finance';
 export default function CustomerForm({ customer, onSave, onCancel, isSaving, serverError = null }) {
   const copy = financeCopy.customerForm;
   const server = useServerFieldErrors(serverError);
-  const [formData, setFormData] = useState({
-    id: null,
-    name: '',
-    contact_person: '',
-    phone_number: '',
-    email: '',
-    address: '',
-    account_balance: '',
-    customer_type: 'individual',
-    custom_customer_type: '',
-    // Backend field names below (source of truth) — not the older
-    // agreed_rate/existing_balance names this form used to send.
-    agreed_rate_per_liter: '',
-    daily_contract_liters: ''
-  });
+  // The form follows the customer being edited (or a blank one), from its first render and
+  // whenever another customer is passed in.
+  const [formData, setFormData] = useState(() => formDataFor(customer));
+  useOnValueChange(customer, (next) => setFormData(formDataFor(next)));
 
   const isEditMode = !!customer;
-
-  useEffect(() => {
-    if (customer) {
-      // Check if the incoming customer type is one of our default options
-      const presetTypes = ['individual', 'company', 'cooperative'];
-      const incomingType = customer.customer_type ? customer.customer_type.toLowerCase() : 'individual';
-      const isPreset = presetTypes.includes(incomingType);
-
-      setFormData({
-        id: customer.id ?? customer.customer_id ?? null,
-        name: customer.name || '',
-        contact_person: customer.contact_person || '',
-        phone_number: customer.phone_number || '',
-        email: customer.email || '',
-        address: customer.address || '',
-        account_balance: customer.account_balance ?? customer.existing_balance ?? customer.balance ?? '',
-        agreed_rate_per_liter: customer.agreed_rate_per_liter ?? customer.agreed_rate ?? '',
-        daily_contract_liters: customer.daily_contract_liters ?? '',
-        // If it's a preset, use it. Otherwise, set dropdown to 'other' and populate the custom field
-        customer_type: isPreset ? incomingType : 'other',
-        custom_customer_type: !isPreset ? customer.customer_type : ''
-      });
-    } else {
-      // Reset form for a new customer
-      setFormData({
-        id: null,
-        name: '',
-        contact_person: '',
-        phone_number: '',
-        email: '',
-        address: '',
-        account_balance: '',
-        customer_type: 'individual',
-        custom_customer_type: '',
-        agreed_rate_per_liter: '',
-        daily_contract_liters: ''
-      });
-    }
-  }, [customer]);
 
   const [phoneError, setPhoneError] = useState('');
 

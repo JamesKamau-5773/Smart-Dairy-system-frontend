@@ -1,5 +1,3 @@
-import React from 'react';
-
 const KpiCard = ({ title, value, subtext, children, valueClassName = 'text-ink' }) => (
   <div className="bg-white p-6 rounded-xl border border-slate-100 ">
     <span className="text-label text-slate-400">{title}</span>

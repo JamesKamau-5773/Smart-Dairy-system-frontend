@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useOnValueChange } from '../../../hooks/useOnValueChange';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import LABELS from '../../../lib/labels';
 import { herdCopy, herdStatusLabel } from '../../../i18n/herd';
@@ -7,11 +8,10 @@ import { animalYieldTargetService, isLactatingStatus } from '../../../services/a
 export default function AnimalNutritionPlanner({ animal, tenantId, farmId }) {
   const copy = herdCopy.record.planner;
   const queryClient = useQueryClient();
-  const [targetYield, setTargetYield] = useState('');
   const [horizonDays, setHorizonDays] = useState(30);
   const [feedEfficiency, setFeedEfficiency] = useState(0.5);
   const [feedPrice, setFeedPrice] = useState(60);
-  const [feedCurrency, setFeedCurrency] = useState('KES');
+  const [feedCurrency] = useState('KES');
   const [plannerResult, setPlannerResult] = useState(null);
   const [saveMessage, setSaveMessage] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -25,11 +25,12 @@ export default function AnimalNutritionPlanner({ animal, tenantId, farmId }) {
     enabled: Boolean(animal?.id && tenantId),
   });
 
-  useEffect(() => {
-    if (targetQuery.data?.targetLiters) {
-      setTargetYield(String(targetQuery.data.targetLiters));
-    }
-  }, [targetQuery.data?.targetLiters]);
+  // The field starts from the cow's saved goal, and takes a newly loaded one when it arrives.
+  const savedTargetLiters = targetQuery.data?.targetLiters;
+  const [targetYield, setTargetYield] = useState(() => (savedTargetLiters ? String(savedTargetLiters) : ''));
+  useOnValueChange(savedTargetLiters, (liters) => {
+    if (liters) setTargetYield(String(liters));
+  });
 
   const saveTargetMutation = useMutation({
     mutationFn: () => animalYieldTargetService.saveTarget({

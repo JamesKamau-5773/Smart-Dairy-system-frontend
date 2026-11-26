@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 export default function DevToggle() {
   const [adminMode, setAdminMode] = useState(false);
 
-  if (process.env.NODE_ENV !== 'development') return null;
+  if (import.meta.env.MODE !== 'development') return null;
 
   return (
     <button
