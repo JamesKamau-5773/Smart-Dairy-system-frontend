@@ -9,16 +9,20 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "images": "node scripts/landing-images.js",
+    "images": "node scripts/site-images.js",
+    "vercel-config": "node scripts/vercel-config.js",
+    "indexnow": "node scripts/indexnow.js",
     "test": "vitest",
     "test:watch": "vitest --watch",
     "lint": "eslint .",
     "preview": "vite preview",
     "test:e2e": "playwright test --project=phone-mocked",
+    "test:e2e:preview": "E2E_PREVIEW_NO_API=1 playwright test --project=preview-no-api",
     "test:e2e:full": "playwright test --project=phone-full-stack"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/manrope": "^5.3.0",
     "@tanstack/query-async-storage-persister": "^5.103.1",
     "@tanstack/react-query": "^5.100.9",
     "@tanstack/react-query-persist-client": "^5.103.1",

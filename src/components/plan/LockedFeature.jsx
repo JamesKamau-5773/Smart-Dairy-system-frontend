@@ -1,6 +1,6 @@
 import { useEntitlements } from '../../hooks/useEntitlements';
 import { isFeatureEnabled } from '../../lib/featureFlags';
-import { SITE } from '../../landing/content';
+import { SITE } from '../../site/config';
 import { shellCopy } from '../../i18n/shell';
 
 const { plan: copy } = shellCopy;

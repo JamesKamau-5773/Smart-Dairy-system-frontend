@@ -25,3 +25,12 @@ came from. Larger work and anything the backend must do first lives in BACKEND_R
   once BR-033 item 2 lands.
 - **Demo banner "Create your free farm" joins the trial-wording change.** Reword it together
   with the other trial wording, and fix its width on phones at the same time (see App shell).
+
+## Infrastructure
+
+- **Staging API (Render + separate seeded database, never production data).** Until it exists,
+  Vercel preview builds have no API: their public pages work and every app route shows "No API
+  in preview builds". Once it runs, set `ENVIRONMENTS.preview.apiOrigin` in
+  `src/site/config.js` to its address and run `npm run vercel-config`, so previews use it and
+  the preview Content-Security-Policy allows it. A preview build stops if this address is the
+  production API. (From `seo-foundations`, 2026-11-26.)

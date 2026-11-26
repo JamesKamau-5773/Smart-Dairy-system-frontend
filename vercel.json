@@ -1,7 +1,137 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.maziwasmart.co.ke"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'sha256-LQOK1JmVhwA5HolH8AKj8l8jVcqGEMWdzq9CyyaGnCc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com https://api.maziwasmart.co.ke; font-src 'self'; connect-src 'self' https://api.maziwasmart.co.ke; frame-src blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "missing": [
+        {
+          "type": "host",
+          "value": "www.maziwasmart.co.ke"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'sha256-LQOK1JmVhwA5HolH8AKj8l8jVcqGEMWdzq9CyyaGnCc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com; font-src 'self'; connect-src 'self'; frame-src blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
-      "source": "/(.+)",
+      "source": "/sw",
+      "destination": "/sw.html"
+    },
+    {
+      "source": "/features/milk-records",
+      "destination": "/features/milk-records.html"
+    },
+    {
+      "source": "/sw/features/milk-records",
+      "destination": "/sw/features/milk-records.html"
+    },
+    {
+      "source": "/features/heat-and-breeding",
+      "destination": "/features/heat-and-breeding.html"
+    },
+    {
+      "source": "/sw/features/heat-and-breeding",
+      "destination": "/sw/features/heat-and-breeding.html"
+    },
+    {
+      "source": "/features/feed-planning",
+      "destination": "/features/feed-planning.html"
+    },
+    {
+      "source": "/sw/features/feed-planning",
+      "destination": "/sw/features/feed-planning.html"
+    },
+    {
+      "source": "/features/buyer-payments",
+      "destination": "/features/buyer-payments.html"
+    },
+    {
+      "source": "/sw/features/buyer-payments",
+      "destination": "/sw/features/buyer-payments.html"
+    },
+    {
+      "source": "/features/works-offline",
+      "destination": "/features/works-offline.html"
+    },
+    {
+      "source": "/sw/features/works-offline",
+      "destination": "/sw/features/works-offline.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/sw/about",
+      "destination": "/sw/about.html"
+    },
+    {
+      "source": "/((?!\\.well-known/)(?!.*\\.[A-Za-z0-9]+$).+)",
       "destination": "/app.html"
     }
   ]

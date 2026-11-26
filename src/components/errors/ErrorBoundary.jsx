@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { SITE } from '../../landing/content';
+import { SITE } from '../../site/config';
 import { reportError } from '../../lib/telemetry';
 import { shellCopy } from '../../i18n/shell';
 import BrandLogo from '../brand/BrandLogo';
