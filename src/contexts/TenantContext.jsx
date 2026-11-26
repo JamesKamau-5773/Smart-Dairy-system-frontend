@@ -1,4 +1,5 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { TenantContext } from './tenantContextObject';
 import { useAuth } from './AuthContext';
 import { tenantRef } from '../lib/tenantRef';
 import { queryClient } from '../providers/QueryProvider';
@@ -6,7 +7,6 @@ import { authApi, getApiErrorMessage } from '../lib/backendApi';
 import { offlineFailureMessage } from '../lib/offlinePolicy';
 import { reportError } from '../lib/telemetry';
 
-export const TenantContext = createContext();
 const ACTIVE_FARM_STORAGE_KEY = 'jivu_active_farm';
 
 function readStoredActiveFarm() {
@@ -38,42 +38,42 @@ function writeStoredActiveFarm(farm) {
   }));
 }
 
+/** The active farm for a signed-in account with a workspace, or null. */
+function resolveActiveFarm(currentUser) {
+  if (!currentUser?.tenant_id) return null;
+  const availableFarms = Array.isArray(currentUser.available_farms) ? currentUser.available_farms : [];
+  const storedActiveFarm = readStoredActiveFarm();
+  const id = currentUser.farm_id ?? storedActiveFarm?.id ?? availableFarms[0]?.id ?? null;
+  if (!id) return null;
+  const name = currentUser.farm_name
+    ?? storedActiveFarm?.name
+    ?? availableFarms.find((farm) => farm.id === id)?.name
+    ?? availableFarms[0]?.name
+    ?? null;
+  return { id, name };
+}
+
 export function TenantProvider({ children }) {
   const { currentUser, updateSession, refreshUser } = useAuth();
-  const [activeFarm, setActiveFarm] = useState(() => readStoredActiveFarm());
   const [isSwitching, setIsSwitching] = useState(false);
   const [switchError, setSwitchError] = useState('');
 
+  // The farm the session works in, from the account (then this tab's last choice, then its first
+  // farm). Worked out while rendering, so it's never a render behind the account.
+  const activeFarm = useMemo(() => resolveActiveFarm(currentUser), [currentUser]);
+
+  // Outside React: the request headers (tenantRef) and this tab's stored choice follow it.
   useEffect(() => {
-    const scopedTenantId = currentUser?.tenant_id;
-    if (currentUser && scopedTenantId) {
-      const availableFarms = Array.isArray(currentUser.available_farms) ? currentUser.available_farms : [];
-      const storedActiveFarm = readStoredActiveFarm();
-      const currentFarmId = currentUser.farm_id ?? storedActiveFarm?.id ?? availableFarms[0]?.id ?? null;
-      const currentFarmName = currentUser.farm_name
-        ?? storedActiveFarm?.name
-        ?? availableFarms.find((farm) => farm.id === currentFarmId)?.name
-        ?? availableFarms[0]?.name
-        ?? null;
-
-      // 1. Sync the non-React Axios interceptor ref
-      tenantRef.tenantId = scopedTenantId;
-      tenantRef.farmId = currentFarmId;
-      
-      // 2. Set the React UI state
-      const resolvedActiveFarm = currentFarmId
-        ? { id: currentFarmId, name: currentFarmName }
-        : null;
-
-      setActiveFarm(resolvedActiveFarm);
-      writeStoredActiveFarm(resolvedActiveFarm);
+    if (currentUser?.tenant_id) {
+      tenantRef.tenantId = currentUser.tenant_id;
+      tenantRef.farmId = activeFarm?.id ?? null;
+      writeStoredActiveFarm(activeFarm);
     } else {
       tenantRef.tenantId = null;
       tenantRef.farmId = null;
       sessionStorage.removeItem(ACTIVE_FARM_STORAGE_KEY);
-      setActiveFarm(null);
     }
-  }, [currentUser]);
+  }, [currentUser, activeFarm]);
 
   const switchFarm = async (newFarmId) => {
     if (!currentUser || currentUser.farm_id === newFarmId) return;
@@ -94,7 +94,7 @@ export function TenantProvider({ children }) {
       // Wipe the TanStack cache to guarantee zero data bleed between farms
       queryClient.clear();
 
-      // Update global auth state which triggers the useEffect above
+      // The new session makes the active farm follow (resolveActiveFarm).
       await updateSession(updatedUser);
       writeStoredActiveFarm({ id: updatedUser.farm_id, name: updatedUser.farm_name });
       // The switch answer has no `capabilities`: read them for this farm from /me.

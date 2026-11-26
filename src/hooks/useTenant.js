@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { TenantContext } from '../contexts/TenantContext';
+import { TenantContext } from '../contexts/tenantContextObject';
 
 export function useTenant() {
   const context = useContext(TenantContext);
