@@ -44,7 +44,8 @@ export default defineConfig(({ mode }) => {
   return {
     appType: 'mpa',
     define: {
-      'import.meta.env.VITE_API_BASE_URL': JSON.stringify(environment.apiOrigin),
+      // '' for a preview with no API: the app then shows only the "No API" screen (src/main.jsx).
+      'import.meta.env.VITE_API_BASE_URL': JSON.stringify(environment.apiOrigin ?? ''),
     },
     build: {
       rollupOptions: {

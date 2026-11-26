@@ -88,8 +88,9 @@ Variables are read at build time. Put local values in `.env.local`, which git ig
 
 The API address per environment (production, preview, local) is set in
 [src/site/config.js](src/site/config.js) (`ENVIRONMENTS`), not in an env file: the build uses it,
-and the Content-Security-Policy in `vercel.json` allows exactly that address. Preview builds stop
-if the preview address is unset or is the production API.
+and the Content-Security-Policy in `vercel.json` allows exactly that address. A preview build stops
+if its address is the production API; with no preview address, the public pages work and every
+app route shows "No API in preview builds" without calling any API.
 
 | Variable | Default | Purpose |
 |---|---|---|

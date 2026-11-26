@@ -21,9 +21,21 @@ describe('build environment', () => {
     expect(resolveEnvironment({ apiOverride: 'http://api.e2e.test/api' }).apiOrigin).toBe('http://api.e2e.test');
   });
 
-  it('stops a preview build with no preview API', () => {
+  it('builds a preview with no API, warning that app routes show the no-API screen', () => {
     expect(ENVIRONMENTS.preview.apiOrigin).toBeNull();
-    expect(() => resolveEnvironment({ vercelEnv: 'preview' })).toThrow(/ENVIRONMENTS\.preview\.apiOrigin/);
+    const warn = vi.fn();
+    expect(resolveEnvironment({ vercelEnv: 'preview', warn })).toEqual({ name: 'preview', apiOrigin: null });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('No API in preview builds'));
+  });
+
+  it('ignores VITE_API_BASE_URL on a preview with no API, so it can\'t point at production', () => {
+    const warn = vi.fn();
+    expect(resolveEnvironment({ vercelEnv: 'preview', apiOverride: 'https://api.maziwasmart.co.ke', warn }).apiOrigin).toBeNull();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('ignored'));
+  });
+
+  it('stops a production build with no API', () => {
+    expect(() => resolveEnvironment({ vercelEnv: 'production', environments: { ...ENVIRONMENTS, production: { apiOrigin: null } } })).toThrow(/production/);
   });
 
   it('stops a preview build pointed at the production API', () => {

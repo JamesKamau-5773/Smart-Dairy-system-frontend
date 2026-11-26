@@ -17,6 +17,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:e2e": "playwright test --project=phone-mocked",
+    "test:e2e:preview": "E2E_PREVIEW_NO_API=1 playwright test --project=preview-no-api",
     "test:e2e:full": "playwright test --project=phone-full-stack"
   },
   "dependencies": {

@@ -67,8 +67,9 @@ export const PUBLISHED_LOCALES = Object.freeze(['en']);
  * Content-Security-Policy in vercel.json allows exactly this address, so the two can't drift.
  *
  * - production: Vercel production deployments (www.maziwasmart.co.ke).
- * - preview: every other Vercel deployment. Must never be the production API; the build stops
- *   if it is, or if it is unset.
+ * - preview: every other Vercel deployment. Must never be the production API: the build stops if
+ *   it is. Left empty, the public pages work and every app route shows "No API in preview
+ *   builds", with no call to any API.
  * - local: `vite` and `vite preview`. VITE_API_BASE_URL can override it here, for the e2e mock
  *   or a backend on another port.
  */
@@ -103,7 +104,7 @@ export const placeholders = ({ site = SITE, environments = ENVIRONMENTS } = {}) 
   'SITE.address',
   'SITE.legalName',
   sameAsUrls(site.sameAs).length === 0 && 'SITE.sameAs',
-  !environments.preview.apiOrigin && 'ENVIRONMENTS.preview.apiOrigin (preview builds stop until it is set)',
+  !environments.preview.apiOrigin && 'ENVIRONMENTS.preview.apiOrigin (preview app routes show "No API" until it is set)',
   'Plan prices',
   'Privacy and Terms pages',
 ].filter(Boolean);
