@@ -1,4 +1,8 @@
-const DEFAULT_API_BASE_URL = 'http://localhost:5000/api';
+import { ENVIRONMENTS } from '../site/config.js';
+
+// The build sets VITE_API_BASE_URL per environment from src/site/config.js (vite.config.js);
+// without it (tests) the local backend.
+const DEFAULT_API_BASE_URL = `${ENVIRONMENTS.local.apiOrigin}/api`;
 
 export function toApiBaseUrl(value = DEFAULT_API_BASE_URL) {
   const baseUrl = String(value).trim().replace(/\/+$/, '');

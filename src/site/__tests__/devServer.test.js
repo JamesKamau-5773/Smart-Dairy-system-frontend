@@ -68,3 +68,25 @@ describe('generated files', () => {
     }
   });
 });
+
+describe('security headers', () => {
+  const middlewareFor = (hook, headers) => {
+    let middleware;
+    siteDevServer({ headers })[hook]({ middlewares: { use: (fn) => { middleware = fn; } } });
+    return middleware;
+  };
+
+  it('sends the production headers on every preview response', () => {
+    const res = { headers: {}, setHeader(key, value) { this.headers[key] = value; } };
+    const next = vi.fn();
+    middlewareFor('configurePreviewServer', [{ key: 'X-Frame-Options', value: 'DENY' }])({ url: '/dashboard', method: 'GET', headers: { accept: 'text/html' } }, res, next);
+    expect(res.headers['X-Frame-Options']).toBe('DENY');
+    expect(next).toHaveBeenCalledOnce();
+  });
+
+  it('sends no headers in dev, where the CSP would block Vite\'s HMR', () => {
+    const res = { headers: {}, setHeader(key, value) { this.headers[key] = value; } };
+    middlewareFor('configureServer', [{ key: 'X-Frame-Options', value: 'DENY' }])({ url: '/', method: 'GET', headers: { accept: 'text/html' } }, res, vi.fn());
+    expect(res.headers).toEqual({});
+  });
+});

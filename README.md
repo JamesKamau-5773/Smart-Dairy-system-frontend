@@ -7,10 +7,9 @@ money and staff, from a phone, in English or Kiswahili, including when the conne
 This repo holds two things built together by Vite:
 
 - **The public pages** (`/`, `/features/*`, `/about`, and the same under `/sw` in Kiswahili):
-  static HTML generated at build time from `src/site/`: business details in `config.js`, the
-  route list in `pages.js`, and the English and Kiswahili text in `copy/`. The route list also
-  drives `robots.txt`, `sitemap.xml`, `llms.txt`, IndexNow and the Vercel rewrites. Draft pages
-  and Kiswahili are built but `noindex` until published.
+  static HTML generated at build time from `src/site/`. One route list (`src/site/pages.js`)
+  drives the pages, their metadata, `robots.txt`, `sitemap.xml`, `llms.txt`, IndexNow and the
+  Vercel rewrites. Draft pages and Kiswahili are built but `noindex` until published.
 - **The app** (`/app.html` and every signed-in route): a React single-page app, installable as
   a PWA.
 
@@ -76,7 +75,7 @@ address switches scenario without a restart. Builds never include it (`src/dev/m
 | `npm run test:e2e` | Phone-sized Playwright journeys against a built app with a mocked backend |
 | `npm run test:e2e:full` | The same journeys against a real backend (`E2E_BASE_URL`, default `http://localhost:5173`) |
 | `npm run images` | Regenerates the public pages' AVIF, WebP and JPEG photo and screenshot sizes (needs ImageMagick 7 or 6.9.12+) |
-| `npm run vercel-config` | Rewrites `vercel.json` from `src/site/`. A test fails while it is out of date. |
+| `npm run vercel-config` | Rewrites `vercel.json` (rewrites, security headers, CSP) from `src/site/`. A test fails while it is out of date. |
 | `npm run indexnow` | Tells IndexNow (Bing and others) about the published URLs. Run after a production deploy; `-- --dry-run` prints the request only. |
 
 Before opening a pull request, run `npx vitest run`, `npm run lint` and `npm run build`.
@@ -86,11 +85,15 @@ Before opening a pull request, run `npx vitest run`, `npm run lint` and `npm run
 ## Environment
 
 Variables are read at build time. Put local values in `.env.local`, which git ignores.
-`.env.production` is committed and holds only public values.
+
+The API address per environment (production, preview, local) is set in
+[src/site/config.js](src/site/config.js) (`ENVIRONMENTS`), not in an env file: the build uses it,
+and the Content-Security-Policy in `vercel.json` allows exactly that address. Preview builds stop
+if the preview address is unset or is the production API.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `VITE_API_BASE_URL` | `http://localhost:5000/api` | Backend address. `/api` is added if missing. Production uses `https://api.maziwasmart.co.ke`. |
+| `VITE_API_BASE_URL` | `ENVIRONMENTS.local` | Local builds only (`vite`, `vite preview`, e2e): overrides the backend address. `/api` is added if missing. Ignored on Vercel. |
 | `VITE_FEATURE_PLAN_INDICATORS` | on | Demo banner and locked-feature cards |
 | `VITE_FEATURE_CUSTOMER_DELETE` | off | Delete on the Customers page. Turn on once the backend route exists (BR-007). |
 | `VITE_FEATURE_CUSTOMER_PORTAL` | off | Shared buyer statement page. **Keep off** until statement links use private tokens (BR-016). |
@@ -108,7 +111,7 @@ Never put secrets in a `VITE_` variable: everything in them is shipped to the br
 src/
   App.jsx              Routes, sign-in gates and page access
   main.jsx             App entry (React Query, auth, theme)
-  site/                Public pages: config, route list, copy (en/sw), templates and the Vite plugin
+  site/                Public pages: config, route list, copy (en/sw), templates, crawler files, headers
   pages/               Routed pages, by area (operations, finance, inventory, nutrition, hr, auth, ...)
   components/
     ui/                Shared building blocks: BaseModal, Confirmation, list load states, FieldError, ...

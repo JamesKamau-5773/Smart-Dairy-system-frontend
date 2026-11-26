@@ -40,9 +40,15 @@ function serveCrawlerFile(req, res, files) {
   return true;
 }
 
-/** Vite plugin for the dev and preview servers. */
-export function siteDevServer() {
+/**
+ * Vite plugin for the dev and preview servers.
+ * @param {{ headers?: Array<{ key: string, value: string }> }} options
+ *   headers: sent on every preview response (the production security headers and CSP). Not in
+ *   dev, where Vite's inline HMR scripts and websocket would trip the CSP.
+ */
+export function siteDevServer({ headers = [] } = {}) {
   const middleware = (mode) => (req, res, next) => {
+    if (mode === 'preview') headers.forEach(({ key, value }) => res.setHeader(key, value));
     if (serveCrawlerFile(req, res, crawlerFiles())) return;
     routeRequest(req, mode);
     next();

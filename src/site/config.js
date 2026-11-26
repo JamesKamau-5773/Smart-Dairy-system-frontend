@@ -1,7 +1,9 @@
 /**
- * The one config for the public site: business details, languages and the IndexNow key.
- * Everything else reads these values: the public pages and their metadata, JSON-LD,
- * robots.txt, sitemap.xml, llms.txt, and the app's own use of the business name and phone.
+ * The one config for the deployed site: business details, languages, the API address per
+ * environment and the IndexNow key. Everything else reads these values: the public pages and
+ * their metadata, JSON-LD, robots.txt, sitemap.xml, llms.txt, the security headers in
+ * vercel.json, the API address the app is built with, and the app's own use of the business
+ * name and phone number.
  *
  * Plain data only: the app bundle imports this file too.
  */
@@ -60,7 +62,27 @@ export const DEFAULT_LOCALE = 'en';
  */
 export const PUBLISHED_LOCALES = Object.freeze(['en']);
 
+/**
+ * The API each deployment calls. The app is built with this address (vite.config.js), and the
+ * Content-Security-Policy in vercel.json allows exactly this address, so the two can't drift.
+ *
+ * - production: Vercel production deployments (www.maziwasmart.co.ke).
+ * - preview: every other Vercel deployment. Must never be the production API; the build stops
+ *   if it is, or if it is unset.
+ * - local: `vite` and `vite preview`. VITE_API_BASE_URL can override it here, for the e2e mock
+ *   or a backend on another port.
+ */
+export const ENVIRONMENTS = Object.freeze({
+  production: { apiOrigin: 'https://api.maziwasmart.co.ke' },
+  preview: { apiOrigin: null }, // TODO: a staging API, e.g. 'https://api-staging.maziwasmart.co.ke'
+  local: { apiOrigin: 'http://localhost:5000' },
+});
 
+/**
+ * Image hosts the app shows pictures from, in every environment: cow photos are stored on
+ * Cloudinary by the backend (backend/app/services/media_storage.py). Allowed by the CSP.
+ */
+export const MEDIA_ORIGINS = Object.freeze(['https://res.cloudinary.com']);
 
 /** App routes the public pages link to. They serve app.html (noindex). */
 export const APP_PATHS = Object.freeze({
@@ -69,7 +91,6 @@ export const APP_PATHS = Object.freeze({
   demo: '/demo',
 });
 
-
 /**
  * IndexNow key (https://www.indexnow.org). Public by design: the build serves it at
  * /<key>.txt, and `npm run indexnow` sends it with the URLs to submit.
@@ -77,11 +98,12 @@ export const APP_PATHS = Object.freeze({
 export const INDEXNOW_KEY = 'b461eec5ca7c155b05cb341b51781483';
 
 /** Values that still hold stand-ins. `vite build` warns until the list is empty. */
-export const placeholders = ({ site = SITE } = {}) => [
+export const placeholders = ({ site = SITE, environments = ENVIRONMENTS } = {}) => [
   !site.email && 'SITE.email (empty: no email is shown)',
   'SITE.address',
   'SITE.legalName',
   sameAsUrls(site.sameAs).length === 0 && 'SITE.sameAs',
+  !environments.preview.apiOrigin && 'ENVIRONMENTS.preview.apiOrigin (preview builds stop until it is set)',
   'Plan prices',
   'Privacy and Terms pages',
 ].filter(Boolean);

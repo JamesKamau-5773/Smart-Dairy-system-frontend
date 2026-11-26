@@ -1,9 +1,13 @@
+import fs from 'node:fs'
 import path from 'node:path'
-import { defineConfig } from 'vite'
+import process from 'node:process'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { siteDevServer } from './src/site/devServer.js'
+import { resolveEnvironment } from './src/site/environment.js'
 import { allVersions, localePath, outputFile } from './src/site/pages.js'
+import { headersFor, inlineScriptHashes } from './src/site/securityHeaders.js'
 import { sitePlugin } from './src/site/sitePlugin.js'
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -26,9 +30,22 @@ export const precacheIgnores = allVersions()
   .map(({ page, locale }) => outputFile(page, locale))
   .filter((file) => file !== 'index.html')
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  // The API this build calls, from src/site/config.js (VITE_API_BASE_URL may override it locally).
+  const env = loadEnv(mode, import.meta.dirname, 'VITE_')
+  const environment = resolveEnvironment({
+    vercelEnv: process.env.VERCEL_ENV,
+    apiOverride: env.VITE_API_BASE_URL,
+    warn: (message) => console.warn(message),
+  })
+  // `vite preview` sends the headers vercel.json sends in production, for this build's API.
+  const scriptHashes = inlineScriptHashes(fs.readFileSync(path.resolve(import.meta.dirname, 'index.html'), 'utf8'))
+
   return {
     appType: 'mpa',
+    define: {
+      'import.meta.env.VITE_API_BASE_URL': JSON.stringify(environment.apiOrigin),
+    },
     build: {
       rollupOptions: {
         input: {
@@ -38,7 +55,7 @@ export default defineConfig(() => {
       },
     },
     plugins: [
-      siteDevServer(),
+      siteDevServer({ headers: headersFor({ apiOrigin: environment.apiOrigin, scriptHashes }) }),
       sitePlugin(),
       react(),
       VitePWA({
