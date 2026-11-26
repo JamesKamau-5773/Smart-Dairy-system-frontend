@@ -74,6 +74,7 @@ address switches scenario without a restart. Builds never include it (`src/dev/m
 | `npm run lint` | ESLint |
 | `npm run test:e2e` | Phone-sized Playwright journeys against a built app with a mocked backend |
 | `npm run test:e2e:full` | The same journeys against a real backend (`E2E_BASE_URL`, default `http://localhost:5173`) |
+| `npm run test:e2e:preview` | Builds a preview with no API and checks every app route shows "No API in preview builds" without calling any API |
 | `npm run images` | Regenerates the public pages' AVIF, WebP and JPEG photo and screenshot sizes (needs ImageMagick 7 or 6.9.12+) |
 | `npm run vercel-config` | Rewrites `vercel.json` (rewrites, security headers, CSP) from `src/site/`. A test fails while it is out of date. |
 | `npm run indexnow` | Tells IndexNow (Bing and others) about the published URLs. Run after a production deploy; `-- --dry-run` prints the request only. |

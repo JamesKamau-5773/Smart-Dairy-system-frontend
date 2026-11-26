@@ -50,7 +50,7 @@ export default defineConfig({
   ],
   // Only the mocked project needs a server started here; full-stack points at a running one.
   webServer: FULL_STACK ? undefined : PREVIEW_NO_API ? {
-    command: `npx vite build --outDir .cache/preview-no-api --emptyOutDir && npx vite preview --outDir .cache/preview-no-api --port ${PREVIEW_NO_API_PORT} --strictPort`,
+    command: `npx vite build --outDir dist/preview-no-api --emptyOutDir && npx vite preview --outDir dist/preview-no-api --port ${PREVIEW_NO_API_PORT} --strictPort`,
     url: `http://localhost:${PREVIEW_NO_API_PORT}/app.html`,
     reuseExistingServer: false,
     timeout: 180_000,
