@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { Link } from 'react-router-dom';
 import MilkStatusText from '../MilkStatusText';
+import CowIdentityText from '../CowIdentityText';
 import { productionCopy as copy, sessionLabel } from '../../../i18n/production';
 import { formatCowIdentity } from '../../../lib/cowIdentity';
 import { formatLitres, formatSignedLitres } from '../../../lib/numberFormat';
@@ -22,6 +23,8 @@ const CELL = '!px-4 !py-3';
 const HEAD = '!px-4 !py-3';
 
 export const cowLabel = (row) => formatCowIdentity({ cowName: row.cowName, cowTag: row.cowId });
+/** The cow's full name for text that wraps: the name may wrap between words, the tag never breaks. */
+export const cowLabelText = (row) => <CowIdentityText cow={{ cowName: row.cowName, cowTag: row.cowId }} />;
 export const milkHistoryPath = (row) => `/operations/animal/${row.animalRefId ?? row.cowId}/milk-history`;
 
 /** Who entered the record: their name, else how it arrived (`recorded_via`, BR-019), else "—". */
@@ -77,7 +80,7 @@ const vsAvgClass = (row) => (row.significantDrop ? 'text-body-strong text-danger
 export function milkLogColumns({ renderActions }) {
   const columns = [
     { id: 'lead', width: 'w-10', cellClassName: '!pl-2 !pr-0 !py-2', headerClassName: '!pl-2 !pr-0 !py-3' },
-    { id: 'cow', render: (row) => <CowCell row={row} />, showInDetails: true, renderDetail: cowLabel, cellClassName: CELL },
+    { id: 'cow', render: (row) => <CowCell row={row} />, showInDetails: true, renderDetail: cowLabelText, cellClassName: CELL },
     ...LITRES_COLUMNS,
     { id: 'status', visibleFrom: 'lg', width: 'w-[8.5rem]', render: (row) => <MilkStatusText status={row.status} />, cellClassName: `${CELL} truncate` },
     { id: 'milker', visibleFrom: 'xl', width: 'w-[9rem]', render: (row) => truncated(personNameText(row.milker)), cellClassName: `${CELL} truncate text-meta text-ink-600` },

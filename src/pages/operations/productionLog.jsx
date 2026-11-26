@@ -36,7 +36,7 @@ import MilkRecordRow from '../../components/operations/milkLog/MilkRecordRow';
 import MilkRecordSheet from '../../components/operations/milkLog/MilkRecordSheet';
 import { reportError } from '../../lib/telemetry';
 import { PRODUCTION_SESSIONS, useProductionFilters } from '../../hooks/useProductionFilters';
-import { cowLabel, milkHistoryPath, milkLogColumns, recordedByText } from '../../components/operations/milkLog/milkLogColumns';
+import { cowLabel, cowLabelText, milkHistoryPath, milkLogColumns, recordedByText } from '../../components/operations/milkLog/milkLogColumns';
 import { personNameText } from '../../lib/phone';
 
 function isDevEnvironment() {
@@ -325,7 +325,7 @@ export default function YieldLog() {
       averageText: row.avgLitres == null ? null : phoneCopy.vsAvg(formatLitres(row.avgLitres)),
       details: [
         // The cow's full name: the title above it, and the card, may cut it short.
-        { key: 'cow', label: copy.columns.cow, value: cowLabel(row) },
+        { key: 'cow', label: copy.columns.cow, value: cowLabelText(row) },
         { key: 'status', label: phoneCopy.status, value: statusText(row.status), icon: STATUS_ICON[row.status] },
         { key: 'session', label: phoneCopy.sessionLabel, value: sessionLabel(row.session) },
         { key: 'milker', label: phoneCopy.milkedBy, value: personNameText(row.milker) },

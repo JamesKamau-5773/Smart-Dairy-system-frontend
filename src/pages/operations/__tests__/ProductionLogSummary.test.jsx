@@ -181,6 +181,29 @@ describe('Production Log', () => {
     expect(cow.nextElementSibling.className).toContain('break-words');
   });
 
+  it('never breaks the cow’s tag in the row’s details or the phone sheet; the name may wrap', async () => {
+    const long = 'Nyokabi wa Mlima Kenya Mkubwa Sana';
+    api.listYield.mockResolvedValue([row('t', '2026-11-15', long, { cow_tag: 'SF-009' })]);
+    renderLog();
+    const label = `${long} · SF-009`;
+    const link = await within(await screen.findByRole('table')).findByRole('link', { name: label });
+
+    // Table: the row's details.
+    const toggle = within(link.closest('tr')).getByRole('button', { name: `More details for ${label}` });
+    fireEvent.click(toggle);
+    const inDetails = within(document.getElementById(toggle.getAttribute('aria-controls'))).getByText('Cow').nextElementSibling;
+    expect(inDetails.textContent).toBe(label);
+    expect([...inDetails.querySelectorAll('.whitespace-nowrap')].map((span) => span.textContent)).toEqual(['· SF-009']);
+    expect(inDetails.className).toContain('break-words');
+
+    // Phone: the record sheet's Cow line.
+    fireEvent.click(await within(phoneList()).findByRole('button', { name: new RegExp(`^${long} SF-009`) }));
+    const sheet = await screen.findByRole('dialog');
+    const inSheet = within(sheet).getByText('Cow').nextElementSibling;
+    expect(inSheet.textContent).toBe(label);
+    expect([...inSheet.querySelectorAll('.whitespace-nowrap')].map((span) => span.textContent)).toEqual(['· SF-009']);
+  });
+
   it('gives phones cards in the same Year → Month → Day groups, with the backend’s totals', async () => {
     renderLog();
     await screen.findByRole('table');
