@@ -5,7 +5,6 @@ import { getSearchSuggestions, matchesSearch } from './fuzzySearch';
  * @file Utility functions for processing and normalizing herd registry data.
  */
 
-import { formatDateTime, getRelativeTime } from './audit';
 import { formatDate as formatDisplayDate } from './dateFormat';
 import { herdCopy } from '../i18n/herd';
 

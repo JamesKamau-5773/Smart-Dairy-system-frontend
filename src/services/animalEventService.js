@@ -46,7 +46,7 @@ export const animalEventService = {
         data: response.data.map(normalizeEvent),
       };
     } catch (error) {
-      throw new Error(getApiErrorMessage(error, 'Failed to fetch animal events.'));
+      throw new Error(getApiErrorMessage(error, 'Failed to fetch animal events.'), { cause: error });
     }
   },
 };
