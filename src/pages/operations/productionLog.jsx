@@ -36,8 +36,7 @@ import MilkRecordRow from '../../components/operations/milkLog/MilkRecordRow';
 import MilkRecordSheet from '../../components/operations/milkLog/MilkRecordSheet';
 import { reportError } from '../../lib/telemetry';
 import { PRODUCTION_SESSIONS, useProductionFilters } from '../../hooks/useProductionFilters';
-import { cowLabel, cowLabelText, milkHistoryPath, milkLogColumns, recordedByText } from '../../components/operations/milkLog/milkLogColumns';
-import { personNameText } from '../../lib/phone';
+import { cowLabel, cowLabelText, milkHistoryPath, milkLogColumns, milkLogDetails } from '../../components/operations/milkLog/milkLogColumns';
 
 function isDevEnvironment() {
   return Boolean(import.meta.env?.DEV);
@@ -257,14 +256,17 @@ export default function YieldLog() {
   );
 
   // The table: one row per milking record, as the backend sends it; the day group above it
-  // carries the date. Lower-priority columns fold into the row's details on narrower screens.
+  // carries the date. Who milked and recorded are in every row's details, with the
+  // lower-priority columns on narrower screens.
   const columns = milkLogColumns({
     renderActions: (row) => <div className="inline-flex text-ink-400 hover:text-brand">{actionsMenu(row)}</div>,
   });
+  const recordDetails = milkLogDetails();
   const renderRow = (row) => (
     <ExpandableRow
       key={row.id}
       columns={columns}
+      details={recordDetails}
       row={row}
       toggleColumnId="lead"
       toggleLabel={copy.detailsFor(cowLabel(row))}
@@ -328,8 +330,8 @@ export default function YieldLog() {
         { key: 'cow', label: copy.columns.cow, value: cowLabelText(row) },
         { key: 'status', label: phoneCopy.status, value: statusText(row.status), icon: STATUS_ICON[row.status] },
         { key: 'session', label: phoneCopy.sessionLabel, value: sessionLabel(row.session) },
-        { key: 'milker', label: phoneCopy.milkedBy, value: personNameText(row.milker) },
-        { key: 'recordedBy', label: phoneCopy.recordedBy, value: row.recordedByIsMilker === true ? phoneCopy.sameAsMilker : recordedByText(row) },
+        // Who milked and who recorded, as in the table rows' details.
+        ...recordDetails.map((detail) => ({ key: detail.id, label: detail.label, value: detail.render(row) })),
         // TODO(BR-029): shown once the backend sends `recorded_at`.
         row.recordedAt && { key: 'recordedAt', label: phoneCopy.recordedAt, value: [formatDayLabel(recordedAtDay, { withYear: true }), formatFarmTime(row.recordedAt)].filter(Boolean).join(' · ') },
       ].filter(Boolean),

@@ -7,19 +7,21 @@ What changed for farmers and staff using Maziwa Smart. Newest first.
 ### Production Log fits the screen
 
 - **The whole table fits on a laptop or desktop screen, with no sideways scrolling.** Each row
-  shows the cow, the milking (Morning, Afternoon or Evening) and its litres, then the status, who
-  milked, the change against the 7-day average and who recorded it. The day's group total sits
-  under Litres.
-- **On tablets and smaller laptops**, the less-used columns (who milked, the change against
-  the average, who recorded it, and on tablets the status) fold away: the arrow at the start of
-  a row shows them underneath.
+  shows the cow, the milking (Morning, Afternoon or Evening) and its litres, the status and the
+  change against the 7-day average. The day's group total sits under Litres.
+- **Who milked and who recorded are in every row's details**: the arrow at the start of a row
+  shows them underneath, with "Same as milker" when it was the same person, as on phones.
+- **On tablets and smaller laptops**, the change against the average (below 1120 px wide) and
+  on tablets the status fold into the same details. A flagged or kept-apart record still shows
+  its status under the cow's name, without opening the row.
 - **Status is a plain word**: Verified and Pending in grey, Flagged in red and Kept apart in
   bold, without icons or boxes.
 - **Who milked shows the person's name.** Where an account only has a phone number for a name,
   just its last 3 digits show (•••• 584), never the whole number.
-- Long cow names are cut short with "…" in the table; point at one, or tab to it, to see it
-  in full. The arrow at the start of the row, and on phones the record's details, always show
-  the whole name, with the ear tag kept on one line.
+- **Long cow names wrap onto a second line on wide screens**, never cut short. Where the
+  table is narrower, a long name is cut short with "…": point at it, or tab to it, to see it in
+  full, and the row's details show the whole name. On phones the record's details always do.
+  The ear tag is always kept on one line.
 - Today's group is marked "Today", on the table and on phones.
 
 ### Production Log on phones

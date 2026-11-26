@@ -101,9 +101,12 @@ export function vsAverage(value) {
   return { direction: number < 0 ? 'down' : number > 0 ? 'up' : 'level', litres: `${toLitresText(text.replace(/^[-+]/, ''))} L` };
 }
 
+/** A status that needs someone to act: flagged, or milk kept apart. */
+export const needsAction = (status) => status === 'Flagged' || status === 'Isolated';
+
 /** How a status stands out on the phone list: only exceptions get a badge. */
 export function statusEmphasis(status) {
+  if (needsAction(status)) return 'solid';
   if (status === 'Pending') return 'outline';
-  if (status === 'Flagged' || status === 'Isolated') return 'solid';
   return null;
 }

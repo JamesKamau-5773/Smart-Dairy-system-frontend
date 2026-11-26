@@ -99,18 +99,38 @@ describe('Production Log', () => {
     renderLog();
     const table = await screen.findByRole('table');
     expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(
-      ['', 'Cow', 'Session', 'Litres', 'Status', 'Milker', 'vs 7-day Avg', 'Recorded By', 'Actions'],
+      ['', 'Cow', 'Session', 'Litres', 'Status', 'vs 7-day Avg', 'Actions'],
     );
 
     const evening = await cellsOf(table, 'Joyce');
-    expect([...evening].slice(2, 8).map((td) => td.textContent)).toEqual(['Evening', '5.0', 'Verified', '•••• 584', '—', '—']);
+    expect([...evening].slice(2, 6).map((td) => td.textContent)).toEqual(['Evening', '5.0', 'Verified', '—']);
 
     const midday = await cellsOf(table, 'Sofia');
-    expect([...midday].slice(2, 8).map((td) => td.textContent)).toEqual(['Afternoon', '6.5', 'Flagged', '•••• 584', '−2.1 L', 'WhatsApp']);
+    expect([...midday].slice(2, 6).map((td) => td.textContent)).toEqual(['Afternoon', '6.5', 'Flagged', '−2.1 L']);
     // Exceptions are strong; a significant drop is red. Plain text, no icon.
     expect(midday[4].firstChild.className).toContain('text-danger-900');
     expect(midday[4].querySelector('svg')).toBeNull();
-    expect(midday[6].firstChild.className).toContain('text-danger-900');
+    expect(midday[5].firstChild.className).toContain('text-danger-900');
+  });
+
+  it('never makes who milked or who recorded a column, at any width; they are in every row’s details', async () => {
+    renderLog();
+    const table = await screen.findByRole('table');
+    // Every <col> and header there is, shown or hidden at some width.
+    expect(table.querySelectorAll('col')).toHaveLength(7);
+    const headers = within(table).getAllByRole('columnheader').map((th) => th.textContent);
+    for (const name of ['Milker', 'Milked by', 'Recorded By', 'Recorded by']) expect(headers).not.toContain(name);
+    expect(table.querySelector('tbody td:nth-child(8)')).toBeNull();
+
+    for (const cow of ['Joyce', 'Sofia']) {
+      const toggle = within((await cellsOf(table, cow))[0]).getByRole('button', { name: `More details for ${cow} · ${cow}` });
+      fireEvent.click(toggle);
+      const details = document.getElementById(toggle.getAttribute('aria-controls'));
+      const terms = within(details).getAllByRole('term');
+      expect(terms.slice(0, 2).map((term) => term.textContent)).toEqual(['Milked by', 'Recorded by']);
+      // At every width.
+      expect(terms.slice(0, 2).map((term) => term.parentElement.className)).toEqual(['min-w-0', 'min-w-0']);
+    }
   });
 
   it('fits the table to its container: no minimum width, no sideways scroll', async () => {
@@ -127,15 +147,13 @@ describe('Production Log', () => {
     renderLog();
     const table = await screen.findByRole('table');
     const cols = [...table.querySelectorAll('col')].map((col) => col.className);
-    expect(cols.slice(4, 8)).toEqual([
-      'w-[8.5rem] hidden lg:table-column', 'w-[9rem] hidden xl:table-column', 'w-[7rem] hidden xl:table-column', 'w-[9rem] hidden 2xl:table-column',
-    ]);
+    expect(cols.slice(4, 6)).toEqual(['w-[8.5rem] hidden lg:table-column', 'w-[7rem] hidden min-[1120px]:table-column']);
     const cells = await cellsOf(table, 'Sofia');
     expect(cells[4].className).toContain('hidden lg:table-cell');
-    expect(cells[7].className).toContain('hidden 2xl:table-cell');
+    expect(cells[5].className).toContain('hidden min-[1120px]:table-cell');
 
     const toggle = within(cells[0]).getByRole('button', { name: 'More details for Sofia · Sofia' });
-    // Shown at every width: the details always carry the cow's full name.
+    // Shown at every width: who milked and who recorded are always in the details.
     expect(toggle.className).not.toContain('hidden');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     const details = document.getElementById(toggle.getAttribute('aria-controls'));
@@ -144,11 +162,16 @@ describe('Production Log', () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(details.hidden).toBe(false);
-    const shown = Object.fromEntries(within(details).getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling.textContent]));
-    expect(shown).toEqual({ Cow: 'Sofia · Sofia', Status: 'Flagged', Milker: '•••• 584', 'vs 7-day Avg': '−2.1 L', 'Recorded By': 'WhatsApp' });
-    // Each detail hides once its column shows.
-    expect(within(details).getByText('Status').parentElement.className).toContain('lg:hidden');
-    expect(within(details).getByText('Milker').parentElement.className).toContain('xl:hidden');
+    const shown = within(details).getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling.textContent, term.parentElement.className]);
+    // Who milked and recorded at every width; each column's detail hides once the column
+    // shows; the full name hides once every column fits (1120 px), where it wraps instead.
+    expect(shown).toEqual([
+      ['Milked by', '•••• 584', 'min-w-0'],
+      ['Recorded by', 'WhatsApp', 'min-w-0'],
+      ['Status', 'Flagged', 'min-w-0 lg:hidden'],
+      ['vs 7-day Avg', '−2.1 L', 'min-w-0 min-[1120px]:hidden'],
+      ['Cow', 'Sofia · Sofia', 'min-w-0 min-[1120px]:hidden'],
+    ]);
 
     fireEvent.click(toggle);
     expect(details.hidden).toBe(true);
@@ -158,11 +181,13 @@ describe('Production Log', () => {
     api.listYield.mockResolvedValue([row('n', '2026-11-15', 'Joyce', { milker_name: 'Wanjiru Kamau' })]);
     renderLog();
     const table = await screen.findByRole('table');
-    expect((await cellsOf(table, 'Joyce'))[5].textContent).toBe('Wanjiru Kamau');
+    const toggle = within((await cellsOf(table, 'Joyce'))[0]).getByRole('button');
+    fireEvent.click(toggle);
+    expect(within(document.getElementById(toggle.getAttribute('aria-controls'))).getByText('Milked by').nextElementSibling.textContent).toBe('Wanjiru Kamau');
     expect(table.textContent).not.toContain('722');
   });
 
-  it('cuts a long cow name short, with the full name on hover and in the row’s details', async () => {
+  it('cuts a long cow name short below 1120 px, with the full name on hover and in the row’s details', async () => {
     const long = 'Nyokabi wa Mlima Kenya Mkubwa';
     api.listYield.mockResolvedValue([row('l', '2026-11-15', long)]);
     renderLog();
@@ -170,14 +195,18 @@ describe('Production Log', () => {
     const link = await within(table).findByRole('link', { name: `${long} · ${long}` });
     expect(link.className).toContain('truncate');
     expect(link.className).toContain('focus-visible:whitespace-normal');
+    // From 1120 px up (1440, 1920 …) every column fits: the name wraps, never "…".
+    expect(link.className).toContain('min-[1120px]:whitespace-normal');
+    expect(link.className).toContain('break-words');
+    expect([...link.querySelectorAll('.whitespace-nowrap')].map((span) => span.textContent)).toEqual([`· ${long}`]);
     expect(link.getAttribute('title')).toBe(`${long} · ${long}`);
 
     const toggle = within(link.closest('tr')).getByRole('button', { name: `More details for ${long} · ${long}` });
     fireEvent.click(toggle);
     const cow = within(document.getElementById(toggle.getAttribute('aria-controls'))).getByText('Cow');
     expect(cow.nextElementSibling.textContent).toBe(`${long} · ${long}`);
-    // At every width, and wrapping rather than cut short.
-    expect(cow.parentElement.className).toBe('min-w-0');
+    // Wherever the cell can cut it short (below 1120 px), and wrapping rather than cut short.
+    expect(cow.parentElement.className).toBe('min-w-0 min-[1120px]:hidden');
     expect(cow.nextElementSibling.className).toContain('break-words');
   });
 
@@ -293,9 +322,38 @@ describe('Production Log', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('shows the status of a record that needs action under the cow’s name while the Status column is hidden (900 px)', async () => {
+    api.listYield.mockResolvedValue([
+      row('v', '2026-11-15', 'Verified'),
+      row('p', '2026-11-15', 'Pending', { status: 'RECORDED' }),
+      row('f', '2026-11-15', 'Flagged', { status: 'FLAGGED' }),
+      row('i', '2026-11-15', 'Isolated', { status: 'ISOLATED' }),
+    ]);
+    renderLog();
+    const table = await screen.findByRole('table');
+    // Below lg (1024 px) the Status column is hidden; the line under the name hides from lg up.
+    const onRow = async (cow) => {
+      const cells = await cellsOf(table, cow);
+      const toggle = within(cells[0]).getByRole('button');
+      expect(document.getElementById(toggle.getAttribute('aria-controls')).hidden).toBe(true);
+      return cells[1].querySelector('.lg\\:hidden');
+    };
+    const flagged = await onRow('Flagged');
+    expect(flagged.textContent).toBe('Flagged');
+    expect(flagged.firstChild.className).toContain('text-danger-900');
+    expect((await onRow('Isolated')).textContent).toBe('Kept apart');
+    expect(await onRow('Verified')).toBeNull();
+    expect(await onRow('Pending')).toBeNull();
+    expect((await cellsOf(table, 'Verified'))[1].textContent).toBe('Verified · Verified');
+  });
+
   it('shows "Same as milker" only when the backend says the recorder is the milker', async () => {
     api.listYield.mockResolvedValue([row('s', '2026-11-15', 'Joyce', { recorded_by_name: 'Wanjiru', recorded_by_is_milker: true })]);
     renderLog();
+    // The table row's details, as the phone sheet.
+    const toggle = within((await cellsOf(await screen.findByRole('table'), 'Joyce'))[0]).getByRole('button');
+    fireEvent.click(toggle);
+    expect(within(document.getElementById(toggle.getAttribute('aria-controls'))).getByText('Recorded by').nextElementSibling.textContent).toBe('Same as milker');
     fireEvent.click(await within(phoneList()).findByRole('button', { name: /^Joyce Joyce/ }));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByText('Same as milker')).toBeTruthy();

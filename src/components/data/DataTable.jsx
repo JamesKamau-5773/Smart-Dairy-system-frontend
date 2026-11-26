@@ -5,22 +5,27 @@
 // column: { id, header, align?: 'left' | 'center' | 'right', width?: Tailwind width class,
 //           headerClassName?: extra classes for this column's header,
 //           wrapHeader?: true lets a long header (or its translation) wrap onto two lines,
-//           visibleFrom?: 'lg' | 'xl' | '2xl': a lower-priority column, shown from that width
-//                         up; below it, ExpandableRow lists its value in the row's details,
-//           showInDetails?: true also lists it in ExpandableRow's details at every width (a
-//                           value the cell may cut short), renderDetail?(row): how it reads there }
+//           visibleFrom?: a VISIBLE_FROM key ('lg' | '1120px' | 'xl' | '2xl'): a lower-priority
+//                         column, shown from that width up; below it, ExpandableRow lists its
+//                         value in the row's details,
+//           showInDetails?: true also lists it in ExpandableRow's details while some column is
+//                           hidden (a value the cell cuts short there; from the widest
+//                           `visibleFrom` up the cell has room to show it in full),
+//           renderDetail?(row): how it reads in the details }
 
 const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' };
 
 /**
- * Per breakpoint: the classes that hide a column below it (its <col> and its cells), and the
- * class that hides its stand-in in a row's details from that width up. Literal class names,
- * so Tailwind keeps them.
+ * Per breakpoint, narrowest first: the classes that hide a column below it (its <col> and its
+ * cells), the class that hides its stand-in in a row's details from that width up, and the
+ * class that lets `truncate`d text wrap from that width up. Literal class names, so Tailwind
+ * keeps them. '1120px' sits between lg and xl for a table beside the sidebar.
  */
 export const VISIBLE_FROM = {
-  lg: { col: 'hidden lg:table-column', cell: 'hidden lg:table-cell', detail: 'lg:hidden' },
-  xl: { col: 'hidden xl:table-column', cell: 'hidden xl:table-cell', detail: 'xl:hidden' },
-  '2xl': { col: 'hidden 2xl:table-column', cell: 'hidden 2xl:table-cell', detail: '2xl:hidden' },
+  lg: { col: 'hidden lg:table-column', cell: 'hidden lg:table-cell', detail: 'lg:hidden', wrap: 'lg:whitespace-normal' },
+  '1120px': { col: 'hidden min-[1120px]:table-column', cell: 'hidden min-[1120px]:table-cell', detail: 'min-[1120px]:hidden', wrap: 'min-[1120px]:whitespace-normal' },
+  xl: { col: 'hidden xl:table-column', cell: 'hidden xl:table-cell', detail: 'xl:hidden', wrap: 'xl:whitespace-normal' },
+  '2xl': { col: 'hidden 2xl:table-column', cell: 'hidden 2xl:table-cell', detail: '2xl:hidden', wrap: '2xl:whitespace-normal' },
 };
 const BREAKPOINTS = Object.keys(VISIBLE_FROM);
 
