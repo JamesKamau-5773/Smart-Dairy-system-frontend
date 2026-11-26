@@ -45,6 +45,8 @@ export const productionCopy = {
   edit: 'Edit',
   delete: 'Delete',
   actionsFor: (cow) => `Actions for milk record ${cow}`,
+  // The button that opens a row's folded columns (Milker, vs 7-day…) on narrower screens.
+  detailsFor: (cow) => `More details for ${cow}`,
 
   emptyFirst: 'No milk recorded yet. Logged milkings will appear here.',
   recordFirst: 'Record the first milking',

@@ -26,7 +26,7 @@ export const productionCopy = {
     litres: 'Lita',
     total: 'Jumla (L)',
     status: 'Hali',
-    vsAvg: 'Dhidi ya wastani wa siku 7', // REVIEW
+    vsAvg: 'Dhidi ya siku 7', // REVIEW: alternative "Tofauti (siku 7)"
     recordedBy: 'Imerekodiwa na',
     actions: 'Vitendo',
   },
@@ -44,6 +44,7 @@ export const productionCopy = {
   edit: 'Badilisha',
   delete: 'Futa',
   actionsFor: (cow) => `Vitendo vya rekodi ya maziwa ya ${cow}`,
+  detailsFor: (cow) => `Maelezo zaidi ya ${cow}`, // REVIEW
 
   emptyFirst: 'Bado hakuna maziwa yaliyorekodiwa. Ukamuaji utakaorekodiwa utaonekana hapa.',
   recordFirst: 'Rekodi ukamuaji wa kwanza',

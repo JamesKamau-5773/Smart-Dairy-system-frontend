@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({ listYield: vi.fn(), getPeriodSummary: vi.fn(), g
 
 vi.mock('../../../hooks/useTenant', () => ({ useTenant: () => ({ tenantId: 'tenant_1', farmId: 'farm_1' }) }));
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'FARMER' } }) }));
-vi.mock('../../../lib/localDate', async (importOriginal) => ({ ...(await importOriginal()), todayLocalIso: () => '2026-11-16' }));
+vi.mock('../../../lib/localDate', async (importOriginal) => ({ ...(await importOriginal()), todayLocalIso: () => '2026-11-16', farmToday: () => '2026-11-16' }));
 vi.mock('../../../lib/backendApi', async (importOriginal) => {
   const actual = await importOriginal();
   const resolvesEmpty = () => vi.fn().mockResolvedValue([]);
@@ -70,7 +70,8 @@ beforeEach(() => {
 // The phone list (shown below md) in the milk entries section; the filters are in the panel above.
 const phoneList = () => document.querySelector('section[aria-label="Milk entries"] > .md\\:hidden > div:first-child');
 
-const cellsOf = async (table, cow) => (await within(table).findByText(`${cow} · ${cow}`)).closest('tr').querySelectorAll('td');
+const rowOf = async (table, cow) => (await within(table).findByRole('link', { name: `${cow} · ${cow}` })).closest('tr');
+const cellsOf = async (table, cow) => (await rowOf(table, cow)).querySelectorAll('td');
 
 describe('Production Log', () => {
   it('shows the backend’s total volume and status counts for the same filters as the table', async () => {
@@ -94,38 +95,90 @@ describe('Production Log', () => {
     await waitFor(() => expect(within(tiles).getAllByRole('definition')[1].textContent).toBe('—'));
   });
 
-  it('puts each record’s litres in its own session column, including Midday', async () => {
+  it('shows each milking’s session and litres, as the backend sends one row per milking', async () => {
     renderLog();
     const table = await screen.findByRole('table');
     expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(
-      ['', 'Cow', 'Morning', 'Midday', 'Evening', 'Milker', 'Total (L)', 'Status', 'vs 7-day Avg', 'Recorded By', 'Actions'],
+      ['', 'Cow', 'Session', 'Litres', 'Status', 'Milker', 'vs 7-day Avg', 'Recorded By', 'Actions'],
     );
 
     const evening = await cellsOf(table, 'Joyce');
-    expect([...evening].slice(2, 5).map((td) => td.textContent)).toEqual(['', '', '5.0']);
-    expect(evening[5].textContent).toBe('+254 722 263 584');
-    expect(evening[6].textContent).toBe('5.0');
-    expect(evening[7].textContent).toContain('Verified');
-    // Not sent by the backend yet: shown as unknown, never worked out.
-    expect(evening[8].textContent).toBe('—');
-    expect(evening[9].textContent).toBe('—');
+    expect([...evening].slice(2, 8).map((td) => td.textContent)).toEqual(['Evening', '5.0', 'Verified', '•••• 584', '—', '—']);
 
     const midday = await cellsOf(table, 'Sofia');
-    expect([...midday].slice(2, 5).map((td) => td.textContent)).toEqual(['', '6.5', '']);
-    expect(midday[7].textContent).toContain('Flagged');
-    expect(midday[8].textContent).toBe('−2.1 L');
-    expect(midday[8].className).toContain('text-danger-900');
-    expect(midday[9].textContent).toBe('WhatsApp');
+    expect([...midday].slice(2, 8).map((td) => td.textContent)).toEqual(['Afternoon', '6.5', 'Flagged', '•••• 584', '−2.1 L', 'WhatsApp']);
+    // Exceptions are strong; a significant drop is red. Plain text, no icon.
+    expect(midday[4].firstChild.className).toContain('text-danger-900');
+    expect(midday[4].querySelector('svg')).toBeNull();
+    expect(midday[6].firstChild.className).toContain('text-danger-900');
   });
 
-  it('keeps the desktop table from md up, and gives phones their own list instead of cards', async () => {
+  it('fits the table to its container: no minimum width, no sideways scroll', async () => {
     renderLog();
     const table = await screen.findByRole('table');
-    expect(table.parentElement.className).toBe('hidden md:block overflow-x-auto');
-    expect(document.querySelector('article')).toBeNull();
-    const phone = phoneList();
-    expect(phone.closest('.md\\:hidden')).toBeTruthy();
-    expect(await within(phone).findByRole('button', { name: /^Joyce Joyce, 5\.0 litres, Evening$/ })).toBeTruthy();
+    expect(table.parentElement.className).toBe('hidden md:block');
+    expect(table.className).toContain('table-fixed');
+    expect(table.className).not.toMatch(/min-w-/);
+    // Cow has no width, so it takes what the sized columns leave.
+    expect([...table.querySelectorAll('col')].map((col) => col.className)[1]).toBe('');
+  });
+
+  it('shows lower-priority columns from a width up, and lists them in the row’s details below it', async () => {
+    renderLog();
+    const table = await screen.findByRole('table');
+    const cols = [...table.querySelectorAll('col')].map((col) => col.className);
+    expect(cols.slice(4, 8)).toEqual([
+      'w-[8.5rem] hidden lg:table-column', 'w-[9rem] hidden xl:table-column', 'w-[7rem] hidden xl:table-column', 'w-[9rem] hidden 2xl:table-column',
+    ]);
+    const cells = await cellsOf(table, 'Sofia');
+    expect(cells[4].className).toContain('hidden lg:table-cell');
+    expect(cells[7].className).toContain('hidden 2xl:table-cell');
+
+    const toggle = within(cells[0]).getByRole('button', { name: 'More details for Sofia · Sofia' });
+    // Shown at every width: the details always carry the cow's full name.
+    expect(toggle.className).not.toContain('hidden');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    const details = document.getElementById(toggle.getAttribute('aria-controls'));
+    expect(details.hidden).toBe(true);
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(details.hidden).toBe(false);
+    const shown = Object.fromEntries(within(details).getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling.textContent]));
+    expect(shown).toEqual({ Cow: 'Sofia · Sofia', Status: 'Flagged', Milker: '•••• 584', 'vs 7-day Avg': '−2.1 L', 'Recorded By': 'WhatsApp' });
+    // Each detail hides once its column shows.
+    expect(within(details).getByText('Status').parentElement.className).toContain('lg:hidden');
+    expect(within(details).getByText('Milker').parentElement.className).toContain('xl:hidden');
+
+    fireEvent.click(toggle);
+    expect(details.hidden).toBe(true);
+  });
+
+  it('shows the milker’s name, and masks a phone number sent in its place', async () => {
+    api.listYield.mockResolvedValue([row('n', '2026-11-15', 'Joyce', { milker_name: 'Wanjiru Kamau' })]);
+    renderLog();
+    const table = await screen.findByRole('table');
+    expect((await cellsOf(table, 'Joyce'))[5].textContent).toBe('Wanjiru Kamau');
+    expect(table.textContent).not.toContain('722');
+  });
+
+  it('cuts a long cow name short, with the full name on hover and in the row’s details', async () => {
+    const long = 'Nyokabi wa Mlima Kenya Mkubwa';
+    api.listYield.mockResolvedValue([row('l', '2026-11-15', long)]);
+    renderLog();
+    const table = await screen.findByRole('table');
+    const link = await within(table).findByRole('link', { name: `${long} · ${long}` });
+    expect(link.className).toContain('truncate');
+    expect(link.className).toContain('focus-visible:whitespace-normal');
+    expect(link.getAttribute('title')).toBe(`${long} · ${long}`);
+
+    const toggle = within(link.closest('tr')).getByRole('button', { name: `More details for ${long} · ${long}` });
+    fireEvent.click(toggle);
+    const cow = within(document.getElementById(toggle.getAttribute('aria-controls'))).getByText('Cow');
+    expect(cow.nextElementSibling.textContent).toBe(`${long} · ${long}`);
+    // At every width, and wrapping rather than cut short.
+    expect(cow.parentElement.className).toBe('min-w-0');
+    expect(cow.nextElementSibling.className).toContain('break-words');
   });
 
   it('groups the phone list by farm day and session, in the backend’s order, newest first', async () => {
@@ -173,7 +226,7 @@ describe('Production Log', () => {
     expect(within(sheet).getByText('Sun 15 Nov 2026 · Afternoon')).toBeTruthy();
     expect(within(sheet).getByText('6.5 L')).toBeTruthy();
     const details = Object.fromEntries(within(sheet).getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling.textContent]));
-    expect(details).toEqual({ Status: 'Flagged', Session: 'Afternoon', 'Milked by': '+254 722 263 584', 'Recorded by': 'WhatsApp' });
+    expect(details).toEqual({ Status: 'Flagged', Session: 'Afternoon', 'Milked by': '•••• 584', 'Recorded by': 'WhatsApp' });
     expect(within(sheet).getByRole('button', { name: 'Edit record' })).toBeTruthy();
     expect(within(sheet).getByRole('link', { name: 'Milk history' }).getAttribute('href')).toBe('/operations/animal/Sofia/milk-history');
     expect(within(sheet).getByRole('button', { name: 'Delete record' })).toBeTruthy();
@@ -224,11 +277,12 @@ describe('Production Log', () => {
     expect(within(panel).queryByRole('button', { name: 'Reset filters' })).toBeNull();
   });
 
-  it('puts group totals under Total (L), with the entry count by the label', async () => {
+  it('puts group totals under Litres, with the entry count by the label', async () => {
     renderLog();
     const table = await screen.findByRole('table');
     const november = (await within(table).findByRole('button', { name: /^November, 2 entries/ })).closest('tr').querySelectorAll('td');
-    expect(november[0].getAttribute('colspan')).toBe('6');
+    // The label spans only columns that always show (details button, cow, session).
+    expect(november[0].getAttribute('colspan')).toBe('3');
     expect(november[0].textContent).toContain('2 entries');
     expect(november[1].textContent).toBe('11.5');
   });

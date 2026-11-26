@@ -14,10 +14,9 @@ import RecentCalfFeedings from "../../components/operations/RecentCalfFeedings";
 import Confirmation, { useConfirmation } from "../../components/ui/Confirmation";
 import ProductionLogHeader from "../../components/operations/ProductionLogHeader";
 import ProductionSummaryTiles from "../../components/operations/ProductionSummaryTiles";
-import MilkStatusBadge from "../../components/operations/MilkStatusBadge";
 import { SURFACE } from "../../components/data/surface";
-import { cellClass } from "../../components/data/DataTable";
 import GroupedDataTable from "../../components/data/GroupedDataTable";
+import ExpandableRow from "../../components/data/ExpandableRow";
 import { Toolbar, ToolbarSearch, ToolbarSelect } from "../../components/data/Toolbar";
 import FilterPanel from "../../components/data/FilterPanel";
 import OverflowMenu from "../../components/ui/OverflowMenu";
@@ -25,12 +24,11 @@ import ToolbarDateRange from "../../components/data/ToolbarDateRange";
 import { productionGroupConfig } from "../../components/periods/periodConfigs";
 import { useInvalidateProduction } from "../../hooks/usePeriodTotals";
 import { useProductionData } from "../../hooks/useProductionData";
-import { formatLitres, formatSignedLitres } from "../../lib/numberFormat";
+import { formatLitres } from "../../lib/numberFormat";
 import { formatDayLabel } from "../../lib/dateFormat";
 import toast from "react-hot-toast";
 import { productionCopy as copy, sessionLabel } from "../../i18n/production";
 import { formatCowIdentity } from "../../lib/cowIdentity";
-import { Link } from "react-router-dom";
 import { formatFarmTime, todayLocalIso, toLocalIsoDate } from '../../lib/localDate';
 import { groupByDaySession, normalizeYieldRow, vsAverage } from '../../lib/milkRecords';
 import { enumLabel } from '../../lib/enumLabel';
@@ -39,6 +37,8 @@ import MilkRecordRow from '../../components/operations/milkLog/MilkRecordRow';
 import MilkRecordSheet from '../../components/operations/milkLog/MilkRecordSheet';
 import { reportError } from '../../lib/telemetry';
 import { PRODUCTION_SESSIONS, useProductionFilters } from '../../hooks/useProductionFilters';
+import { cowLabel, milkHistoryPath, milkLogColumns, recordedByText } from '../../components/operations/milkLog/milkLogColumns';
+import { personNameText } from '../../lib/phone';
 
 function isDevEnvironment() {
   return Boolean(import.meta.env?.DEV);
@@ -61,44 +61,14 @@ const renderNoCard = () => null;
 // The sheet's props while closed (it renders nothing then).
 const EMPTY_SHEET = { title: '', subtitle: '', litres: '', vsAvg: null, details: [], primaryAction: { label: '', onClick: () => {} } };
 
-// One column definition for the header, rows and group rows (litres totals line up).
-// Each row is one milking record, as the backend sends it: its litres sit in its own session
-// column and in Total (L). Fixed widths for every column but Milker, which takes what's
-// left; the table scrolls sideways below its minimum width. Headers follow the language.
-const COLUMN_LAYOUT = [
-  { id: 'lead', width: 'w-12' },
-  { id: 'cow', width: 'w-[11rem]' },
-  { id: 'morning', align: 'right', width: 'w-[5rem]' },
-  { id: 'midday', align: 'right', width: 'w-[5rem]' },
-  { id: 'evening', align: 'right', width: 'w-[5rem]' },
-  { id: 'milker', align: 'right' },
-  { id: 'total', align: 'right', width: 'w-[6rem]', headerClassName: 'text-ink-900' },
-  { id: 'status', align: 'center', width: 'w-[8rem]' },
-  { id: 'vsAvg', align: 'right', width: 'w-[7rem]' },
-  { id: 'recordedBy', width: 'w-[7.5rem]' },
-  { id: 'actions', align: 'right', width: 'w-[5rem]', headerClassName: 'pr-6' },
-];
-// From md up the table keeps its full width and scrolls sideways; phones get cards instead.
-const TABLE_MIN_WIDTH = 'min-w-[1140px]';
-// The session columns, by the backend's session value ("Midday"; older rows may say "Afternoon").
-const SESSION_COLUMN = { morning: 'morning', midday: 'midday', afternoon: 'midday', evening: 'evening' };
-const sessionColumnOf = (session) => SESSION_COLUMN[String(session ?? '').trim().toLowerCase()] ?? null;
-const column = Object.fromEntries(COLUMN_LAYOUT.map((entry) => [entry.id, entry]));
+// The rows' look; the columns themselves are in milkLogColumns.jsx.
+const ROW_CLASS = 'border-b border-ink-100 bg-card text-body transition-colors hover:bg-ink-50';
+// The details line up with the cow's name: past the details button's column and the cell padding.
+const DETAILS_CLASS = 'pb-3 pl-14 pr-4 pt-1';
+
 // Session filter options; labels are read when shown, so they follow the chosen language.
 const SESSION_LABEL = { all: () => copy.allSessions, Morning: () => copy.sessions.morning, Midday: () => copy.sessions.afternoon, Evening: () => copy.sessions.evening };
 const sessionOptions = () => PRODUCTION_SESSIONS.map((session) => [session, SESSION_LABEL[session]()]);
-
-const formatMilker = (value) => {
-  if (!value) return '—';
-  const milker = String(value);
-  const digits = milker.replace(/\D/g, '');
-  return digits.length === 12 && digits.startsWith('254') ? `+254 ${digits.slice(3, 6)} ${digits.slice(6, 9)} ${digits.slice(9)}` : milker;
-};
-
-const recordedByText = (row) => row.recordedBy
-  || copy.recordedVia[String(row.recordedVia ?? '').toLowerCase()]
-  || row.recordedVia
-  || '—';
 
 export default function YieldLog() {
   const { tenantId, farmId } = useTenant();
@@ -114,7 +84,6 @@ export default function YieldLog() {
   const confirmation = useConfirmation();
   // The filters live in the address (useProductionFilters, on the shared useFilterState).
   const filters = useProductionFilters({ today: todayLocalIso() });
-  const COLUMNS = COLUMN_LAYOUT.map((entry) => ({ ...entry, header: copy.columns[entry.id], headerClassName: `!px-4 !py-3 ${entry.headerClassName ?? ''}` }));
 
   // Every filter runs on the server, and one hook requests the rows, the group totals and
   // the summary strip with the same params, so all three agree.
@@ -247,7 +216,7 @@ export default function YieldLog() {
   const handleDeleteFromTable = async (row) => {
     const confirmed = await confirmation.confirm({
       title: copy.deleteTitle,
-      message: copy.deleteMessage(formatCowIdentity({ cowName: row.cowName, cowTag: row.cowId })),
+      message: copy.deleteMessage(cowLabel(row)),
       confirmText: copy.delete,
       type: 'danger',
     });
@@ -275,7 +244,7 @@ export default function YieldLog() {
 
   const actionsMenu = (row, size = 'h-8 w-8') => (
     <OverflowMenu
-      label={copy.actionsFor(formatCowIdentity({ cowName: row.cowName, cowTag: row.cowId }))}
+      label={copy.actionsFor(cowLabel(row))}
       size={size}
       items={[
         canVerify && row.status !== 'Verified' && { key: 'verify', label: copy.verify, onSelect: () => handleVerifyEntry(row) },
@@ -285,48 +254,22 @@ export default function YieldLog() {
     />
   );
 
-  const cowLink = (row) => (
-    <Link
-      to={`/operations/animal/${row.animalRefId ?? row.cowId}/milk-history`}
-      className="truncate text-ink-900 underline-offset-2 hover:text-brand hover:underline focus-visible:text-brand focus-visible:underline focus-visible:outline-none"
-    >
-      {formatCowIdentity({ cowName: row.cowName, cowTag: row.cowId })}
-    </Link>
+  // The table: one row per milking record, as the backend sends it; the day group above it
+  // carries the date. Lower-priority columns fold into the row's details on narrower screens.
+  const columns = milkLogColumns({
+    renderActions: (row) => <div className="inline-flex text-ink-400 hover:text-brand">{actionsMenu(row)}</div>,
+  });
+  const renderRow = (row) => (
+    <ExpandableRow
+      key={row.id}
+      columns={columns}
+      row={row}
+      toggleColumnId="lead"
+      toggleLabel={copy.detailsFor(cowLabel(row))}
+      className={ROW_CLASS}
+      detailsClassName={DETAILS_CLASS}
+    />
   );
-
-  // A drop the backend counts as significant is red and strong.
-  const vsAvgClass = (row) => (row.significantDrop ? 'text-body-strong text-danger-900' : 'text-body text-ink-500');
-
-  // One milking record. The day group above it carries the date.
-  const td = (id, extra = '') => cellClass(column[id], `!px-4 !py-3 whitespace-nowrap ${extra}`);
-  const litres = (row) => formatLitres(row.amount, { unit: false });
-  const renderRow = (row) => {
-    const sessionColumn = sessionColumnOf(row.session);
-    return (
-      <tr key={row.id} className="border-b border-ink-100 bg-card text-body transition-colors hover:bg-ink-50">
-        <td className={td('lead')} />
-        <td className={td('cow')}>
-          <div className="flex min-w-0 items-center gap-2 text-body-strong text-ink-900">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
-            {cowLink(row)}
-          </div>
-        </td>
-        {['morning', 'midday', 'evening'].map((id) => (
-          <td key={id} className={td(id, 'tabular-nums text-ink-700')}>{sessionColumn === id ? litres(row) : ''}</td>
-        ))}
-        <td className={td('milker', 'truncate text-meta tabular-nums text-ink-500')}>{formatMilker(row.milker)}</td>
-        <td className={td('total', 'text-body-strong tabular-nums text-ink-900')}>{litres(row)}</td>
-        <td className={td('status')}><MilkStatusBadge status={row.status} /></td>
-        <td className={td('vsAvg', `tabular-nums ${vsAvgClass(row)}`)}>
-          {formatSignedLitres(row.vsAvgLitres)}
-        </td>
-        <td className={td('recordedBy', 'truncate text-meta text-ink-600')}>{recordedByText(row)}</td>
-        <td className={td('actions', 'pr-6')}>
-          <div className="inline-flex text-ink-400 hover:text-brand">{actionsMenu(row)}</div>
-        </td>
-      </tr>
-    );
-  };
 
   // ── Phones: a list grouped by farm day and session, each row opening a details sheet ──
   // Everything shown is the backend's: the farm day (`bucket.day`), session, status, litres and
@@ -381,7 +324,7 @@ export default function YieldLog() {
     const time = formatFarmTime(row.timestamp);
     const recordedAtDay = row.recordedAt ? toLocalIsoDate(row.recordedAt) : null;
     return {
-      title: formatCowIdentity({ cowName: row.cowName, cowTag: row.cowId }),
+      title: cowLabel(row),
       subtitle: [row.day ? formatDayLabel(row.day, { withYear: true }) : null, sessionLabel(row.session), time].filter(Boolean).join(' · '),
       litres: formatLitres(row.amount),
       vsAvg: vsAverage(row.vsAvgLitres),
@@ -390,7 +333,7 @@ export default function YieldLog() {
       details: [
         { key: 'status', label: phoneCopy.status, value: statusText(row.status), icon: STATUS_ICON[row.status] },
         { key: 'session', label: phoneCopy.sessionLabel, value: sessionLabel(row.session) },
-        { key: 'milker', label: phoneCopy.milkedBy, value: formatMilker(row.milker) },
+        { key: 'milker', label: phoneCopy.milkedBy, value: personNameText(row.milker) },
         { key: 'recordedBy', label: phoneCopy.recordedBy, value: row.recordedByIsMilker === true ? phoneCopy.sameAsMilker : recordedByText(row) },
         // TODO(BR-029): shown once the backend sends `recorded_at`.
         row.recordedAt && { key: 'recordedAt', label: phoneCopy.recordedAt, value: [formatDayLabel(recordedAtDay, { withYear: true }), formatFarmTime(row.recordedAt)].filter(Boolean).join(' · ') },
@@ -399,7 +342,7 @@ export default function YieldLog() {
       primaryAction: { label: phoneCopy.editRecord, onClick: () => { closeSheet(); openEditLog(row); } },
       secondaryActions: [
         canVerify && row.status !== 'Verified' && { key: 'verify', label: phoneCopy.verify, onClick: () => handleVerifyEntry(row) },
-        { key: 'history', label: phoneCopy.history, to: `/operations/animal/${row.animalRefId ?? row.cowId}/milk-history` },
+        { key: 'history', label: phoneCopy.history, to: milkHistoryPath(row) },
       ].filter(Boolean),
       destructiveAction: { label: phoneCopy.deleteRecord, onClick: () => { closeSheet(); handleDeleteFromTable(row); } },
     };
@@ -496,7 +439,7 @@ export default function YieldLog() {
 
         <div className="hidden md:block">
         <GroupedDataTable
-          columns={COLUMNS}
+          columns={columns}
           rows={milkRows}
           getBucket={getBucket}
           groups={groupTotals.data}
@@ -506,9 +449,7 @@ export default function YieldLog() {
           renderRow={renderRow}
           renderCard={renderNoCard}
           tableFrom="md"
-          scroll
           headerVariant="neutral"
-          tableClassName={TABLE_MIN_WIDTH}
           loadState={yieldRows.loadState}
           error={yieldRowsError}
           onRetry={yieldRows.refetch}
