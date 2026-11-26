@@ -17,7 +17,9 @@ What changed for farmers and staff using Maziwa Smart. Newest first.
   bold, without icons or boxes.
 - **Who milked shows the person's name.** Where an account only has a phone number for a name,
   just its last 3 digits show (•••• 584), never the whole number.
-- Long cow names are cut short with "…"; point at one, or tab to it, to see it in full.
+- Long cow names are cut short with "…" in the table; point at one, or tab to it, to see it
+  in full. The arrow at the start of the row, and on phones the record's details, always show
+  the whole name, with the ear tag kept on one line.
 - Today's group is marked "Today", on the table and on phones.
 
 ### Production Log on phones
