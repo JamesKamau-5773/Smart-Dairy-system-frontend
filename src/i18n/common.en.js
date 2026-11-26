@@ -128,6 +128,7 @@ export const commonCopy = {
     countUnavailable: 'count not available',
     totalsFailed: 'Group totals couldn’t load, so headers show —.',
     ungrouped: 'Date group not available',
+    today: 'Today',
     emptyDay: 'No records loaded for this day.',
   },
 

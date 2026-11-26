@@ -77,6 +77,8 @@ export const productionGroupConfig = {
   levelIndent: { year: 'pl-4', month: 'pl-8', day: 'pl-12' },
   chevronClassName: 'text-brand',
   cellClassName: '!px-4',
+  // The farm's current day reads "Today" (table and phone cards).
+  markToday: true,
   // Desktop table: litres under the Total (L) column (the header names the unit), the entry
   // count next to the label.
   columnTotals: {

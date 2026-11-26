@@ -27,6 +27,25 @@ export function todayLocalIso(now = new Date()) {
   return farmDateFormat ? farmDateFormat.format(now) : asLocalIso(now).slice(0, 10);
 }
 
+// The farm's day as the backend decides it (`/auth/me` → `farm_today`, clock.py's farm_today()),
+// once the backend sends it (BR-035).
+let backendFarmToday = null;
+
+/** Called by the session with the backend's `farm_today` (YYYY-MM-DD); anything else is ignored. */
+export function setFarmToday(value) {
+  backendFarmToday = /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? '')) ? String(value) : null;
+}
+
+/**
+ * The farm's current day (YYYY-MM-DD), for marking "Today": the backend's `farm_today` when
+ * it has sent one.
+ */
+export function farmToday() {
+  // TODO(BR-035): until /auth/me sends `farm_today`, this falls back to the device's clock read
+  // in the backend's farm timezone (`farm_timezone`); drop the fallback once it does.
+  return backendFarmToday ?? todayLocalIso();
+}
+
 /**
  * A moment's clock time on the farm, "06:12" (24-hour), in the farm's timezone from the
  * backend (the device's until it is known); null when it can't be read.
