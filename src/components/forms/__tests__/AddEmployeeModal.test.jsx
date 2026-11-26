@@ -10,7 +10,7 @@ describe('AddEmployeeModal', () => {
     const host = document.createElement('div');
     document.body.appendChild(host);
 
-    render(<AddEmployeeModal isOpen onClose={vi.fn()} onSave={vi.fn()} />, { container: host });
+    render(<AddEmployeeModal isOpen canGiveAccess onClose={vi.fn()} onSave={vi.fn()} />, { container: host });
 
     const dialog = screen.getByRole('dialog', { name: 'Add employee' });
     // BaseModal: the dialog sits in a full-screen overlay portalled to <body>.

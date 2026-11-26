@@ -66,6 +66,14 @@ export const commonCopy = {
     signOut: 'Sign out instead',
   },
 
+  // The X-Tenant-ID the page sent no longer matches the account (403, then /me says another
+  // workspace): the farm the page was showing is gone for this person.
+  farmUnavailable: {
+    title: 'This farm is no longer available to you',
+    message: 'Your account now opens a different farm. Continue to see it.',
+    continue: 'Continue',
+  },
+
   queue: {
     title: 'Changes saved on this phone',
     intro: 'Changes saved on this phone are sent automatically when your connection returns.',
@@ -78,6 +86,8 @@ export const commonCopy = {
       finance: 'Money record',
       other: 'Saved change',
     },
+    signInToSave: 'Sign in to save',
+    awaitingSignIn: 'Not sent yet: sign in again and it is sent.',
     rejected: (detail) => `This change wasn’t accepted. ${detail} Correct the details on the right page, then remove this saved copy if you no longer need it.`,
     removeQuestion: 'Remove this unsent change?',
     keep: 'Keep',
@@ -114,7 +124,7 @@ export const commonCopy = {
     loadFailed: 'Couldn’t load totals.',
     refreshFailed: 'Couldn’t refresh.',
     checkConnection: 'Check your connection.',
-    asOf: (time) => `As of ${time}`,
+    updated: (ago) => `Updated ${ago.toLowerCase()}`,
     scope: (label) => `Totals for ${label}`,
     // The phone layout's caption over the figures: "Summary · 2026".
     caption: (label) => `Summary · ${label}`,

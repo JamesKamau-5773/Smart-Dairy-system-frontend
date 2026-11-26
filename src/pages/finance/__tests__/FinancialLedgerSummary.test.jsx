@@ -21,7 +21,7 @@ vi.mock('../../../hooks/useTenant', () => ({
 vi.mock('../../../lib/localDate', async (importOriginal) => ({ ...(await importOriginal()), todayLocalIso: () => '2026-11-16' }));
 
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { role: 'FARMER' } }),
+  useAuth: () => ({ currentUser: { role: 'FARMER', capabilities: OWNER_CAPABILITIES } }),
 }));
 
 vi.mock('../../../lib/backendApi', () => ({
@@ -34,6 +34,7 @@ vi.mock('../../../lib/backendApi', () => ({
 import FinancialLedger from '../FinancialLedger';
 import { stubMatchMedia, unstubMatchMedia } from '../../../test/matchMedia';
 import { TABLE_QUERY } from '../../../hooks/useMediaQuery';
+import { OWNER_CAPABILITIES } from '../../../test/capabilities';
 
 const allAccountsResponse = {
   items: [],

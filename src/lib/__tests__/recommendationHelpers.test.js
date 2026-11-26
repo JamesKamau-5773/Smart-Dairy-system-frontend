@@ -26,17 +26,47 @@ describe('getMpesaCodeError', () => {
 });
 
 describe('offline queue and expired sessions', () => {
-  it('keeps a change pending (not "needs attention") when the server says the session ended', async () => {
+  const sessionEnded = () => Object.assign(new Error('Unauthorized'), {
+    response: { status: 401, data: { code: 'UNAUTHENTICATED', error: 'Token has expired', details: { reason: 'expired' } } },
+  });
+
+  it('keeps a change on the phone as "sign in to save" (never "needs attention") when the session ended', async () => {
     sessionStorage.setItem('jivu_user', JSON.stringify({ id: 7, tenant_id: 11, farm_id: 13 }));
     for (const entry of await offlineQueue.getAll()) await offlineQueue.remove(entry.id);
     await offlineQueue.enqueue({ cowId: 'C-1', volume: 4, session: 'morning', milkingDate: '2026-06-02' });
-    vi.spyOn(apiClient, 'request').mockRejectedValue(Object.assign(new Error('Unauthorized'), { response: { status: 401, data: {} } }));
+    await offlineQueue.enqueue({ cowId: 'C-2', volume: 5, session: 'morning', milkingDate: '2026-06-02' });
+    const request = vi.spyOn(apiClient, 'request').mockRejectedValue(sessionEnded());
 
     await offlineQueue.flush();
-    const [entry] = await offlineQueue.getAll();
+    const entries = await offlineQueue.getAll();
 
-    expect(entry.status).toBe('PENDING');
+    // The first refusal stops the run: the second change isn't sent into the same 401.
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(entries[0].status).toBe('AWAITING_SIGN_IN');
+    expect(entries[0].nextAttemptAt).toBeNull();
+    expect(entries.some((entry) => entry.status === 'NEEDS_ATTENTION')).toBe(false);
+
+    // Not retried on a timer while signed out.
+    await offlineQueue.flush();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect((await offlineQueue.getAll())[0].status).toBe('AWAITING_SIGN_IN');
+
     vi.restoreAllMocks();
-    await offlineQueue.remove(entry.id);
+    for (const entry of await offlineQueue.getAll()) await offlineQueue.remove(entry.id);
+  });
+
+  it('sends the waiting changes once the farmer has signed in again', async () => {
+    sessionStorage.setItem('jivu_user', JSON.stringify({ id: 7, tenant_id: 11, farm_id: 13 }));
+    for (const entry of await offlineQueue.getAll()) await offlineQueue.remove(entry.id);
+    await offlineQueue.enqueue({ cowId: 'C-1', volume: 4, session: 'morning', milkingDate: '2026-06-02' });
+    const request = vi.spyOn(apiClient, 'request').mockRejectedValueOnce(sessionEnded()).mockResolvedValue({ data: {} });
+    await offlineQueue.flush();
+    expect((await offlineQueue.getAll())[0].status).toBe('AWAITING_SIGN_IN');
+
+    await offlineQueue.resumeAfterSignIn();
+
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(await offlineQueue.getAll()).toHaveLength(0);
+    vi.restoreAllMocks();
   });
 });

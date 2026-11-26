@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
@@ -25,7 +25,7 @@ import { enumLabel } from '../../lib/enumLabel';
 
 // TODO(BR-013): the daily totals for the chart are added up here from the cow's sessions; the
 // backend should return the daily series with the history.
-export function buildMilkYieldTrend(sessions, range = 'all') {
+function buildMilkYieldTrend(sessions, range = 'all') {
   const dailyTotals = sessions.reduce((totals, entry) => {
     const date = String(entry.date ?? '').slice(0, 10);
     const liters = Number(entry.liters);

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { allVersions, localePath } from '../pages.js';
 import { navigateFallbackDenylist, precacheIgnores } from '../../../vite.config.js';
+import { isSharedStatementPath } from '../../lib/sharedStatementRoute.js';
 
 const deniesFallback = (pathname) => navigateFallbackDenylist.some((pattern) => pattern.test(pathname));
 
@@ -12,6 +13,12 @@ describe('service worker navigation fallback', () => {
 
   it('leaves files and /.well-known/ to the network', () => {
     ['/robots.txt', '/sitemap.xml', '/llms.txt', '/.well-known/ard.json', '/index.html'].forEach((pathname) => expect(deniesFallback(pathname), pathname).toBe(true));
+  });
+
+  it('leaves a shared statement to the network, and the page never registers the worker', () => {
+    expect(deniesFallback('/shared/statement/abc123')).toBe(true);
+    expect(isSharedStatementPath('/shared/statement/abc123')).toBe(true);
+    ['/dashboard', '/finance/customers/7', '/shared'].forEach((pathname) => expect(isSharedStatementPath(pathname), pathname).toBe(false));
   });
 
   it('still answers app routes with app.html offline', () => {

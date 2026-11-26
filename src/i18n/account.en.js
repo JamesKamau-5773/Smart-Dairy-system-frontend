@@ -34,9 +34,6 @@ export const accountCopy = {
     emailLinkFailed: 'We couldn’t send the link. Try again later.',
     emailChanged: (email) => `Your details are saved. We sent a verification link to ${email}.`,
     errors: {
-      PHONE_IN_USE: 'Another account already uses this phone number.',
-      EMAIL_IN_USE: 'Another account already uses this email.',
-      INVALID_PHONE: 'Enter a Kenyan mobile number, for example 0712 345 678.',
       nameTooLong: 'Use 120 characters or fewer.',
       farmLocationTooLong: 'Use 150 characters or fewer.',
     },
@@ -66,7 +63,6 @@ export const accountCopy = {
     set: 'Password set. You’ve been signed out on other devices.',
     errors: {
       currentRequired: 'Enter your current password.',
-      currentInvalid: 'That isn’t your current password.',
       newRequired: 'Enter a new password.',
       unchanged: 'Choose a password different from your current one.',
       mismatch: 'The passwords don’t match.',

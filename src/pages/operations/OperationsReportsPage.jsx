@@ -39,13 +39,6 @@ function formatNumber(value) {
 /** "1,234.5 L"; just "—" when unknown (no unit after a dash). */
 const formatLitresFigure = (value) => (toFigure(value) === null ? '—' : `${formatNumber(value)} L`);
 
-/** Adds figures from several buyers; unknown if any of them is unknown. */
-const sumFigures = (left, right) => {
-  const a = toFigure(left);
-  const b = toFigure(right);
-  return a === null || b === null ? null : a + b;
-};
-
 function normalizeSummary(payload = {}) {
   const summary = payload?.summary ?? payload ?? {};
 
@@ -70,9 +63,9 @@ function normalizeSummary(payload = {}) {
 }
 
 /**
- * Combines the backend's report responses into what the dashboard shows.
- * TODO(BR-012): with several buyers selected, their figures are added up here; the backend
- * should accept several buyer ids and return the combined figures.
+ * Combines the backend's report responses into what the dashboard shows. Buyer figures are the
+ * backend's for one buyer; with several buyers selected none are shown, never a sum made here.
+ * TODO(BR-012): the backend should accept several buyer ids and return the combined figures.
  */
 function combineDashboardData({
   ledger: ledgerData,
@@ -80,35 +73,21 @@ function combineDashboardData({
   dairyEconomics: dairyEconomicsData,
   buyerPerformance: buyerPerformanceData,
 }) {
-  const aggregatedBuyerPerformance = buyerPerformanceData.length
-    ? buyerPerformanceData.reduce((summary, buyerSummary) => ({
-        buyer: buyerSummary?.buyer ?? summary.buyer,
-        summary: {
-          milk_delivered_liters: sumFigures(summary.summary?.milk_delivered_liters, buyerSummary?.summary?.milk_delivered_liters),
-          revenue_kes: sumFigures(summary.summary?.revenue_kes, buyerSummary?.summary?.revenue_kes),
-          amount_paid_kes: sumFigures(summary.summary?.amount_paid_kes, buyerSummary?.summary?.amount_paid_kes),
-          outstanding_balance_kes: sumFigures(summary.summary?.outstanding_balance_kes, buyerSummary?.summary?.outstanding_balance_kes),
-        },
-        daily_records: [...(summary.daily_records ?? []), ...(buyerSummary?.daily_records ?? [])],
-      }), {
-        summary: { milk_delivered_liters: 0, revenue_kes: 0, amount_paid_kes: 0, outstanding_balance_kes: 0 },
-        daily_records: [],
-      })
-    : null;
+  const oneBuyerPerformance = buyerPerformanceData.length === 1 ? buyerPerformanceData[0] : null;
 
   // Combine raw summaries before normalizing to prevent overwriting with zeroes
   const combinedSummary = {
     ...(ledgerData?.summary || {}),
     ...(milkInventoryData?.summary || {}),
     ...(dairyEconomicsData?.summary || {}),
-    ...(aggregatedBuyerPerformance?.summary || {}),
+    ...(oneBuyerPerformance?.summary || {}),
   };
 
   return {
     ledger: ledgerData,
     milkInventory: milkInventoryData,
     dairyEconomics: dairyEconomicsData,
-    buyerPerformance: aggregatedBuyerPerformance,
+    buyerPerformance: oneBuyerPerformance,
     summary: normalizeSummary(combinedSummary),
   };
 }

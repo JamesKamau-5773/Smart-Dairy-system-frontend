@@ -34,7 +34,8 @@ const INITIAL_STATE = {
   statutoryDeductionsEnabled: true,
 };
 
-export default function AddEmployeeModal({ isOpen, onClose, onSave }) {
+/** `canGiveAccess`: the backend lets this account give the new employee a login (`staff.onboard`). */
+export default function AddEmployeeModal({ isOpen, onClose, onSave, canGiveAccess = false }) {
   const copy = staffCopy.addForm;
   const [formData, setFormData] = useState(INITIAL_STATE);
   const [accessMode, setAccessMode] = useState(ACCESS_MODES.NONE);
@@ -177,38 +178,40 @@ export default function AddEmployeeModal({ isOpen, onClose, onSave }) {
           </div>
         </section>
 
-        <section>
-          <div className="mb-4 border-b border-slate-100 pb-3">
-            <div>
-              <h3 className="text-section-title text-slate-700">{copy.appAccess}</h3>
-              <p className="mt-1 text-meta text-slate-500">{copy.appAccessHint}</p>
-            </div>
-          </div>
-          <AccessProvisioningFields
-            mode={accessMode}
-            onModeChange={(mode) => { setAccessMode(mode); setErrors({}); }}
-            role={accessRole}
-            onRoleChange={(nextRole) => { setAccessRole(nextRole); setPageAccess(getDefaultStaffPageAccess(nextRole)); }}
-            phoneNumber={formData.phoneNumber}
-            password={temporaryPassword}
-            onPasswordChange={setTemporaryPassword}
-            errors={errors}
-            allowNoAccess
-          />
-          {accessMode !== ACCESS_MODES.NONE && (
-            <div className="mt-4 space-y-2 rounded-lg border border-slate-200 p-4">
-              <p className="text-body-strong text-slate-800">{copy.pages}</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {STAFF_PAGE_ACCESS_OPTIONS.map(({ key, label }) => (
-                  <label key={key} className="flex items-center gap-2 text-field-label text-ink-muted">
-                    <input type="checkbox" checked={pageAccess.includes(key)} onChange={(event) => setPageAccess((current) => event.target.checked ? [...current, key] : current.filter((entry) => entry !== key))} />
-                    {label}
-                  </label>
-                ))}
+        {canGiveAccess && (
+          <section>
+            <div className="mb-4 border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-section-title text-slate-700">{copy.appAccess}</h3>
+                <p className="mt-1 text-meta text-slate-500">{copy.appAccessHint}</p>
               </div>
             </div>
-          )}
-        </section>
+            <AccessProvisioningFields
+              mode={accessMode}
+              onModeChange={(mode) => { setAccessMode(mode); setErrors({}); }}
+              role={accessRole}
+              onRoleChange={(nextRole) => { setAccessRole(nextRole); setPageAccess(getDefaultStaffPageAccess(nextRole)); }}
+              phoneNumber={formData.phoneNumber}
+              password={temporaryPassword}
+              onPasswordChange={setTemporaryPassword}
+              errors={errors}
+              allowNoAccess
+            />
+            {accessMode !== ACCESS_MODES.NONE && (
+              <div className="mt-4 space-y-2 rounded-lg border border-slate-200 p-4">
+                <p className="text-body-strong text-slate-800">{copy.pages}</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {STAFF_PAGE_ACCESS_OPTIONS.map(({ key, label }) => (
+                    <label key={key} className="flex items-center gap-2 text-field-label text-ink-muted">
+                      <input type="checkbox" checked={pageAccess.includes(key)} onChange={(event) => setPageAccess((current) => event.target.checked ? [...current, key] : current.filter((entry) => entry !== key))} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
 
         {partialFailureMessage && (
           <div className="flex items-start gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-body text-amber-900" role="alert">

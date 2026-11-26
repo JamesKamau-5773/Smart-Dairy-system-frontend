@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTenant } from "../../hooks/useTenant";
-import { useAuth } from "../../contexts/AuthContext";
-import { canViewAdminControls } from "../../lib/roles";
+import { useCan } from "../../hooks/useCan";
+import { CAPABILITY } from "../../lib/capabilities";
 import { QUERY_KEYS } from "../../providers/QueryProvider";
 import { getApiErrorMessage, productionApi, safetyApi } from "../../lib/backendApi";
 import { AlertTriangle, CheckCircle, Clock, Flag, ShieldAlert } from "lucide-react";
@@ -66,8 +66,8 @@ const sessionOptions = () => PRODUCTION_SESSIONS.map((session) => [session, SESS
 
 export default function YieldLog() {
   const { tenantId, farmId } = useTenant();
-  const { currentUser } = useAuth();
-  const canVerify = canViewAdminControls(currentUser);
+  const can = useCan();
+  const canVerify = can(CAPABILITY.PRODUCTION_YIELD_VERIFY);
   const invalidateProduction = useInvalidateProduction();
   const queryClient = useQueryClient();
   const [showFastLog, setShowFastLog] = useState(false);

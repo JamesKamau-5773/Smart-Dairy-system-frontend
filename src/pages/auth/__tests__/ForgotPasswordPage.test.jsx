@@ -102,8 +102,9 @@ describe('ForgotPasswordPage', () => {
     fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '0712345678' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
-    expect(await screen.findByText('Too many attempts. Try again in 120 seconds.')).toBeTruthy();
-    expect((await screen.findByRole('button', { name: /Try again in \d+s/ })).disabled).toBe(true);
+    // Relative, in minutes once it is a minute or more (never a clock time).
+    expect(await screen.findByText('Too many attempts. Try again in 2 minutes.')).toBeTruthy();
+    expect((await screen.findByRole('button', { name: /Try again in 2 minutes/ })).disabled).toBe(true);
   });
 
   it('tells staff they can ask an administrator', async () => {

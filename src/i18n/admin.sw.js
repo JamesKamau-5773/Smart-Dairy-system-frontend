@@ -1,55 +1,9 @@
 /** Kiswahili for admin.en.js; keys and function arguments match the English file. */
 export const adminCopy = {
-  system: {
-    cards: {
-      coopSetup: { title: 'Kuanzisha Vyama vya Ushirika', description: 'Sajili vyama vya ushirika na udhibiti mwaliko wa kwanza wa umiliki.' },
-      operations: { title: 'Dashibodi ya Shamba', description: 'Ingia kwenye kituo cha shamba unapohitaji taarifa za uzalishaji za sasa.' },
-      security: { title: 'Usalama', description: 'Kagua ufikiaji wa mfumo, vidhibiti vya kuanzisha na upeo wa mfumo.' },
-    },
-    badge: 'Msimamizi wa Mfumo',
-    title: 'Dashibodi ya Msimamizi wa Mfumo',
-    subtitle: 'Sehemu hii ni ya mmiliki wa mfumo pekee. Itumie kusimamia vyama vya ushirika, kukagua ufikiaji wa mfumo, na kuingia kwenye shughuli za shamba inapohitajika.',
-    openCoopSetup: 'Fungua Kuanzisha Vyama',
-    control: 'Udhibiti',
-    roleNotes: 'Maelezo ya majukumu',
-    notes: [
-      'SUPER_ADMIN ni jukumu la juu la mfumo na halipaswi kuunganishwa na michakato ya msimamizi wa chama.',
-      'Kuingia kunapaswa kutumia jina la mtumiaji na nenosiri pekee.',
-      'Funguo za kuanzisha ziko tu kwenye njia za usajili zinazodhibitiwa na seva.',
-    ],
-    quickActions: 'Vitendo vya haraka',
-    manageCoops: 'Simamia Vyama vya Ushirika',
-    openOperations: 'Fungua Dashibodi ya Shamba',
-  },
-
-  coopSetup: {
-    created: 'Chama kimeundwa. Sasa ongeza mwaliko wa msimamizi wa kwanza.',
-    createFailed: 'Imeshindwa kuunda chama hiki. Angalia taarifa kisha ujaribu tena.',
-    needCoop: 'Unda chama kwanza kabla ya kumwalika msimamizi wa kwanza.',
-    inviteSent: 'Mwaliko wa msimamizi wa kwanza wa chama umetumwa.',
-    inviteFailed: 'Imeshindwa kutuma mwaliko wa msimamizi. Angalia taarifa kisha ujaribu tena.',
-    platformSetup: 'Kuanzisha mfumo',
-    createTitle: 'Unda chama cha ushirika',
-    createText: 'Wasimamizi wakuu wanaweza kuunda sehemu ya chama na kuweka umiliki mara moja kupitia mwaliko wa msimamizi wa kwanza.',
-    coopName: 'Jina la chama',
-    contactPhone: 'Simu ya mawasiliano',
-    creating: 'Inaunda chama…',
-    create: 'Unda chama',
-    step2: 'Hatua ya 2',
-    inviteTitle: 'Alika msimamizi wa kwanza',
-    inviteText: 'Tuma mwaliko ili msimamizi wa chama aweke nenosiri lake mwenyewe kupitia hatua za kudai akaunti.',
-    fullName: 'Jina kamili',
-    email: 'Barua pepe',
-    phone: 'Simu',
-    previewTitle: 'Onyesho la kiungo cha msimamizi wa kwanza',
-    previewText: 'Angalia kiungo kitakachotumiwa na msimamizi wa kwanza wa chama kabla ya kutuma mwaliko.',
-    sending: 'Inatuma mwaliko…',
-    send: 'Tuma mwaliko kwa msimamizi',
-    unlockHint: 'Unda chama kwanza ili uweze kumwalika msimamizi.',
-    statusTitle: 'Hali ya usajili',
-    nextBefore: 'Hatua inayofuata: wasimamizi wa chama wanaendelea kusajili wanachama kwenye ',
-    nextLink: 'usajili wa wanachama',
-    nextAfter: '.',
+  platform: {
+    title: 'Eneo la msimamizi wa mfumo linakuja hivi karibuni', // REVIEW
+    body: 'Zana za kusimamia vyama vya ushirika na mashamba zitakuwa programu tofauti. Hakuna cha kufanya hapa kwa sasa.', // REVIEW
+    signedInAs: (name) => `Umeingia kama ${name}, msimamizi wa mfumo.`, // REVIEW
   },
 
   members: {

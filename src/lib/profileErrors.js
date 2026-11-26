@@ -2,8 +2,9 @@
 // `fields`). Each message sits under its field; `general` is for everything else.
 import { accountCopy } from '../i18n/account';
 import { authCopy } from '../i18n/auth';
-import { getApiErrorBody, getApiErrorCode, isDemoRefusal } from './apiErrors';
-import { getPasswordViolationsFromError, getRetryAfterSeconds } from './authErrorMessages';
+import { errorsCopy } from '../i18n/errors';
+import { getApiErrorBody, getApiErrorCode, internalErrorMessage, isDemoRefusal, isInternalError, rateLimitMessage } from './apiErrors';
+import { getPasswordViolationsFromError } from './authErrorMessages';
 import { describeFieldDetail } from './serverFieldErrors';
 import { normalizeKenyanPhone } from './phone';
 
@@ -14,10 +15,8 @@ const isOffline = (error) => !error?.response;
 function generalMessage(error, fallback) {
   if (isDemoRefusal(error)) return null; // the app-wide sign-up prompt covers it
   if (isOffline(error)) return authCopy.errors.network;
-  if (error.response.status === 429) {
-    const seconds = getRetryAfterSeconds(error);
-    return seconds ? authCopy.errors.rateLimitedFor(seconds) : authCopy.errors.rateLimited;
-  }
+  if (error.response.status === 429) return rateLimitMessage(error);
+  if (isInternalError(error)) return internalErrorMessage(error);
   return fallback;
 }
 
@@ -29,8 +28,8 @@ export function describeProfileError(error) {
   const copy = accountCopy.details.errors;
   const code = getApiErrorCode(error);
   const fields = {};
-  if (code === 'PHONE_IN_USE' || code === 'INVALID_PHONE') fields.phone_number = copy[code];
-  if (code === 'EMAIL_IN_USE') fields.email = copy[code];
+  if (code === 'PHONE_IN_USE' || code === 'INVALID_PHONE') fields.phone_number = errorsCopy.codes[code];
+  if (code === 'EMAIL_IN_USE') fields.email = errorsCopy.codes[code];
   Object.entries(getApiErrorBody(error).fields ?? {}).forEach(([field, reason]) => {
     if (fields[field]) return;
     if (reason === 'too_long' && field === 'name') fields.name = copy.nameTooLong;
@@ -54,7 +53,7 @@ export function describePasswordError(error) {
   const violations = getPasswordViolationsFromError(error);
 
   if (code === 'PASSWORD_RESET_REQUIRED') return { fields, violations, general: null, resetRequired: true };
-  if (code === 'INVALID_CURRENT_PASSWORD') fields.current_password = copy.currentInvalid;
+  if (code === 'INVALID_CURRENT_PASSWORD') fields.current_password = errorsCopy.codes.INVALID_CURRENT_PASSWORD;
   if (code === 'WEAK_PASSWORD') {
     fields.new_password = (violations[0] && authCopy.password.errors[violations[0]]) || copy.weak;
   }

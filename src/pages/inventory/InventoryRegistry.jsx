@@ -13,13 +13,16 @@ import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/pop
 import DataWarningList from '../../components/inventory/DataWarningList';
 import { inventoryApi } from '../../lib/backendApi';
 import { getApiErrorBody, getApiErrorCode } from '../../lib/apiErrors';
-import { getFeedErrorMessage } from '../../lib/feedErrors';
+import { getApiErrorMessage } from '../../lib/apiErrors';
+import { errorsCopy } from '../../i18n/errors';
 import { getDataWarnings, isArchived } from '../../lib/inventoryItemRules';
 import { buildRestockMovement } from '../../lib/restockForm';
 import { buildStockOutMovement, isWriteOff } from '../../lib/stockChangeForm';
 import { isQueuedOffline, offlineFailureMessage, queuedOfflineMessage } from '../../lib/offlinePolicy';
 import { reportError } from '../../lib/telemetry';
-import { canManageInventoryItems } from '../../lib/permissions';
+import { canFixInventoryItems } from '../../lib/permissions';
+import { CAPABILITY } from '../../lib/capabilities';
+import { useCan } from '../../hooks/useCan';
 import { useAuth } from '../../contexts/AuthContext';
 import { useInventoryFilters } from '../../hooks/useInventoryFilters';
 import FilterPanel from '../../components/data/FilterPanel';
@@ -79,7 +82,12 @@ export default function InventoryRegistry() {
   const [stockDialog, setStockDialog] = useState(null);
   const confirmation = useConfirmation();
   const { currentUser } = useAuth();
-  const canManageItems = canManageInventoryItems(currentUser);
+  // Archive and restore follow /me `capabilities`; stock counts and data fixes have no
+  // capability yet (BR-037), so they keep the role rule in lib/permissions.js.
+  const can = useCan();
+  const canArchive = can(CAPABILITY.INVENTORY_ITEM_ARCHIVE);
+  const canRestore = can(CAPABILITY.INVENTORY_ITEM_RESTORE);
+  const canFixItems = canFixInventoryItems(currentUser);
   const itemActions = useInventoryItemActions();
 
   // The archived flag is part of the key, so both lists are cached and the
@@ -93,7 +101,7 @@ export default function InventoryRegistry() {
   const inventoryLoadState = getListLoadState(inventoryQuery);
 
   const showFailure = (error, fallback) => {
-    setErrorMessage(getFeedErrorMessage(error, fallback));
+    setErrorMessage(getApiErrorMessage(error, fallback));
     setShowError(true);
   };
 
@@ -176,10 +184,10 @@ export default function InventoryRegistry() {
     onError: async (error, { item }) => {
       // Items with history can't be deleted; archiving keeps the history and hides the item.
       // The backend may leave out `can_archive`; only an explicit false rules archiving out.
-      if (getApiErrorCode(error) === 'ITEM_IN_USE' && getApiErrorBody(error).can_archive !== false && canManageItems) {
+      if (getApiErrorCode(error) === 'ITEM_IN_USE' && getApiErrorBody(error).can_archive !== false && canArchive) {
         const archiveInstead = await confirmation.confirm({
           title: itemCopy.inUseTitle,
-          message: feedCopy.errors.codes.ITEM_IN_USE,
+          message: errorsCopy.codes.ITEM_IN_USE,
           confirmText: itemCopy.archiveInstead,
           type: 'warning',
         });
@@ -261,14 +269,14 @@ export default function InventoryRegistry() {
   // One action list for the desktop menu and the phone buttons.
   const getRowActions = (item) => {
     if (isArchived(item)) {
-      return canManageItems ? [{ key: 'restore', label: itemCopy.restore, onClick: () => itemActions.restore.mutate({ item }) }] : [];
+      return canRestore ? [{ key: 'restore', label: itemCopy.restore, onClick: () => itemActions.restore.mutate({ item }) }] : [];
     }
     return [
       { key: 'restock', label: feedCopy.inventory.restock, onClick: () => handleRestock(item) },
       { key: 'stock-out', label: stockOutCopy.action, onClick: () => setStockDialog({ kind: 'out', item }) },
-      ...(canManageItems ? [{ key: 'stock-count', label: stockCountCopy.action, onClick: () => setStockDialog({ kind: 'count', item }) }] : []),
+      ...(canFixItems ? [{ key: 'stock-count', label: stockCountCopy.action, onClick: () => setStockDialog({ kind: 'count', item }) }] : []),
       { key: 'edit', label: feedCopy.inventory.edit, onClick: () => handleEdit(item) },
-      ...(canManageItems ? [{ key: 'archive', label: itemCopy.archive, onClick: () => archiveItem(item) }] : []),
+      ...(canArchive ? [{ key: 'archive', label: itemCopy.archive, onClick: () => archiveItem(item) }] : []),
       { key: 'delete', label: feedCopy.inventory.delete, onClick: () => handleDelete(item), danger: true },
     ];
   };
@@ -288,7 +296,7 @@ export default function InventoryRegistry() {
         <div className="mt-2">
           <DataWarningList
             warnings={getDataWarnings(item)}
-            onApplyFix={canManageItems ? (code) => itemActions.applyDataFix.mutate({ item, code }) : undefined}
+            onApplyFix={canFixItems ? (code) => itemActions.applyDataFix.mutate({ item, code }) : undefined}
             pendingCode={pendingFixFor(item)}
           />
         </div>

@@ -6,8 +6,8 @@ import { offlineFailureMessage } from '../lib/offlinePolicy';
 import { correctionKind } from '../lib/ledgerCorrection';
 import { readAttachments } from '../lib/receiptAttachments';
 import { canSharePdf, downloadReceiptPdf, shareReceipt as sendReceipt } from '../lib/receipt';
-import { hasRole } from '../lib/roles';
-import { useAuth } from '../contexts/AuthContext';
+import { CAPABILITY } from '../lib/capabilities';
+import { useCan } from './useCan';
 import { useInvalidateLedger } from './usePeriodTotals';
 import { financeCopy } from '../i18n/finance';
 
@@ -18,7 +18,7 @@ import { financeCopy } from '../i18n/finance';
  */
 export function useLedgerRecordActions() {
   const copy = financeCopy.ledger;
-  const { currentUser } = useAuth();
+  const can = useCan();
   const invalidateLedger = useInvalidateLedger();
   const [receipt, setReceipt] = useState(null);
   const [isReceiptDownloading, setIsReceiptDownloading] = useState(false);
@@ -27,9 +27,9 @@ export function useLedgerRecordActions() {
   const receiptPdf = useRef({ id: null, blob: null });
   const [toCorrect, setToCorrect] = useState(null);
   const [photosFor, setPhotosFor] = useState(null);
-  // The backend lets the owner correct entries, and the owner or farm hands keep receipts.
-  const canCorrect = hasRole(currentUser, ['FARMER']);
-  const canUploadReceipts = hasRole(currentUser, ['FARMER', 'FARM_HAND']);
+  // What the backend lets this account do with an entry (/me `capabilities`).
+  const canCorrect = can(CAPABILITY.LEDGER_CORRECT);
+  const canUploadReceipts = can(CAPABILITY.LEDGER_RECEIPT_PHOTO_ADD);
   const correctableAs = (tx) => (canCorrect ? correctionKind(tx) : null);
 
   const correction = useMutation({

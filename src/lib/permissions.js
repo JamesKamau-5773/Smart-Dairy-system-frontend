@@ -1,34 +1,13 @@
-import {
-  canViewAdminControls,
-  getRoleSet,
-  hasRole as hasAnyRole,
-  isCooperativeAdmin,
-  isSuperAdmin,
-} from './roles';
+import { hasRole } from './roles';
 
-// Lightweight permission helpers to keep UI components SRP-compliant.
-export function isPrimaryAdmin(user) {
-  if (!user) return false;
-  if (user.isPrimaryAdmin === true || user.is_primary_admin === true) return true;
-  if (canViewAdminControls(user)) return true;
-  // canViewAdminControls only inspects the user's single primary role; also check the
-  // full role set so an 'admin' entry anywhere in a multi-role array still counts.
-  return getRoleSet(user).includes('ADMIN');
+// Role rules for actions the backend's capability list (/me `capabilities`, lib/capabilities.js)
+// doesn't cover yet. Each mirrors the backend route's role rule; the backend's answer stays the
+// final word. BR-037 asks for capabilities so these can go.
+
+// Data fixes on inventory items: `role_required(FARMER)` on the backend (app/api/inventory.py),
+// which every farm admin role passes. Staff still see the warnings. The Inventory page also uses
+// it for the stock count, which the backend allows farm hands too (POST /inventory/movements).
+// TODO(BR-037): an explicit page grant also passes on the backend; a role check can't see it.
+export function canFixInventoryItems(user) {
+  return hasRole(user, ['FARMER', 'FARM_ADMIN', 'ADMIN']);
 }
-
-export function hasRole(user, targetRole) {
-  if (!targetRole) return false;
-  return hasAnyRole(user, [targetRole]);
-}
-
-export function canAccessHerdsmanView(user) {
-  return isSuperAdmin(user) || isCooperativeAdmin(user) || hasAnyRole(user, ['FARMER', 'HERDSMAN']);
-}
-
-// Archive, restore and data fixes on inventory items are owner actions on the backend.
-// Staff still see the warnings; the backend's 403 stays the final word.
-export function canManageInventoryItems(user) {
-  return isSuperAdmin(user) || isCooperativeAdmin(user) || hasAnyRole(user, ['FARMER', 'FARM_ADMIN']);
-}
-
-export default { isPrimaryAdmin, hasRole, canAccessHerdsmanView, canManageInventoryItems };

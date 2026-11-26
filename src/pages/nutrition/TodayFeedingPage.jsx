@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react';
 import AlertBanner from '../../components/ui/AlertBanner';
 import InlineNotice from '../../components/ui/InlineNotice';
 import { nutritionApi } from '../../lib/backendApi';
-import { getFeedErrorMessage } from '../../lib/feedErrors';
+import { getApiErrorMessage } from '../../lib/apiErrors';
 import { feedingGroupLabel } from '../../lib/feedingGroups';
 import { getFeedingReadiness, isValidFeedAmount } from '../../lib/feedingToday';
 import { todayLocalIso } from '../../lib/localDate';
@@ -48,7 +48,7 @@ export default function TodayFeedingPage() {
       if (isQueuedOffline(result)) toast(queuedOfflineMessage());
       else toast.success(copy.recorded(amount, feedingGroupLabel(group)));
     },
-    onError: (error) => toast.error(getFeedErrorMessage(error, feedCopy.errors.recordFeeding)),
+    onError: (error) => toast.error(getApiErrorMessage(error, feedCopy.errors.recordFeeding)),
   });
 
   const today = todayQuery.data;
@@ -78,7 +78,7 @@ export default function TodayFeedingPage() {
       {todayQuery.isError && (
         <AlertBanner
           type="danger"
-          message={getFeedErrorMessage(todayQuery.error, feedCopy.errors.loadToday)}
+          message={getApiErrorMessage(todayQuery.error, feedCopy.errors.loadToday)}
           action={{ label: copy.retry, onClick: () => todayQuery.refetch() }}
         />
       )}

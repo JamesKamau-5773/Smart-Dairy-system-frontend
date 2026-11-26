@@ -34,7 +34,14 @@ describe('LoginPage', () => {
   beforeEach(() => {
     localStorage.clear();
     auth.login.mockReset();
+    auth.endedReason = null;
     setOnline(true);
+  });
+
+  it('says why the last session ended when the backend gave a workspace reason', () => {
+    auth.endedReason = 'tenant_changed';
+    renderLogin();
+    expect(screen.getByText('Your account was moved to another farm workspace. Log in again to open it.')).toBeTruthy();
   });
 
   it('labels its fields so tapping a label focuses the input', () => {
@@ -139,7 +146,7 @@ describe('LoginPage', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
 
-    const button = await screen.findByRole('button', { name: /Try again in \d+s/ });
+    const button = await screen.findByRole('button', { name: /Try again in \d+ seconds/ });
     expect(button.disabled).toBe(true);
   });
 

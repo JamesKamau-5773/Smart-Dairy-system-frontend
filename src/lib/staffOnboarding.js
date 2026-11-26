@@ -1,4 +1,5 @@
-import { hasRole, isCooperativeAdmin, isSuperAdmin } from './roles';
+import { normalizeRole } from './roles';
+import { can, CAPABILITY } from './capabilities';
 import { staffCopy } from '../i18n/staff';
 
 // Labels and descriptions are read from staffCopy when shown, so they follow the chosen language.
@@ -39,16 +40,18 @@ export function getDefaultStaffPageAccess(role) {
   return [...(DEFAULT_STAFF_PAGE_ACCESS[normalized] ?? [])];
 }
 
+/**
+ * The roles a member admin may give an invited member: the backend's `_assignable_roles_for`
+ * (app/api/tenant.py). Anyone with `members.invite` may give every member role, except that a
+ * FARM_ADMIN can't make another FARM_ADMIN.
+ * TODO(BR-037): the backend should send the assignable roles, so this role check can go.
+ */
 export function getAssignableFarmMemberRoles(actor) {
-  if (isSuperAdmin(actor) || isCooperativeAdmin(actor)) {
-    return FARM_MEMBER_ROLE_OPTIONS;
-  }
-
-  if (hasRole(actor, ['FARM_ADMIN'])) {
+  if (!can(actor, CAPABILITY.MEMBERS_INVITE)) return [];
+  if (normalizeRole(actor) === 'FARM_ADMIN') {
     return FARM_MEMBER_ROLE_OPTIONS.filter((option) => option.value !== 'FARM_ADMIN');
   }
-
-  return [];
+  return FARM_MEMBER_ROLE_OPTIONS;
 }
 
 export function resolveInviteClaimUrl(invite, origin = '') {

@@ -40,7 +40,12 @@ const advancePoll = () => act(() => vi.advanceTimersByTimeAsync(3000));
 
 describe('VerifyPhonePage', () => {
   beforeEach(() => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // Fake time moves only when the test (or Testing Library's waits) moves it. With
+    // shouldAdvanceTime it also followed the wall clock, so on a busy machine the 3 s status
+    // poll could fire by itself mid-test and a check counted one call too many.
+    vi.useFakeTimers();
+    // Testing Library advances fake timers while it waits only when it sees Jest's API.
+    vi.stubGlobal('jest', { advanceTimersByTime: (ms) => vi.advanceTimersByTime(ms) });
     sessionStorage.clear();
     vi.clearAllMocks();
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
@@ -60,6 +65,7 @@ describe('VerifyPhonePage', () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('asks for a code once and opens WhatsApp in a new tab with it pre-filled', async () => {

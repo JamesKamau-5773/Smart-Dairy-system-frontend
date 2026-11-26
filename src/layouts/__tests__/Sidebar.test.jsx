@@ -22,7 +22,7 @@ afterAll(() => { delete window.matchMedia; });
 // Staff accounts carry backend-assigned page_access; a herdsman gets the FARM_HAND defaults.
 const herdsman = {
   name: 'Herdsman',
-  role: 'Herdsman',
+  role: 'FARM_HAND',
   tenant_id: 't1',
   farm_id: 'f1',
   farm_name: 'F1',
@@ -82,8 +82,8 @@ describe('Sidebar', () => {
     expect(screen.getAllByRole('link', { name: 'Staff Registry' }).length).toBeGreaterThan(0);
   });
 
-  it('shows Customer Management for primary admin', () => {
-    renderAs({ name: 'Admin', role: 'PRIMARY_ADMIN', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' });
+  it('shows Customer Management for a cooperative admin', () => {
+    renderAs({ name: 'Admin', role: 'ADMIN', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' });
     expect(screen.getAllByRole('link', { name: 'Customer Management' }).length).toBeGreaterThan(0);
   });
 
@@ -99,7 +99,7 @@ describe('Sidebar', () => {
 });
 
 describe('Sidebar section headers', () => {
-  const farmer = { name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' };
+  const farmer = { name: 'Farmer', role: 'FARMER', tenant_type: 'single', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' };
 
   it('all start folded on desktop, with only the ungrouped links showing', () => {
     renderAs(farmer, { unfold: false });
@@ -158,7 +158,7 @@ describe('Sidebar section icons', () => {
 });
 
 describe('Sidebar phone drawer', () => {
-  const farmer = { name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' };
+  const farmer = { name: 'Farmer', role: 'FARMER', tenant_type: 'single', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' };
 
   it('closes on Escape and keeps Tab inside while open', async () => {
     const { fireEvent } = await import('@testing-library/react');

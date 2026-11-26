@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useOnValueChange } from '../../hooks/useOnValueChange';
 import { AlertTriangle } from 'lucide-react';
 import { calculateRecipeMetrics, validateRecipe } from '../../services/NutritionalCalculator';
 import DataWarningList from '../../components/inventory/DataWarningList';
@@ -141,6 +142,9 @@ function MetricsFooter({ metrics }) {
   );
 }
 
+// While the parent holds the ingredients, the starting list isn't followed.
+const CONTROLLED = Symbol('controlled');
+
 export default function RecipeBuilder({
   recipeType,
   initialIngredients,
@@ -159,24 +163,18 @@ export default function RecipeBuilder({
     ? Number(targetProtein)
     : config.targetProtein;
   const isControlledIngredients = Array.isArray(controlledIngredients);
-  const [ingredients, setIngredients] = useState(initialIngredients || []);
+  // Uncontrolled ingredients and the batch size follow the props they start from.
+  const [ingredients, setIngredients] = useState(() => (Array.isArray(initialIngredients) ? initialIngredients : []));
   const [batchSize, setBatchSize] = useState(resolveBatchSize(initialBatchSize, config.defaultBatchSize));
+  useOnValueChange(isControlledIngredients ? CONTROLLED : initialIngredients, (next) => {
+    if (next !== CONTROLLED) setIngredients(Array.isArray(next) ? next : []);
+  });
+  useOnValueChange(`${recipeType}|${initialBatchSize}|${config.defaultBatchSize}`, () => {
+    setBatchSize(resolveBatchSize(initialBatchSize, config.defaultBatchSize));
+  });
   const activeIngredients = isControlledIngredients
     ? (Array.isArray(controlledIngredients) ? controlledIngredients : [])
     : ingredients;
-
-  useEffect(() => {
-    if (isControlledIngredients) {
-      return;
-    }
-
-    setIngredients(Array.isArray(initialIngredients) ? initialIngredients : []);
-  }, [initialIngredients, isControlledIngredients]);
-
-  useEffect(() => {
-    const nextBatchSize = resolveBatchSize(initialBatchSize, config.defaultBatchSize);
-    setBatchSize((currentBatchSize) => (currentBatchSize === nextBatchSize ? currentBatchSize : nextBatchSize));
-  }, [recipeType, initialBatchSize, config.defaultBatchSize]);
 
   useEffect(() => {
     if (isControlledIngredients) {

@@ -1,4 +1,4 @@
-import React, { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { toLocalIsoDate } from '../../lib/localDate';
 
@@ -98,10 +98,9 @@ export default function GroupedDateRows({ items, getDate, renderItem, renderGrou
     ]
     : [];
   const [expanded, setExpanded] = useState(() => new Set(latestKeys));
-
-  useEffect(() => {
-    if (latestKeys.length > 0 && expanded.size === 0) setExpanded(new Set(latestKeys));
-  }, [latestKeys, expanded.size]);
+  // Rows that arrive after the first render (or after everything was folded) open the latest
+  // date again, before the screen paints.
+  if (latestKeys.length > 0 && expanded.size === 0) setExpanded(new Set(latestKeys));
 
   const toggle = (key) => {
     setExpanded((current) => {
@@ -151,4 +150,3 @@ export default function GroupedDateRows({ items, getDate, renderItem, renderGrou
   });
 }
 
-export { getDateParts };

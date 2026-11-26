@@ -1,7 +1,7 @@
 import axios from 'axios';
 import apiClient, { resolveBackendAssetUrl } from './apiClient';
 import { httpClientConfig } from './httpClientConfig';
-import { getPermissionSet, getRoleSet, normalizeRole } from './roles';
+import { normalizeRole } from './roles';
 import { API_CONTRACTS, validateResponse } from './apiContracts';
 import { buildCalfMilkFeedPayload, normalizeMilkDisposition } from './milkDisposition';
 import { API_BASE_URL, BACKEND_BASE_URL } from './apiBaseUrl';
@@ -10,10 +10,12 @@ import { toLoginPayload } from './identifier';
 
 import { normalizeNutritionRequestPayload } from './feedUtils';
 import { todayLocalIso } from './localDate';
-import { getApiErrorCode, getPlanErrorMessage } from './apiErrors';
+import { getApiErrorMessage } from './apiErrors';
 import { notifyDemoRefusal } from './demoRefusal';
-import { errorsCopy } from '../i18n/errors';
-import { getLocale } from '../i18n/locale';
+import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
+// The one error reader lives in apiErrors.js; pages import it from here as well.
+export { getApiErrorMessage };
+
 const HEALTH_BASE_URL = BACKEND_BASE_URL;
 
 const authClient = axios.create({
@@ -32,9 +34,8 @@ authClient.interceptors.request.use((config) => {
       config.headers['Authorization'] = `Bearer ${session.token}`;
     }
 
-    const scopedTenantId = session?.tenant_id ?? session?.cooperative_id;
-    if (scopedTenantId) {
-      config.headers['X-Tenant-ID'] = scopedTenantId;
+    if (session?.tenant_id) {
+      config.headers['X-Tenant-ID'] = session.tenant_id;
     }
 
     if (session?.farm_id) {
@@ -49,6 +50,7 @@ authClient.interceptors.request.use((config) => {
 // prompt as everywhere else.
 authClient.interceptors.response.use((response) => response, (error) => {
   notifyDemoRefusal(error);
+  if (notifyPlatformRefusal(error)) return heldRequest();
   return Promise.reject(error);
 });
 
@@ -145,6 +147,9 @@ export function withCurrentToken(data, currentToken) {
   return { ...data, token: currentToken };
 }
 
+// Role fields older frontend versions worked out from the role and saved with the session.
+const DERIVED_ROLE_FIELDS = Object.freeze(['role_set', 'permission_set', 'organization_role', 'operational_role', 'farm_role']);
+
 /**
  * `allowCookieSession` accepts a response without a token as long as it names a
  * user: the browser is then authenticated by the HttpOnly cookie alone (Google
@@ -175,29 +180,21 @@ export function normalizeSessionUser(payload, { allowCookieSession = false } = {
     };
   }
 
-  const tenantId = session.tenant_id ?? session.tenantId ?? session.cooperative_id ?? session.cooperativeId ?? null;
-  const tenantName = session.tenant_name ?? session.tenantName ?? session.cooperative_name ?? session.cooperativeName ?? null;
-  const cooperativeId = session.cooperative_id ?? session.cooperativeId ?? session.tenant_id ?? session.tenantId ?? null;
-  const cooperativeName = session.cooperative_name ?? session.cooperativeName ?? session.tenant_name ?? session.tenantName ?? null;
-  const roleSet = getRoleSet(session);
-  const permissionSet = getPermissionSet(session);
-  const organizationRole = session.organization_role
-    ?? session.organizational_role
-    ?? session.org_role
-    ?? normalizeRole(session);
-  const operationalRole = session.operational_role
-    ?? session.farm_role
-    ?? roleSet.find((role) => !['SUPER_ADMIN', 'ADMIN', 'FARM_ADMIN'].includes(role))
-    ?? null;
+  // The workspace is always `tenant_id`. `cooperative_id`/`cooperative_name` are set by the
+  // backend for a cooperative only (B8), and never filled in from the tenant here.
+  const tenantId = session.tenant_id ?? session.tenantId ?? null;
+  const tenantName = session.tenant_name ?? session.tenantName ?? null;
+  const cooperativeId = session.cooperative_id ?? session.cooperativeId ?? null;
+  const cooperativeName = session.cooperative_name ?? session.cooperativeName ?? null;
+  // The role is the backend's `role`, unchanged; anything else is no role (lib/roles.js).
+  // Role fields the frontend used to derive (role_set, organization_role, …) are dropped, so a
+  // session saved by an older version can't carry them back in.
+  const backendFields = { ...session };
+  DERIVED_ROLE_FIELDS.forEach((field) => { delete backendFields[field]; });
 
   return {
-    ...session,
+    ...backendFields,
     role: normalizeRole(session),
-    role_set: roleSet,
-    permission_set: permissionSet,
-    organization_role: organizationRole,
-    operational_role: operationalRole,
-    farm_role: session.farm_role ?? operationalRole,
     token: session.token ?? session.access_token ?? session.accessToken ?? payload?.token ?? payload?.access_token ?? payload?.accessToken ?? null,
     tenant_id: tenantId,
     tenant_name: tenantName,
@@ -214,26 +211,18 @@ export function normalizeSessionUser(payload, { allowCookieSession = false } = {
 
 export function normalizeTenantProfile(payload, fallback = {}) {
   const profile = toObject(payload) ?? {};
-  const tenantId = profile.tenant_id ?? profile.tenantId ?? profile.cooperative_id ?? profile.cooperativeId ?? fallback.tenant_id ?? fallback.cooperative_id ?? null;
-  const tenantName = profile.tenant_name ?? profile.tenantName ?? profile.cooperative_name ?? profile.cooperativeName ?? fallback.tenant_name ?? fallback.cooperative_name ?? null;
-
-  const mergedRoleSource = { ...fallback, ...profile };
-  const roleSet = getRoleSet(mergedRoleSource);
-  const permissionSet = getPermissionSet(mergedRoleSource);
+  const tenantId = profile.tenant_id ?? profile.tenantId ?? fallback.tenant_id ?? null;
+  const tenantName = profile.tenant_name ?? profile.tenantName ?? fallback.tenant_name ?? null;
 
   return {
     ...fallback,
     ...profile,
     role: normalizeRole(profile.role ? profile : fallback),
-    role_set: roleSet,
-    permission_set: permissionSet,
-    organization_role: profile.organization_role ?? profile.organizational_role ?? profile.org_role ?? fallback.organization_role ?? fallback.organizational_role ?? normalizeRole(mergedRoleSource),
-    operational_role: profile.operational_role ?? profile.farm_role ?? fallback.operational_role ?? fallback.farm_role ?? roleSet.find((role) => !['SUPER_ADMIN', 'ADMIN', 'FARM_ADMIN'].includes(role)) ?? null,
-    farm_role: profile.farm_role ?? profile.operational_role ?? fallback.farm_role ?? fallback.operational_role ?? null,
     tenant_id: tenantId,
-    cooperative_id: profile.cooperative_id ?? profile.cooperativeId ?? tenantId,
+    // Set by the backend for a cooperative only (B8).
+    cooperative_id: profile.cooperative_id ?? profile.cooperativeId ?? fallback.cooperative_id ?? null,
     tenant_name: tenantName,
-    cooperative_name: profile.cooperative_name ?? profile.cooperativeName ?? tenantName,
+    cooperative_name: profile.cooperative_name ?? profile.cooperativeName ?? fallback.cooperative_name ?? null,
     tenant_type: profile.tenant_type ?? profile.tenantType ?? fallback.tenant_type ?? 'single',
     farm_id: profile.farm_id ?? profile.farmId ?? fallback.farm_id ?? null,
     farm_name: profile.farm_name ?? profile.farmName ?? fallback.farm_name ?? null,
@@ -406,75 +395,6 @@ export function normalizeInventoryItem(item = {}) {
     is_active: item.is_active ?? item.isActive ?? true,
     data_warnings: Array.isArray(item.data_warnings) ? item.data_warnings : [],
   };
-}
-
-/**
- * A message for a failed request, chosen by the backend's error `code` first, then the HTTP
- * status. The backend's own `error` text is English, so it is shown only to English readers and
- * only where the code alone says little (validation, conflicts); Kiswahili readers get the
- * translated message for the code or status instead.
- *
- * @param {unknown} error The failed request.
- * @param {string} [fallback] What to say when nothing more specific is known.
- * @returns {string}
- */
-export function getApiErrorMessage(error, fallback = errorsCopy.fallback) {
-  // Plan, subscription and demo refusals read the same on every page.
-  const planMessage = getPlanErrorMessage(error);
-  if (planMessage) return planMessage;
-  const code = getApiErrorCode(error);
-  if (code && errorsCopy.codes[code]) return errorsCopy.codes[code];
-
-  const status = error?.response?.status;
-  const responseData = error?.response?.data;
-  const explicitMessage = typeof responseData === 'string'
-    ? responseData
-    : responseData?.message ?? responseData?.error ?? responseData?.detail ?? responseData?.details ?? null;
-  const displayMessage = typeof explicitMessage === 'string'
-    ? explicitMessage
-    : typeof explicitMessage?.message === 'string'
-      ? explicitMessage.message
-      : null;
-  const technicalMessage = /sql|database|constraint|integrity|traceback|exception|stack trace|foreign key|not null|unique key|relation .* does not exist|column .* does not exist|sqlalchemy|sqlite|psycopg|request failed with status code|network error/i;
-  // English free text from the server or the app: only for English readers, and only when safe.
-  const usableText = (message) => getLocale() === 'en'
-    && typeof message === 'string'
-    && message.trim().length > 0
-    && message.trim().length <= 240
-    && !technicalMessage.test(message);
-
-  if (!error?.response) {
-    if (error?.isAxiosError || error?.code === 'ERR_NETWORK' || error?.code === 'ECONNABORTED') {
-      return errorsCopy.network;
-    }
-    if (usableText(error?.message)) return error.message;
-    return fallback || errorsCopy.generic;
-  }
-
-  if (status >= 500) {
-    return fallback || errorsCopy.server;
-  }
-
-  if ([400, 422].includes(status)) {
-    if (usableText(displayMessage)) return displayMessage.trim();
-    const fieldDetail = explicitMessage && typeof explicitMessage === 'object'
-      ? explicitMessage.message
-      : null;
-    if (usableText(fieldDetail)) return fieldDetail.trim();
-    return errorsCopy.validation;
-  }
-
-  if (status === 409) {
-    return usableText(displayMessage) ? displayMessage.trim() : errorsCopy.conflict;
-  }
-
-  if (status === 401) return errorsCopy.unauthenticated;
-  if (status === 403) return errorsCopy.forbidden;
-  if (status === 404) return errorsCopy.notFound;
-  if (status === 429) return errorsCopy.rateLimited;
-
-  if (usableText(displayMessage)) return displayMessage.trim();
-  return fallback || errorsCopy.generic;
 }
 
 export function normalizeMedicalRecord(record = {}) {
@@ -941,7 +861,35 @@ export const authApi = {
   confirmEmailVerification(token) {
     return authClient.post('/auth/email/verification/confirm', { token }).then((response) => response.data);
   },
+
+  // Platform admin two-factor sign-in (backend docs/platform-admin.md). Confirm and verify answer
+  // with a NEW session in the login shape (the pre-2FA token is revoked): the caller stores it in
+  // place of the current one.
+  /** Starts enrolment: `{ secret, otpauth_uri }`. Only while not enrolled. */
+  mfaStartEnrolment() {
+    return authClient.post('/auth/mfa/enrollment').then((response) => response.data);
+  },
+  /** Finishes enrolment with a code from the app: `{ session, recoveryCodes }` (10 codes, shown once). */
+  mfaConfirmEnrolment(code) {
+    return authClient.post('/auth/mfa/enrollment/confirm', { code })
+      .then((response) => splitRecoveryCodes(response.data));
+  },
+  /** Passes 2FA with a TOTP `code` or a `recoveryCode`: `{ session }`. */
+  mfaVerify({ code, recoveryCode } = {}) {
+    const body = code ? { code } : { recovery_code: recoveryCode };
+    return authClient.post('/auth/mfa/verify', body)
+      .then((response) => ({ session: normalizeSessionUser(response.data, { allowCookieSession: true }) }));
+  },
 };
+
+// The recovery codes travel with the new session but must never be saved with it.
+export function splitRecoveryCodes(data) {
+  const { recovery_codes: recoveryCodes, ...sessionData } = data ?? {};
+  return {
+    session: normalizeSessionUser(sessionData, { allowCookieSession: true }),
+    recoveryCodes: Array.isArray(recoveryCodes) ? recoveryCodes.map(String) : [],
+  };
+}
 
 // Period totals (docs/contracts/period-totals.md). Transport only: every figure is
 // computed by the backend and returned as-is; adapters in lib/periodTotals.js map it.
@@ -1097,28 +1045,6 @@ export const tenantApi = {
 };
 
 export const onboardingApi = {
-  createCooperative(payload) {
-    return apiClient.post('/tenant/cooperatives', payload).then((response) => toObject(response.data));
-  },
-
-  createFirstAdmin(cooperativeId, payload) {
-    return requestWithFallback(apiClient, [
-      {
-        method: 'post',
-        url: `/tenant/cooperatives/${cooperativeId}/admins`,
-        data: payload,
-      },
-      {
-        method: 'post',
-        url: `/tenant/cooperatives/${cooperativeId}/invites`,
-        data: {
-          ...payload,
-          role: payload?.role ?? 'COOP_ADMIN',
-        },
-      },
-    ]).then((response) => toObject(response.data));
-  },
-
   inviteMember(payload) {
     return requestWithFallback(apiClient, [
       {
@@ -1304,7 +1230,8 @@ export const financeApi = {
   listBuyers() {
     return apiClient.get('/buyers').then((response) => toArray(response.data));
   },
-  getBuyerProfile(buyerId) {
+  /** One buyer (B1): the same object as an item of listBuyers, archived buyers included. */
+  getBuyer(buyerId) {
     return apiClient.get(`/buyers/${buyerId}`).then((response) => toObject(response.data));
   },
   createBuyer(payload) {

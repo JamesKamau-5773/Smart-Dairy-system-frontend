@@ -14,9 +14,9 @@ import { getApiErrorCode } from '../../lib/apiErrors';
 import { getApiErrorMessage, herdApi, safetyApi } from '../../lib/backendApi';
 import { formatCowIdentity, resolveCowIdentityFromHerd } from '../../lib/cowIdentity';
 import { SEVERITIES, countBySeverity, daysUntilClear, formatLockExpiry, milkTestsKey, readHardlockPage } from '../../lib/milkSafety';
-import { hasRole } from '../../lib/roles';
+import { CAPABILITY } from '../../lib/capabilities';
+import { useCan } from '../../hooks/useCan';
 import { QUERY_KEYS } from '../../providers/QueryProvider';
-import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../hooks/useTenant';
 import { useSafetyFilters } from '../../hooks/useSafetyFilters';
 import FilterPanel from '../../components/data/FilterPanel';
@@ -124,14 +124,15 @@ function LockCard({ lock, tenantId, canRelease, canRecordTest, isReleasing, onRe
 /** Cows whose milk is on hold (withdrawal), as the backend reports them. */
 export default function MilkSafetyBoard() {
   const { tenantId, farmId } = useTenant();
-  const { currentUser } = useAuth();
   const queryClient = useQueryClient();
   const confirmation = useConfirmation();
   const filters = useSafetyFilters();
   const { query, severity } = filters.values;
-  const canRelease = hasRole(currentUser, ['FARMER']);
-  // The backend lets anyone who can see the board hold milk or record a test.
-  const canRecord = hasRole(currentUser, ['FARMER', 'VET', 'FARM_HAND']);
+  // What the backend lets this account do here (/me `capabilities`).
+  const can = useCan();
+  const canRelease = can(CAPABILITY.MILK_RELEASE);
+  const canPlaceHold = can(CAPABILITY.MILK_HOLD_RECORD);
+  const canRecordTest = can(CAPABILITY.MILK_TEST_RECORD);
 
   const boardQuery = useQuery({
     queryKey: ['hardlocks-board', tenantId, farmId],
@@ -272,15 +273,15 @@ export default function MilkSafetyBoard() {
           <p className="mt-1 max-w-2xl text-body text-ink-muted">{copy.subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2 self-start sm:self-auto">
-          {canRecord && (
-            <>
-              <button type="button" onClick={() => openForm('hold')} className="btn-command text-control">
-                {copy.placeHold}
-              </button>
-              <button type="button" onClick={() => openForm('test')} className="btn-secondary text-control">
-                {copy.recordTest}
-              </button>
-            </>
+          {canPlaceHold && (
+            <button type="button" onClick={() => openForm('hold')} className="btn-command text-control">
+              {copy.placeHold}
+            </button>
+          )}
+          {canRecordTest && (
+            <button type="button" onClick={() => openForm('test')} className="btn-secondary text-control">
+              {copy.recordTest}
+            </button>
           )}
           <button type="button" onClick={() => boardQuery.refetch()} disabled={boardQuery.isFetching} className="btn-ghost text-control">
             {boardQuery.isFetching ? copy.refreshing : copy.refresh}
@@ -319,7 +320,7 @@ export default function MilkSafetyBoard() {
                 lock={lock}
                 tenantId={tenantId}
                 canRelease={canRelease}
-                canRecordTest={canRecord}
+                canRecordTest={canRecordTest}
                 onRecordTest={(target) => openForm('test', target)}
                 isReleasing={release.isPending && release.variables?.lock?.cowId === lock.cowId}
                 onRelease={confirmRelease}

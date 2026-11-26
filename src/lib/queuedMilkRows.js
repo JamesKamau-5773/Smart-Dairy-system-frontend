@@ -1,4 +1,5 @@
 import { resolveCowIdentityFromHerd } from './cowIdentity';
+import { QUEUE_STATUS } from './offlineMutationStore';
 
 const isQueuedMilkEntry = (entry) => entry?.request?.method === 'POST'
   && /\/production\/yield$/.test(entry.request.url || '');
@@ -15,7 +16,8 @@ export function toQueuedMilkRows(entries = [], herd = []) {
       date: data.milking_date ?? data.milkingDate ?? entry.createdAt.slice(0, 10),
       session: data.session ?? 'morning',
       amount: Number.isFinite(amount) ? amount.toFixed(1) : '--',
-      needsAttention: entry.status === 'NEEDS_ATTENTION',
+      needsAttention: entry.status === QUEUE_STATUS.NEEDS_ATTENTION,
+      awaitingSignIn: entry.status === QUEUE_STATUS.AWAITING_SIGN_IN,
       error: entry.lastError?.message ?? null,
     };
   });

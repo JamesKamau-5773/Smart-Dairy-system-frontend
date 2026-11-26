@@ -1,7 +1,7 @@
 import { CloudOff } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getApiErrorMessage } from '../../lib/backendApi';
-import { formatAsOfTime } from '../../lib/numberFormat';
+import { getRelativeTime } from '../../lib/audit';
 import { SURFACE } from './surface';
 import { commonCopy } from '../../i18n/common';
 
@@ -40,7 +40,8 @@ export default function SummaryStrip({
   asOf,
   onRetry,
 }) {
-  const asOfTime = formatAsOfTime(asOf);
+  // When the saved figures were loaded, relative ("Updated 5 minutes ago"): never a clock time.
+  const updatedAgo = asOf ? getRelativeTime(new Date(asOf)) : null;
 
   let body;
   if (notice) {
@@ -88,10 +89,10 @@ export default function SummaryStrip({
     <section aria-label={label} className={`${SURFACE} flex min-w-0 flex-col gap-x-6 gap-y-1 px-3 py-2.5 sm:flex-row sm:items-center sm:px-4`}>
       <div className="min-w-0 flex-1 space-y-1">
         {body}
-        {(scope || asOfTime) && hasData && (
+        {(scope || updatedAgo) && hasData && (
           <p className="flex flex-wrap gap-x-3 text-meta text-ink-muted">
             {scope && <span>{commonCopy.summary.scope(scope)}</span>}
-            {asOfTime && <span>{commonCopy.summary.asOf(asOfTime)}</span>}
+            {updatedAgo && <span>{commonCopy.summary.updated(updatedAgo)}</span>}
           </p>
         )}
         {loadState === 'stale' && hasData && (

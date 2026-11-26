@@ -8,6 +8,7 @@ import { formatCowIdentity } from '../../lib/cowIdentity';
 import { formatDate } from '../../lib/herdUtils';
 import { productionCopy, sessionLabel } from '../../i18n/production';
 import { toQueuedMilkRows } from '../../lib/queuedMilkRows';
+import { commonCopy } from '../../i18n/common';
 
 /** Milk entries saved on this phone that haven't reached the server yet. */
 export default function QueuedMilkEntries() {
@@ -53,7 +54,7 @@ export default function QueuedMilkEntries() {
                 </span>
               ) : (
                 <span className="inline-flex items-center rounded-badge border border-warning-500/40 bg-warning-50 px-2 py-1 text-badge text-ink">
-                  {copy.notSent}
+                  {row.awaitingSignIn ? commonCopy.queue.signInToSave : copy.notSent}
                 </span>
               )}
             </div>

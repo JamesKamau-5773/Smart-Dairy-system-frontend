@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle } from 'lucide-react';
@@ -10,12 +10,13 @@ import DataWarningList from '../../components/inventory/DataWarningList';
 import RecipeMeasurementFields from '../../components/nutrition/RecipeMeasurementFields';
 import { getApiErrorMessage, nutritionApi, inventoryApi } from '../../lib/backendApi';
 import { getApiErrorBody } from '../../lib/apiErrors';
-import { getFeedErrorMessage } from '../../lib/feedErrors';
 import { FEEDING_GROUPS } from '../../lib/feedingGroups';
 import { getDataWarnings } from '../../lib/inventoryItemRules';
 import { defaultMeasurements, toMeasurementPayload, validateMeasurements } from '../../lib/recipeMeasurements';
 import { getMixActionStates, getShareTotal } from '../../lib/mixPlannerRules';
-import { canManageInventoryItems } from '../../lib/permissions';
+import { canFixInventoryItems } from '../../lib/permissions';
+import { mapInventoryItemToRecipeIngredient } from '../../lib/recipeIngredients';
+import { useOnValueChange } from '../../hooks/useOnValueChange';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../hooks/useTenant';
 import { useInventoryItemActions } from '../../hooks/useInventoryItemActions';
@@ -76,39 +77,6 @@ function formatProteinPercent(value) {
 
 function getRequestErrorMessage(error, fallbackMessage) {
   return getApiErrorMessage(error, fallbackMessage);
-}
-
-export function mapInventoryItemToRecipeIngredient(item = {}) {
-  const numericItemId = Number(item.id ?? item.ingredient_id ?? item.ingredientId ?? item.item_id ?? item.itemId);
-  const ingredientId = Number.isFinite(numericItemId) && numericItemId > 0 ? numericItemId : null;
-  const rawPercentage = Number(
-    item.inclusion_percentage
-    ?? item.inclusionPercent
-    ?? item.inclusionPercentage
-    ?? item.default_share_percent
-    ?? item.defaultSharePercent
-    ?? item.default_percentage
-    ?? item.defaultPercentage
-    ?? item.percentage
-    ?? 0
-  );
-
-  // Backend is the single source of truth for default/share percentages.
-  // Frontend must never derive percentages from stock quantities.
-  const percentage = Number.isFinite(rawPercentage) && rawPercentage > 0 ? rawPercentage : 0;
-
-  return {
-    id: String(item.id ?? item.sku ?? item.name), // Keep string ID for local React keys/display
-    ingredientId,
-    ingredient_id: ingredientId,
-    inventory_item_id: ingredientId,
-    name: item.name ?? item.sku ?? copy.unknownIngredient,
-    percentage,
-    proteinContent: Number(item.protein_grams_per_kg ?? item.proteinContent ?? 0) / 10,
-    pricePerKg: Number(item.cost_per_kg ?? item.costPerKg ?? 0),
-    availableStock: Number(item.currentStock ?? item.current_qty ?? item.stock?.value ?? 0),
-    stockUnit: item.unit ?? item.stock?.unit ?? 'kg',
-  };
 }
 
 function mapSuggestedIngredient(item = {}, index = 0) {
@@ -215,9 +183,9 @@ export default function FeedFormulation() {
 
   // State initialization
   const [recipe, setRecipe] = useState([]);
-  const [batchSizeKg, setBatchSizeKg] = useState(
-    DEFAULT_BATCH_SIZE_BY_TYPE[importedDraft?.draftType || 'dairy_meal'] ?? DEFAULT_BATCH_SIZE_BY_TYPE.dairy_meal
-  );
+  // Each mix type has its own default batch size, from the first render and on every tab change.
+  const defaultBatchSizeFor = (tab) => DEFAULT_BATCH_SIZE_BY_TYPE[tab] ?? DEFAULT_BATCH_SIZE_BY_TYPE.dairy_meal;
+  const [batchSizeKg, setBatchSizeKg] = useState(() => defaultBatchSizeFor(activeTab));
   const [targetProtein, setTargetProtein] = useState(activeTab === 'dairy_meal' ? 16 : 14);
   const [proteinDiagnostics, setProteinDiagnostics] = useState(null);
   const [formulationPreview, setFormulationPreview] = useState(null);
@@ -232,27 +200,21 @@ export default function FeedFormulation() {
   const [measureErrors, setMeasureErrors] = useState({});
   const measures = measuresByType[activeTab] ?? defaultMeasurements(activeTab);
   const { currentUser } = useAuth();
-  const canFixIngredients = canManageInventoryItems(currentUser);
+  const canFixIngredients = canFixInventoryItems(currentUser);
   const { applyDataFix } = useInventoryItemActions();
 
   // Synchronize the tab if a new draft is loaded while the component is already open
-  useEffect(() => {
-    if (importedDraft?.draftType) {
-      setActiveTab(importedDraft.draftType);
-    }
-  }, [importedDraft?.draftType]);
-
-  useEffect(() => {
-    setBatchSizeKg(DEFAULT_BATCH_SIZE_BY_TYPE[activeTab] ?? DEFAULT_BATCH_SIZE_BY_TYPE.dairy_meal);
-  }, [activeTab]);
+  useOnValueChange(importedDraft?.draftType, (draftType) => {
+    if (draftType) setActiveTab(draftType);
+  });
+  useOnValueChange(activeTab, (tab) => setBatchSizeKg(defaultBatchSizeFor(tab)));
 
   const defaultRecipeName = activeTab === 'dairy_meal' ? 'Dairy Meal Mix' : 'Main Feed Mix';
 
-  useEffect(() => {
-    if (!Number.isFinite(Number(targetProtein)) || Number(targetProtein) <= 0) {
-      setTargetProtein(activeTab === 'dairy_meal' ? 16 : 14);
-    }
-  }, [activeTab, targetProtein]);
+  // An empty or invalid protein target goes back to the mix type's default.
+  if (!Number.isFinite(Number(targetProtein)) || Number(targetProtein) <= 0) {
+    setTargetProtein(activeTab === 'dairy_meal' ? 16 : 14);
+  }
 
   const inventoryBackedIngredients = useMemo(() => {
     // If we don't have the full inventory list yet, we can't build the recipe.
@@ -285,14 +247,9 @@ export default function FeedFormulation() {
           r.ingredient_id === inventoryItem.id
         );
 
-        // Since Method 1 (auto-save) uses 'percentage', we can read it directly.
-        let percentage = 0;
-        if (savedItem) {
-          percentage = Number(savedItem.percentage ?? 0);
-        } else {
-          // If the item isn't in the saved recipe, default to 0.
-          percentage = 0;
-        }
+        // Since Method 1 (auto-save) uses 'percentage', we can read it directly; an item that
+        // isn't in the saved recipe starts at 0.
+        const percentage = savedItem ? Number(savedItem.percentage ?? 0) : 0;
         return mapInventoryItemToRecipeIngredient({ ...inventoryItem, percentage });
       });
 
@@ -347,12 +304,13 @@ export default function FeedFormulation() {
     enabled: Boolean(tenantId && farmId && routerState?.fromMilkLab),
   });
 
-  useEffect(() => {
-    if (!suggestedMixQuery.data || !routerState?.fromMilkLab) {
+  // The Milk Lab's suggested mix fills the form when it loads (already cached, too).
+  useOnValueChange(routerState?.fromMilkLab ? suggestedMixQuery.data : undefined, (suggestedMix) => {
+    if (!suggestedMix) {
       return;
     }
 
-    const normalizedMix = normalizeSuggestedMixResponse(suggestedMixQuery.data);
+    const normalizedMix = normalizeSuggestedMixResponse(suggestedMix);
 
     const suggestedTargetProtein = Number(
       normalizedMix.suggestedProteinPercent
@@ -380,7 +338,7 @@ export default function FeedFormulation() {
       const normalized = suggestedIngredients.map(mapSuggestedIngredient);
       setRecipe(normalized);
     }
-  }, [routerState?.fromMilkLab, suggestedMixQuery.data]);
+  }, { onFirstRender: true });
 
   const buildRecipeRequestPayload = (extraPayload = {}, options = {}) => {
     const allowZeroPercentages = Boolean(options.allowZeroPercentages);
@@ -471,15 +429,6 @@ export default function FeedFormulation() {
 
   const hasValidIngredients = useMemo(() => {
     return (Array.isArray(recipe) ? recipe : []).some((ingredient) => {
-      const normalizedIngredientId = normalizeIngredientIdentifier(
-        ingredient.ingredient_id
-        ?? ingredient.ingredientId
-        ?? ingredient.inventory_item_id
-        ?? ingredient.inventoryItemId
-        ?? ingredient.item_id
-        ?? ingredient.itemId
-        ?? ingredient.id
-      );
       const numericIngredientId = Number(ingredient.ingredientId ?? ingredient.ingredient_id ?? ingredient.inventory_item_id ?? ingredient.id);
       const hasNumericId = Number.isFinite(numericIngredientId) && numericIngredientId > 0;
       const parsedPercentage = Number(
@@ -617,7 +566,7 @@ export default function FeedFormulation() {
       toast.success(feedCopy.mix.saved);
     },
     onError: (error) => {
-      setSaveError(`${feedCopy.planner.saveError} ${getFeedErrorMessage(error, feedCopy.errors.saveMix)}`);
+      setSaveError(`${feedCopy.planner.saveError} ${getApiErrorMessage(error, feedCopy.errors.saveMix)}`);
     },
   });
 

@@ -20,7 +20,8 @@ export default function DemoBanner() {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-brand-200 bg-brand-50 px-4 py-2 text-body text-brand-900 sm:px-6">
       {/* Only the message is a live region: the ticking time left would be read out every second. */}
       <p role="status" className="min-w-0 flex-1">{copy.banner}</p>
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      {/* Wraps inside the banner on phones: shrink-0 kept it one line wide, past a 390 px screen. */}
+      <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
         {expiresAt && <DemoTimeLeft key={expiresAt} expiresAt={expiresAt} />}
         <button type="button" onClick={leave.toLogin} className="rounded-button px-3 py-1.5 text-control text-brand-900 hover:bg-brand-100">
           {copy.logIn}

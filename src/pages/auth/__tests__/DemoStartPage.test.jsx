@@ -96,13 +96,13 @@ describe('Try the live demo (/demo)', () => {
     renderDemo();
 
     expect(await screen.findByText('Too many attempts. Try again in 30 seconds.')).toBeTruthy();
-    const retry = await screen.findByRole('button', { name: /Try again in \d+s/ });
+    const retry = await screen.findByRole('button', { name: /Try again in \d+ seconds/ });
     expect(retry.disabled).toBe(true);
   });
 
   it.each([
     ['being prepared (503)', refusal(503, { code: 'DEMO_UNAVAILABLE' }), /being prepared/],
-    ['switched off (404)', refusal(404, {}), /isn’t available right now/],
+    ['switched off (404)', refusal(404, { code: 'NOT_FOUND' }), /isn’t available right now/],
     ['unreachable', Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }), /couldn’t connect/],
   ])('shows a friendly message when the demo is %s, with a way to sign up', async (_, error, message) => {
     authApi.demo.mockRejectedValue(error);

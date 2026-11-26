@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { inventoryApi } from '../../lib/backendApi';
-import { getFeedErrorMessage } from '../../lib/feedErrors';
+import { getApiErrorMessage } from '../../lib/apiErrors';
 import { EMPTY_RESTOCK, validateRestock } from '../../lib/restockForm';
 import { feedCopy } from '../../i18n/feed';
 import BaseModal from '../ui/BaseModal';
@@ -54,7 +54,7 @@ export default function StandardDeliveryModal({ isOpen, onClose, item, onRestock
       await onRestock(selectedItem, form);
       onClose();
     } catch (error) {
-      setSubmitError(getFeedErrorMessage(error, feedCopy.inventory.delivery.failed));
+      setSubmitError(getApiErrorMessage(error, feedCopy.inventory.delivery.failed));
     } finally {
       setIsSubmitting(false);
     }

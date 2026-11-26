@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import BaseModal from './BaseModal';
 import offlineQueue from '../../lib/offlineQueue';
+import { QUEUE_STATUS } from '../../lib/offlineMutationStore';
 import { commonCopy } from '../../i18n/common';
 
 function operationLabel(item) {
@@ -62,13 +63,15 @@ export default function OfflineQueueInspector({ isOpen, onClose } = {}) {
             <div key={item.id} className="flex items-start justify-between gap-3 rounded-lg border border-ink/10 bg-surface p-3">
               <div className="min-w-0 text-body">
                 <div className="flex items-center gap-2 text-body-strong text-ink-900">
-                  {item.status === 'NEEDS_ATTENTION' && <AlertTriangle size={16} className="shrink-0 text-warning-700" aria-hidden="true" />}
+                  {item.status === QUEUE_STATUS.NEEDS_ATTENTION && <AlertTriangle size={16} className="shrink-0 text-warning-700" aria-hidden="true" />}
                   <span className="truncate">{operationLabel(item)}</span>
                 </div>
                 <div className="mt-1 text-meta text-ink-muted">{new Date(item.createdAt).toLocaleString()}</div>
-                {item.lastError ? (
+                {item.status === QUEUE_STATUS.AWAITING_SIGN_IN ? (
+                  <p className="mt-2 text-meta text-ink">{commonCopy.queue.awaitingSignIn}</p>
+                ) : item.lastError ? (
                   <p className="mt-2 text-meta text-danger-900">
-                    {item.status === 'NEEDS_ATTENTION'
+                    {item.status === QUEUE_STATUS.NEEDS_ATTENTION
                       ? commonCopy.queue.rejected(item.lastError.message)
                       : item.lastError.message}
                   </p>

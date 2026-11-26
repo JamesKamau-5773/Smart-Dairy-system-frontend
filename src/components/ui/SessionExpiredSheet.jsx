@@ -6,13 +6,14 @@ import { useDemoSession } from '../../hooks/useDemoSession';
 import { useLeaveDemo } from '../../hooks/useLeaveDemo';
 import { commonCopy } from '../../i18n/common';
 import { shellCopy } from '../../i18n/shell';
+import { authCopy } from '../../i18n/auth';
 
 /**
  * Shown over the current page when the server rejects the session. The page underneath stays
  * mounted, so anything the farmer typed is still there after signing in again.
  */
 export default function SessionExpiredSheet() {
-  const { currentUser, sessionExpired, login, logout } = useAuth();
+  const { currentUser, sessionExpired, expiredReason, login, logout } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -56,6 +57,10 @@ export default function SessionExpiredSheet() {
       >
         <div>
           <h2 id="session-expired-title" className="text-section-title text-ink">{commonCopy.session.title}</h2>
+          {/* Why the backend ended it (details.reason), when it said. */}
+          {authCopy.sessionEnded[expiredReason] && (
+            <p className="mt-1 text-body text-ink">{authCopy.sessionEnded[expiredReason]}</p>
+          )}
           <p className="mt-1 text-body text-ink-muted">
             {commonCopy.session.message}
           </p>

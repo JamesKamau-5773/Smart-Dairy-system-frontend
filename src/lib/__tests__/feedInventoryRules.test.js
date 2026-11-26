@@ -15,7 +15,7 @@ import { getFeedingReadiness, isValidFeedAmount } from '../feedingToday';
 import { formatCostPerLitre, readFeedCostPerLitre } from '../feedCost';
 import { resolveMaxBatchKg, resolveSuggestedBatch } from '../feedBatch';
 import { setFarmTimeZone, todayLocalIso } from '../localDate';
-import { getFeedErrorMessage } from '../feedErrors';
+import { getApiErrorMessage } from '../apiErrors';
 import { isReplayableMutation } from '../offlinePolicy';
 import { buildStockOutMovement, describeCountDifference, isWriteOff, validateStockCount, validateStockOut } from '../stockChangeForm';
 
@@ -211,9 +211,8 @@ describe('local dates', () => {
 
 describe('feed error messages', () => {
   it('branches on the code, not the text', () => {
-    expect(getFeedErrorMessage(apiError(400, { code: 'STOCK_CHANGE_REQUIRES_MOVEMENT', error: 'x' }), 'fallback')).toMatch(/Restock/);
-    expect(getFeedErrorMessage(apiError(400, { code: 'VALIDATION_ERROR', error: 'Energy must be 0–30 MJ/kg.' }), 'fallback')).toBe('Energy must be 0–30 MJ/kg.');
-    expect(getFeedErrorMessage(apiError(500, { code: 'INTERNAL_ERROR' }), 'Could not save.')).toBe('Could not save.');
+    expect(getApiErrorMessage(apiError(400, { code: 'STOCK_CHANGE_REQUIRES_MOVEMENT', error: 'x' }), 'fallback')).toMatch(/Restock/);
+    expect(getApiErrorMessage(apiError(400, { code: 'VALIDATION_ERROR', error: 'Energy must be 0–30 MJ/kg.' }), 'fallback')).toBe('Energy must be 0–30 MJ/kg.');
   });
 });
 

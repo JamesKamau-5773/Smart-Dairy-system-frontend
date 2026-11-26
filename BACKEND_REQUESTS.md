@@ -32,6 +32,8 @@ Everything below is open. Suggested order:
 10. **People's names, not phone numbers: BR-033** (personal data shown to other staff today).
 11. **Production Log, one row per cow per day: BR-034** (with the farm's milking sessions).
 12. **The farm's day: BR-035** (`farm_today` in `/auth/me`, so "Today" is the backend's day).
+13. **Phase 1 follow-ups: BR-036 onwards** (a reason on the tenant-mismatch 403, the role checks
+    with no capability yet, capabilities in the sign-in answers, …).
 
 Each entry names the frontend files waiting on it; search for `TODO(BR-0xx)`.
 
@@ -1068,4 +1070,114 @@ say which you prefer.
 
 **Frontend now:** `farmToday()` returns `farm_today` when the session carries it, and otherwise
 the device date in the backend's timezone, marked `TODO(BR-035)`.
+
+---
+
+## BR-036 — A reason on the `X-Tenant-ID` mismatch 403
+
+**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/utils/context.py` (line ~117), `app/api/herdsman.py` (line ~36) · **Frontend:** `contexts/AuthContext.jsx` (`ACCESS_REFUSED_EVENT`), `components/ui/FarmUnavailableSheet.jsx`
+
+B3 answers an `X-Tenant-ID` that disagrees with the session with
+`403 {"code": "FORBIDDEN", "error": "Tenant context mismatch."}`. Only the English text tells it
+apart from every other `FORBIDDEN`, and the frontend never branches on `error` text.
+
+**Frontend now:** after any `403 FORBIDDEN` it reads `/auth/me` again; when `/me`'s `tenant_id`
+is not the `X-Tenant-ID` the refused request sent, it shows "This farm is no longer available
+to you" and moves on to the account's farm. That costs a `/me` read on every refused action,
+and can't tell a mismatch from a plain refusal when `/me` can't be reached.
+
+**Request.** Add a reason, as `UNAUTHENTICATED` has:
+
+```json
+{ "code": "FORBIDDEN", "error": "Tenant context mismatch.", "details": { "reason": "tenant_mismatch" } }
+```
+
+on both routes above (and any other place that answers the mismatch). No other change.
+
+---
+
+## BR-037 — Capabilities for the role checks the frontend still makes
+
+**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/services/access_policy.py` and the routes below · **Frontend:** `lib/permissions.js`, `lib/staffOnboarding.js`, `App.jsx` (`RoleRoute`), `layouts/Sidebar.jsx`, `lib/roles.js` (`TODO(BR-037)`)
+
+Every action in `capabilities.md` is now shown by `capabilities` from `/me`, with no role names.
+These checks remain because no capability covers them. Each copies a backend role rule, so it
+can drift, and none of them sees an explicit page grant (which passes `role_required` on the
+backend).
+
+**Actions (buttons):**
+
+| Frontend | What it hides | Backend route and rule | Suggested capability |
+|---|---|---|---|
+| `lib/permissions.js` `canFixInventoryItems` (Inventory page, Feed mixing planner) | "Apply fix" on an item's data warning | `POST /api/inventory/items/<id>/data-fixes`, `role_required(FARMER)` | `inventory.item.data_fix` |
+| same helper (Inventory page) | "Stock count" | `POST /api/inventory/movements`, `role_required(FARMER, FARM_HAND)`. The frontend shows it to FARMER, FARM_ADMIN and ADMIN only, so farm hands miss an action the backend allows | `inventory.stock.count` (or one for every movement type) |
+| `lib/staffOnboarding.js` `getAssignableFarmMemberRoles` (Member onboarding) | FARM_ADMIN in the role list when the inviter is a FARM_ADMIN | `POST /api/tenant/members/invite` and the CSV import, `_assignable_roles_for` (`app/api/tenant.py`) | send `assignable_roles` with `/me` (or `GET /api/tenant/members/roles`) |
+
+**Pages (only for a session with no `page_access`):** `RoleRoute`'s role lists on the routes
+that have a page key (safety, farm reports, milk inventory, cow profit, dairy unit economics,
+ledger, inventory, feed mixing, buyers and customers, staff, payroll), and the Sidebar's and
+`lib/roles.js`'s fallbacks (`canAccessCommandCenter`, `canViewAdminControls`,
+`getDefaultLandingPath`, the staff, customers and milk-report links). When the session carries
+`page_access` they aren't used. **Please confirm** that login, the demo, two-factor, switch-farm
+and `/me` always send `page_access`, and the frontend drops these fallbacks.
+
+**One page with neither:** `/member/dashboard` is `RoleRoute(['FARMER'])` with no page key (a
+page of links, no API of its own). Say which page key, if any, should guard it.
+
+**Capabilities with no button yet:** `tasks.complete` (`POST /api/herdsman/…` complete) and
+`staff.password_reset`: the frontend never calls these routes, so nothing is gated by them.
+
+---
+
+## BR-038 — `capabilities` in the sign-in answers
+
+**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/auth.py` (login, demo, two-factor verify, switch-farm) · **Frontend:** `contexts/AuthContext.jsx` (`signIn`), `contexts/TenantContext.jsx` (`switchFarm`)
+
+`capabilities` comes only with `GET /api/auth/me`. After a password login, starting the demo,
+passing two-factor or switching farm, the frontend has no list until it reads `/me` again, so
+for a moment it shows none of the protected buttons, and offline straight after signing in it
+has to keep the previous list.
+
+**Frontend now:** reads `/me` straight after each of these (and when the app regains focus,
+and after any refused action).
+
+**Request:** add the same `capabilities` list (`capabilities_for(user)`) to the login, demo,
+two-factor and switch-farm session payloads.
+
+---
+
+## BR-039 — Archived buyers in the buyer list
+
+**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/finance.py` (`GET /api/buyers`) · **Frontend:** none yet (`docs/backlog.md`, "Wholesale buyers list + edit")
+
+`PATCH /api/buyers/<id>` accepts `is_active: false` (B1), but `GET /api/buyers` returns active
+buyers only. Once archived, a buyer can't be listed again, so the app could never offer
+"Restore", and a buyer's name stays taken (409 on create) with no way to find it.
+
+**Request:** `GET /api/buyers?include_archived=true` returns archived buyers too, each with its
+`is_active`, in the same shape. The default stays active only. The frontend's wholesale-buyer
+screen waits on this.
+
+---
+
+## BR-040 — Buyer performance: a wholesale buyer's outstanding ignores payments
+
+**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1, checking the B4 demo numbers) · **Backend:** `app/api/reports.py` (`GET /api/reports/buyer-performance`, the `Buyer` branch) · **Frontend:** `pages/operations/OperationsReportsPage.jsx` (not reached today, see below)
+
+For an id from the `buyers` table, `outstanding_balance_kes` is `sum(SalesLedger.total_cost)`
+over every sale, ignoring `amount_paid` and `payment_status`. Since Phase 1 a part-paid sale
+keeps its full `total_cost` (frontend-impact §5), so the report counts paid money as still owed.
+On the local demo (2026-11-01 – 2026-11-26):
+
+| Buyer | `/api/buyers` `current_balance` | buyer-performance `outstanding_balance_kes` |
+|---|---|---|
+| Kaptembwo Dairy Cooperative (40) | 47,423.40 | 129,526.80 |
+| Menengai Hills Hotel (41) | 487.00 | 6,825.00 |
+
+**Request:** use the same outstanding rule as the buyer list (`SalesLedger.outstanding_sql()`),
+so both answers agree.
+
+**Frontend now:** the report's buyer filter lists customers (`/finance/customers`), whose figures
+agree with their balances, so no screen shows these numbers yet. The wholesale-buyer screen
+(backlog) would.
 
