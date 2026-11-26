@@ -4,11 +4,28 @@ What changed for farmers and staff using Maziwa Smart. Newest first.
 
 ## Unreleased
 
+### Production Log fits the screen
+
+- **The whole table fits on a laptop or desktop screen, with no sideways scrolling.** Each row
+  shows the cow, the milking (Morning, Afternoon or Evening) and its litres, then the status, who
+  milked, the change against the 7-day average and who recorded it. The day's group total sits
+  under Litres.
+- **On tablets and smaller laptops**, the less-used columns (who milked, the change against
+  the average, who recorded it, and on tablets the status) fold away: the arrow at the start of
+  a row shows them underneath.
+- **Status is a plain word**: Verified and Pending in grey, Flagged in red and Kept apart in
+  bold, without icons or boxes.
+- **Who milked shows the person's name.** Where an account only has a phone number for a name,
+  just its last 3 digits show (•••• 584), never the whole number.
+- Long cow names are cut short with "…"; point at one, or tab to it, to see it in full.
+- Today's group is marked "Today", on the table and on phones.
+
 ### Production Log on phones
 
-- **Milk records read as a short list, grouped by day and milking** ("WED 18 NOV · MORNING",
-  today marked), newest first. Each row shows the cow, the time, the litres and the change
-  against the cow's average ("▼ 0.9 L"); only pending, flagged or kept-apart records carry a badge.
+- **Milk records read as a short list, in the same Year → Month → Day groups as the table**,
+  with the day's litres and record count on each group and today marked, newest first. Each row
+  shows the cow, the milking and time, the litres and the change against the cow's average
+  ("▼ 0.9 L"); only pending, flagged or kept-apart records carry a badge.
 - **Tap a record for its details**: yield against the average, status, who milked and who
   recorded it, with Edit, Verify, Milk history and Delete in one place.
 - Search and one Filter button (with a count of active filters); active filters show as chips
