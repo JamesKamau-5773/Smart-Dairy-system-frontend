@@ -5,6 +5,19 @@ import FinancialsTab from './employeeDrawer/FinancialsTab';
 import MedicalCertificationsTab from './employeeDrawer/MedicalCertificationsTab';
 import { formatKenyanPhoneInput, normalizeEmployeeRole, normalizeKenyanPhone } from '../../lib/staffAccessForm';
 import { staffCopy } from '../../i18n/staff';
+import { getServerFieldErrors } from '../../lib/serverFieldErrors';
+
+// The request's field names (snake or camel case, as sent) → the profile form's.
+const PROFILE_SERVER_FIELDS = Object.freeze({
+  fieldMap: {
+    full_name: 'name',
+    phone_number: 'phoneNumber',
+    leave_start_date: 'leaveStartDate',
+    leave_end_date: 'leaveEndDate',
+    expected_return_date: 'leaveEndDate',
+    expectedReturnDate: 'leaveEndDate',
+  },
+});
 
 const tabs = [
   { id: 'profile' },
@@ -78,7 +91,7 @@ export default function EmployeeDrawer({
       return;
     }
 
-    onSaveProfile(staff.id, {
+    Promise.resolve(onSaveProfile(staff.id, {
       ...profileData,
       name: profileData.name.trim(),
       phoneNumber,
@@ -86,6 +99,11 @@ export default function EmployeeDrawer({
       leaveStartDate: isOnLeave ? profileData.leaveStartDate || null : null,
       leaveEndDate: isOnLeave ? profileData.leaveEndDate || null : null,
       unpaidLeaveDaysThisMonth: isOnLeave ? toNumber(profileData.unpaidLeaveDaysThisMonth) : 0,
+    })).catch((error) => {
+      // The fields the backend names (`fields`): an unreadable leave date, a phone number as the
+      // name (BR-033). The page has already said the save failed.
+      const serverErrors = getServerFieldErrors(error, PROFILE_SERVER_FIELDS);
+      if (Object.keys(serverErrors).length) setProfileErrors(serverErrors);
     });
   };
 

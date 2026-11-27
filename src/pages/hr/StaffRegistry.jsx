@@ -70,9 +70,13 @@ export default function StaffRegistry() {
   // doesn't await its saves, so failures are reported here rather than rethrown.
   const fail = (fallback) => (error) => toast.error(getApiErrorMessage(error, fallback));
 
+  // A refused save also goes back to the form, which marks the fields the backend names.
   const handleSaveProfile = (staffId, updatedData) => editEmployee(staffId, updatedData)
     .then(() => toast.success(copy.profileSaved))
-    .catch(fail(copy.profileNotSaved));
+    .catch((error) => {
+      fail(copy.profileNotSaved)(error);
+      throw error;
+    });
 
   // Salary and an advance are two backend calls; say exactly which one didn't happen.
   // The advance is its own recorded movement (and a ledger expense on the backend).

@@ -51,3 +51,27 @@ describe('EmployeeDrawer profile form', () => {
     })));
   });
 });
+describe('EmployeeDrawer: the backend’s field reasons on a refused save', () => {
+  it('marks an unreadable leave date and a phone number as the name under their fields', async () => {
+    const refused = Object.assign(new Error('400'), { response: { status: 400, headers: {}, data: {
+      code: 'VALIDATION_ERROR', error: 'leaveStartDate must be in YYYY-MM-DD format.', fields: { leaveStartDate: 'invalid', name: 'is_phone' },
+    } } });
+    const onSaveProfile = vi.fn().mockRejectedValue(refused);
+    render(
+      <EmployeeDrawer
+        isOpen
+        staff={{ ...staff, status: 'ON_LEAVE', leaveStartDate: '2026-11-01', leaveEndDate: '2026-11-20' }}
+        onClose={vi.fn()}
+        onSaveProfile={onSaveProfile}
+        onSaveFinancials={vi.fn()}
+        onSaveMedical={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /save profile/i }));
+
+    await waitFor(() => expect(onSaveProfile).toHaveBeenCalled());
+    expect(await screen.findByText('Check this value.')).toBeTruthy();
+    expect(screen.getByLabelText(/^Leave start/).getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText('Enter a name, not a phone number.')).toBeTruthy();
+  });
+});
