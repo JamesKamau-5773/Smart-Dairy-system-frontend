@@ -24,16 +24,10 @@ export const normalizeRole = (user) => {
   return typeof role === 'string' && BACKEND_ROLES.includes(role) ? role : null;
 };
 
-// A broader page key that also grants narrower ones (backend page access rules).
-// `feed` (planning, costs, recipes) includes `feeding` (daily feeding only).
-// TODO(BR-041): a copy of the backend's PAGE_IMPLIES, until the backend sends it.
-const PAGE_ACCESS_INCLUDES = Object.freeze({
-  feed: ['feeding'],
-});
-
 // The pages the backend lets this user open (`page_access`, always a list on the session; `[]` is
-// no pages). A session without a list opens nothing until /me answers.
+// no pages), with the pages a granted page includes (the session's `page_implies`, BR-041: `feed`
+// includes `feeding`). A session without a list opens nothing until /me answers.
 export const hasPageAccess = (user, pageKey) => (
   Array.isArray(user?.page_access)
-  && user.page_access.some((granted) => granted === pageKey || PAGE_ACCESS_INCLUDES[granted]?.includes(pageKey))
+  && user.page_access.some((granted) => granted === pageKey || Boolean(user.page_implies?.[granted]?.includes(pageKey)))
 );

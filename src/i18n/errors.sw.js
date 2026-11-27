@@ -47,6 +47,8 @@ export const errorsCopy = {
     EMAIL_IN_USE: 'Akaunti nyingine tayari inatumia barua pepe hii.', // REVIEW
     NAME_REQUIRED: 'Andika jina.', // REVIEW
     NAME_IS_PHONE: 'Andika jina, si namba ya simu.', // REVIEW
+    MEMBER_ROLE_REQUIRED: 'Chagua jukumu la mtu huyu.', // REVIEW
+    MEMBER_ROLE_NOT_ASSIGNABLE: 'Huwezi kutoa jukumu hili. Chagua mojawapo ya majukumu yaliyotolewa.', // REVIEW
     DUPLICATE_ACCOUNT: 'Tayari kuna akaunti yenye taarifa hizi. Ingia badala yake.', // REVIEW
     DUPLICATE_FIELD: 'Akaunti nyingine tayari inatumia namba hii ya simu au barua pepe hii.', // REVIEW
     PHONE_ALREADY_VERIFIED: 'Namba hii ya simu tayari imethibitishwa.',
@@ -135,6 +137,7 @@ export const errorsCopy = {
     invalid: 'Angalia thamani hii.',
     too_long: 'Hii ni ndefu mno.',
     is_phone: 'Andika jina, si namba ya simu.', // REVIEW
+    not_assignable: 'Huwezi kutoa jukumu hili. Chagua mojawapo ya majukumu yaliyotolewa.', // REVIEW
     too_short: 'Hii ni fupi mno.',
     too_large: 'Hii ni kubwa mno.',
     too_small: 'Hii ni ndogo mno.',

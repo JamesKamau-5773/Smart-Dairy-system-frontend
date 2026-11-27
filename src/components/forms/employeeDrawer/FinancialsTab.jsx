@@ -1,7 +1,7 @@
 import StatutoryDeductionsToggle from '../StatutoryDeductionsToggle';
 import { staffCopy } from '../../../i18n/staff';
 
-export default function FinancialsTab({ financialData, setFinancialData, onSubmit, onClose }) {
+export default function FinancialsTab({ financialData, setFinancialData, errors = {}, setErrors = () => {}, onSubmit, onClose }) {
   const copy = staffCopy.drawer;
   return (
     <form onSubmit={onSubmit} className="space-y-4">
@@ -12,9 +12,14 @@ export default function FinancialsTab({ financialData, setFinancialData, onSubmi
             type="number"
             min="0"
             value={financialData.baseSalary}
-            onChange={(event) => setFinancialData((current) => ({ ...current, baseSalary: event.target.value }))}
+            onChange={(event) => {
+              setErrors((current) => ({ ...current, baseSalary: undefined }));
+              setFinancialData((current) => ({ ...current, baseSalary: event.target.value }));
+            }}
             className="input-machined w-full text-control"
+            aria-invalid={Boolean(errors.baseSalary)}
           />
+          {errors.baseSalary && <span className="mt-1.5 block text-meta text-danger">{errors.baseSalary}</span>}
         </label>
 
         <label className="space-y-1.5">

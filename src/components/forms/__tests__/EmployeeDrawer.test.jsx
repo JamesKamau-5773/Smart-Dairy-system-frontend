@@ -75,3 +75,18 @@ describe('EmployeeDrawer: the backend’s field reasons on a refused save', () =
     expect(screen.getByText('Enter a name, not a phone number.')).toBeTruthy();
   });
 });
+
+describe('EmployeeDrawer pay tab (BR-042)', () => {
+  it('marks a base salary the backend refuses, from fields', async () => {
+    const refused = Object.assign(new Error('400'), { response: { status: 400, headers: {}, data: { code: 'VALIDATION_ERROR', error: 'base_salary cannot be negative.', fields: { base_salary: 'invalid' } } } });
+    const onSaveFinancials = vi.fn().mockRejectedValue(refused);
+    render(<EmployeeDrawer isOpen staff={staff} onClose={vi.fn()} onSaveProfile={vi.fn()} onSaveFinancials={onSaveFinancials} onSaveMedical={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Financials' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply financial changes' }));
+
+    await waitFor(() => expect(onSaveFinancials).toHaveBeenCalled());
+    expect(await screen.findByText('Check this value.')).toBeTruthy();
+    expect(screen.getByLabelText(/^Base salary/i).getAttribute('aria-invalid')).toBe('true');
+  });
+});
+

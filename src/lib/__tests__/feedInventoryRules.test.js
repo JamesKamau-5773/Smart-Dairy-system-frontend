@@ -6,7 +6,8 @@ vi.mock('../apiClient', () => ({ default: apiClientMock, resolveBackendAssetUrl:
 import { inventoryApi, nutritionApi } from '../backendApi';
 import { hasPageAccess } from '../roles';
 import { getFirstAllowedPath, getPageKeyForPath } from '../pageRoutes';
-import { getDefaultStaffPageAccess, STAFF_PAGE_ACCESS_OPTIONS } from '../staffOnboarding';
+import { defaultPageAccess, pageAccessOptions } from '../staffOnboarding';
+import { OWNER_PAGE_FIELDS, PAGE_IMPLIES } from '../../test/capabilities';
 import { getDataWarnings, isArchived, validateInventoryItem } from '../inventoryItemRules';
 import { buildRestockMovement, validateRestock } from '../restockForm';
 import { defaultMeasurements, toMeasurementPayload, validateMeasurements } from '../recipeMeasurements';
@@ -25,9 +26,11 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('page access: `feed` includes `feeding`', () => {
   it('lets planners see daily feeding, but not the other way round', () => {
-    expect(hasPageAccess({ page_access: ['feed'] }, 'feeding')).toBe(true);
-    expect(hasPageAccess({ page_access: ['feeding'] }, 'feeding')).toBe(true);
-    expect(hasPageAccess({ page_access: ['feeding'] }, 'feed')).toBe(false);
+    // `feed` includes `feeding` because the session's page_implies says so (BR-041).
+    expect(hasPageAccess({ page_access: ['feed'], page_implies: PAGE_IMPLIES }, 'feeding')).toBe(true);
+    expect(hasPageAccess({ page_access: ['feed'] }, 'feeding')).toBe(false);
+    expect(hasPageAccess({ page_access: ['feeding'], page_implies: PAGE_IMPLIES }, 'feeding')).toBe(true);
+    expect(hasPageAccess({ page_access: ['feeding'], page_implies: PAGE_IMPLIES }, 'feed')).toBe(false);
   });
 
   it('guards the new feeding route and keeps the old ones', () => {
@@ -37,10 +40,13 @@ describe('page access: `feed` includes `feeding`', () => {
     expect(getFirstAllowedPath({ page_access: ['feeding'] })).toBe('/feeding');
   });
 
-  it('offers `feeding` in the staff access editor and gives it to new farm hands', () => {
-    expect(STAFF_PAGE_ACCESS_OPTIONS.map(({ key }) => key)).toContain('feeding');
-    expect(getDefaultStaffPageAccess('FARM_HAND')).toContain('feeding');
-    expect(getDefaultStaffPageAccess('FARM_HAND')).not.toContain('feed');
+  it('offers the session’s page keys in its order, and new farm hands its defaults (BR-041)', () => {
+    expect(pageAccessOptions(OWNER_PAGE_FIELDS).map(({ key }) => key)).toEqual([...OWNER_PAGE_FIELDS.page_keys]);
+    expect(pageAccessOptions(OWNER_PAGE_FIELDS).find(({ key }) => key === 'feeding').label).toBe('Daily feeding (no costs or recipes)');
+    expect(defaultPageAccess(OWNER_PAGE_FIELDS, 'FARM_HAND')).toEqual(['feeding', 'herd', 'production', 'tasks']);
+    // Nothing invented when the backend sends no defaults for a role, or no list at all.
+    expect(defaultPageAccess(OWNER_PAGE_FIELDS, 'CUSTOMER')).toEqual([]);
+    expect(pageAccessOptions({})).toEqual([]);
   });
 });
 
