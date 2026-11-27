@@ -23,7 +23,7 @@ describe('hasPageAccess: page_access is always a list (BR-037)', () => {
   it('follows the list, with `feed` including `feeding`', () => {
     expect(hasPageAccess({ page_access: ['dashboard'] }, 'dashboard')).toBe(true);
     expect(hasPageAccess({ page_access: ['herd'] }, 'dashboard')).toBe(false);
-    expect(hasPageAccess({ page_access: ['feed'] }, 'feeding')).toBe(true);
+    expect(hasPageAccess({ page_access: ['feed'], page_implies: { feed: ['feeding'] } }, 'feeding')).toBe(true);
   });
 
   it('opens nothing for [] or a session without a list, whatever the role', () => {

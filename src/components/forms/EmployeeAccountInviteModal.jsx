@@ -5,36 +5,39 @@ import AlertBanner from '../ui/AlertBanner';
 import BaseModal from '../ui/BaseModal';
 import AccessProvisioningFields from './AccessProvisioningFields';
 import { ACCESS_MODES, validateProvisioningFields } from '../../lib/staffAccessForm';
-import { getDefaultStaffPageAccess, STAFF_PAGE_ACCESS_OPTIONS } from '../../lib/staffOnboarding';
+import { defaultPageAccess } from '../../lib/staffOnboarding';
+import { useAuth } from '../../contexts/AuthContext';
+import PageAccessChecklist from './PageAccessChecklist';
 import { getApiErrorMessage } from '../../lib/backendApi';
 import { staffCopy } from '../../i18n/staff';
 
 const ASSIGNABLE_ROLES = ['FARM_ADMIN', 'FARM_MANAGER', 'FARM_SUPERVISOR', 'FARM_HAND', 'VETERINARY_DOCTOR'];
 
-/** The role and pages the dialog starts from: the staff member's own, or the role's defaults. */
-function startingAccess(staff) {
+/** The role and pages the dialog starts from: the staff member's own, or the role's defaults (the session's). */
+function startingAccess(staff, user) {
   const candidateRole = String(staff?.accountRole || staff?.role || '').trim().replace(/[-\s]+/g, '_').toUpperCase();
   const role = ASSIGNABLE_ROLES.includes(candidateRole) ? candidateRole : 'FARM_HAND';
-  return { role, pageAccess: Array.isArray(staff?.page_access) ? staff.page_access : getDefaultStaffPageAccess(role) };
+  return { role, pageAccess: Array.isArray(staff?.page_access) ? staff.page_access : defaultPageAccess(user, role) };
 }
 
 export default function EmployeeAccountInviteModal({ isOpen, staff, onClose, onInvite, onProvision, onSaveAccess }) {
   const copy = staffCopy.accessDialog;
+  const { currentUser } = useAuth();
   const [mode, setMode] = useState(ACCESS_MODES.INVITE);
-  const [role, setRole] = useState(() => (staff ? startingAccess(staff).role : 'FARM_HAND'));
+  const [role, setRole] = useState(() => (staff ? startingAccess(staff, currentUser).role : 'FARM_HAND'));
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [invitation, setInvitation] = useState(null);
   const [provisioned, setProvisioned] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [pageAccess, setPageAccess] = useState(() => (staff ? startingAccess(staff).pageAccess : []));
+  const [pageAccess, setPageAccess] = useState(() => (staff ? startingAccess(staff, currentUser).pageAccess : []));
   const [savedMessage, setSavedMessage] = useState('');
 
   // Starts again from the staff member's access when they (or their role or pages) change.
   const restart = () => {
     if (!staff) return;
-    const start = startingAccess(staff);
+    const start = startingAccess(staff, currentUser);
     setRole(start.role);
     setPageAccess(start.pageAccess);
   };
@@ -130,7 +133,7 @@ export default function EmployeeAccountInviteModal({ isOpen, staff, onClose, onI
             mode={mode}
             onModeChange={(nextMode) => { setMode(nextMode); setErrorMessage(''); setErrors({}); }}
             role={role}
-            onRoleChange={(nextRole) => { setRole(nextRole); setPageAccess(getDefaultStaffPageAccess(nextRole)); }}
+            onRoleChange={(nextRole) => { setRole(nextRole); setPageAccess(defaultPageAccess(currentUser, nextRole)); }}
             phoneNumber={staff.phoneNumber}
             password={password}
             onPasswordChange={setPassword}
@@ -143,14 +146,7 @@ export default function EmployeeAccountInviteModal({ isOpen, staff, onClose, onI
             <h3 className="text-section-title text-slate-800">{copy.pages}</h3>
             <p className="text-meta text-slate-500">{copy.pagesHint}</p>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {STAFF_PAGE_ACCESS_OPTIONS.map(({ key, label }) => (
-              <label key={key} className="flex items-center gap-2 text-field-label text-ink-muted">
-                <input type="checkbox" checked={pageAccess.includes(key)} onChange={(event) => setPageAccess((current) => event.target.checked ? [...current, key] : current.filter((entry) => entry !== key))} />
-                {label}
-              </label>
-            ))}
-          </div>
+          <PageAccessChecklist value={pageAccess} onChange={setPageAccess} />
         </section>
 
         {invitation && (

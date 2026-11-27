@@ -14,29 +14,19 @@ export const FARM_STAFF_ROLE_OPTIONS = Object.freeze(
   ['FARM_ADMIN', 'FARM_MANAGER', 'FARM_SUPERVISOR', 'FARM_HAND', 'VETERINARY_DOCTOR'].map(roleOption),
 );
 
-export const STAFF_PAGE_ACCESS_OPTIONS = Object.freeze([
-  'dashboard', 'production', 'tasks', 'herd', 'breeding', 'medical', 'feeding', 'feed',
-  'customers', 'finance', 'inventory', 'reports', 'safety', 'staff', 'payroll', 'member_admin',
-].map((key) => Object.freeze({ key, get label() { return staffCopy.pages[key]; } })));
+/**
+ * The pages a login can be given: the session's `page_keys`, in the backend's order (BR-041), each
+ * labelled from staffCopy.pages (a key with no string yet reads as its humanised key).
+ */
+export function pageAccessOptions(user) {
+  return (Array.isArray(user?.page_keys) ? user.page_keys : [])
+    .map((key) => Object.freeze({ key, get label() { return staffCopy.pages[key] ?? humanizeEnum(key); } }));
+}
 
-const allPageKeys = STAFF_PAGE_ACCESS_OPTIONS.map(({ key }) => key);
-// TODO(BR-041): a copy of the backend's default pages per role, used to pre-fill the page access
-// of a new login. It goes once the backend sends role defaults.
-export const DEFAULT_STAFF_PAGE_ACCESS = Object.freeze({
-  // Farm hands feed the cows but don't see prices or recipe shares.
-  FARM_HAND: ['production', 'tasks', 'herd', 'feeding'],
-  VETERINARY_DOCTOR: ['herd', 'breeding', 'medical'],
-  FARM_SUPERVISOR: ['production', 'tasks', 'herd', 'breeding', 'medical', 'feed', 'reports', 'safety'],
-  FARM_MANAGER: ['dashboard', 'production', 'tasks', 'herd', 'breeding', 'medical', 'feed', 'customers', 'reports', 'safety'],
-  FARM_ADMIN: allPageKeys,
-});
-
-export function getDefaultStaffPageAccess(role) {
-  const token = String(role || '').trim().replace(/[-\s]+/g, '_').toUpperCase();
-  const normalized = token === 'SUPERVISOR' ? 'FARM_SUPERVISOR'
-    : ['VET', 'VET_ASSISTANT'].includes(token) ? 'VETERINARY_DOCTOR'
-      : token === 'FARMHAND' ? 'FARM_HAND' : token;
-  return [...(DEFAULT_STAFF_PAGE_ACCESS[normalized] ?? [])];
+/** The pages a new login of `role` gets: the session's `role_page_defaults[role]`; none when not sent. */
+export function defaultPageAccess(user, role) {
+  const defaults = user?.role_page_defaults?.[role];
+  return Array.isArray(defaults) ? [...defaults] : [];
 }
 
 /**

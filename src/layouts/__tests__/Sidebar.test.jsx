@@ -4,7 +4,6 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, it, expect, vi } 
 import { MemoryRouter } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import Sidebar from '../Sidebar';
-import { getDefaultStaffPageAccess } from '../../lib/staffOnboarding';
 import { OWNER_PAGE_ACCESS } from '../../test/capabilities';
 
 void React;
@@ -27,7 +26,7 @@ const herdsman = {
   tenant_id: 't1',
   farm_id: 'f1',
   farm_name: 'F1',
-  page_access: getDefaultStaffPageAccess('FARM_HAND'),
+  page_access: ['feeding', 'herd', 'production', 'tasks'],
 };
 
 // Every section starts folded, so tests about which links a role sees unfold them all first;

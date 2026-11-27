@@ -2,7 +2,10 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import EmployeeAccountInviteModal from '../EmployeeAccountInviteModal';
-import { getDefaultStaffPageAccess } from '../../../lib/staffOnboarding';
+import { OWNER_PAGE_FIELDS } from '../../../test/capabilities';
+
+// The session's page keys and role defaults (BR-041) come from the signed-in account.
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'FARMER', ...OWNER_PAGE_FIELDS } }) }));
 
 void React;
 
@@ -32,7 +35,7 @@ describe('EmployeeAccountInviteModal', () => {
     // Changing the role resets page access to that role's defaults.
     await waitFor(() => expect(onInvite).toHaveBeenCalledWith(7, {
       role: 'FARM_SUPERVISOR',
-      page_access: getDefaultStaffPageAccess('FARM_SUPERVISOR'),
+      page_access: [...OWNER_PAGE_FIELDS.role_page_defaults.FARM_SUPERVISOR],
     }));
     expect(await screen.findByText(/server-issued-token/)).toBeTruthy();
     expect(screen.getByText(/expires in 48 hours and can be used once/i)).toBeTruthy();
@@ -72,7 +75,7 @@ describe('EmployeeAccountInviteModal', () => {
     await waitFor(() => expect(onProvision).toHaveBeenCalledWith(7, {
       role: 'FARM_HAND',
       password: 'SecurePass#2468',
-      page_access: getDefaultStaffPageAccess('FARM_HAND'),
+      page_access: [...OWNER_PAGE_FIELDS.role_page_defaults.FARM_HAND],
       requires_password_reset: true,
     }));
     expect(await screen.findByText(/app access is ready/i)).toBeTruthy();

@@ -3,7 +3,7 @@
 // FEED_INVENTORY_API_CHANGES.md. It only covers what the smoke journeys use;
 // anything else is recorded in `unhandled` so a missing mock fails loudly.
 import { MOCK_API_ORIGIN } from '../../playwright.config.js';
-import { OWNER_CAPABILITIES, OWNER_PAGE_ACCESS } from '../../src/test/capabilities.js';
+import { OWNER_CAPABILITIES, OWNER_PAGE_ACCESS, OWNER_PAGE_FIELDS } from '../../src/test/capabilities.js';
 
 // What the backend sends a single-farm owner on the session (GET /api/auth/me and every sign-in
 // answer): every page, and every capability (backend capabilities.md).
@@ -63,7 +63,7 @@ function handle(state, method, path, body, params) {
   if (method === 'POST' && path === '/auth/register') {
     state.user = {
       id: 1, name: body.farm_name, username: body.phone_number, role: 'FARMER', tenant_type: 'single', tenant_id: 'tenant_1',
-      cooperative_id: null, page_access: [...OWNER_PAGE_ACCESS], capabilities: [...OWNER_CAPABILITIES],
+      cooperative_id: null, page_access: [...OWNER_PAGE_ACCESS], capabilities: [...OWNER_CAPABILITIES], ...OWNER_PAGE_FIELDS,
       farm_id: 'farm_1', farm_name: body.farm_name, available_farms: [], phone_number: `+${body.phone_number}`,
       email: body.email ?? null, auth_state: 'ACTIVE',
       account_flags: { needs_phone: false, phone_verified: false, email_verified: false, has_password: true, linked_providers: [] },

@@ -39,3 +39,20 @@ export const VET_CAPABILITIES = Object.freeze(['member_dashboard.view', 'milk.re
 
 /** A cooperative admin (ADMIN, every page). */
 export const COOP_ADMIN_CAPABILITIES = OWNER_CAPABILITIES;
+
+// The session's page fields (backend BR-041, contract E2): every page key in the backend's order,
+// what a page includes, and the pages a new login of each assignable role gets.
+export const PAGE_KEYS = Object.freeze(['dashboard', 'production', 'tasks', 'herd', 'breeding', 'medical', 'feed', 'feeding', 'customers', 'finance', 'inventory', 'reports', 'safety', 'staff', 'payroll', 'member_admin']);
+export const PAGE_IMPLIES = Object.freeze({ feed: ['feeding'] });
+/** A FARM_ADMIN's role_page_defaults (contract E2). */
+export const STAFF_ROLE_PAGE_DEFAULTS = Object.freeze({
+  FARM_HAND: ['feeding', 'herd', 'production', 'tasks'],
+  FARM_MANAGER: ['breeding', 'customers', 'dashboard', 'feed', 'herd', 'medical', 'production', 'reports', 'safety', 'tasks'],
+  FARM_SUPERVISOR: ['breeding', 'feed', 'herd', 'medical', 'production', 'reports', 'safety', 'tasks'],
+  VETERINARY_DOCTOR: ['breeding', 'herd', 'medical'],
+});
+/** A single-farm owner's: also FARMER and FARM_ADMIN, with every page. */
+export const OWNER_ROLE_PAGE_DEFAULTS = Object.freeze({ ...STAFF_ROLE_PAGE_DEFAULTS, FARMER: [...PAGE_KEYS], FARM_ADMIN: [...PAGE_KEYS] });
+/** The page fields of an owner's session, to spread into a test user. */
+export const OWNER_PAGE_FIELDS = Object.freeze({ page_keys: PAGE_KEYS, page_implies: PAGE_IMPLIES, role_page_defaults: OWNER_ROLE_PAGE_DEFAULTS });
+

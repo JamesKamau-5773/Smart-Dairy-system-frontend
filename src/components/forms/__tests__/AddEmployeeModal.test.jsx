@@ -2,6 +2,10 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import AddEmployeeModal from '../AddEmployeeModal';
+import { OWNER_PAGE_FIELDS } from '../../../test/capabilities';
+
+// The session's page keys and role defaults (BR-041) come from the signed-in account.
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'FARMER', ...OWNER_PAGE_FIELDS } }) }));
 
 void React;
 
