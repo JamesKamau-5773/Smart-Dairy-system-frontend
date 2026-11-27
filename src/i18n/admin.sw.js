@@ -19,7 +19,7 @@ export const adminCopy = {
     title: 'Alika mwanachama',
     subtitle: 'Alika mwanachama mmoja mmoja na umpe jukumu kulingana na sera ya shamba.',
     fullName: 'Jina kamili',
-    email: 'Barua pepe',
+    email: 'Barua pepe (si lazima)', // REVIEW
     phone: 'Namba ya simu',
     role: 'Jukumu',
     linkTitle: 'Kiungo cha mwanachama',

@@ -23,7 +23,7 @@ export const adminCopy = {
     title: 'Invite member',
     subtitle: 'Invite one member at a time and assign organizational or operational roles per farm policy.',
     fullName: 'Full name',
-    email: 'Email',
+    email: 'Email (optional)',
     phone: 'Phone number',
     role: 'Role',
     linkTitle: 'Member claim link',

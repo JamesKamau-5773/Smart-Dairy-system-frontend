@@ -53,4 +53,16 @@ describe('Member onboarding', () => {
     expect(screen.getByText('Row 3: Enter a name, not a phone number.')).toBeTruthy();
     expect(screen.getByText('Row 5: phone_number must be a valid phone number.')).toBeTruthy();
   });
+
+  it('invites with the phone alone: email is optional, as on the backend', async () => {
+    onboarding.inviteMember.mockResolvedValue({ invite_url: 'https://example.test/claim-account?token=t' });
+    render(<CooperativeAdminOnboardingPage />);
+    const email = screen.getByLabelText('Email (optional)');
+    expect(email.required).toBe(false);
+    fireEvent.change(screen.getByLabelText(/^Full name/), { target: { value: 'Achieng Otieno' } });
+    fireEvent.change(screen.getByLabelText(/^Phone number/), { target: { value: '0712345678' } });
+    await act(async () => { fireEvent.submit(email.closest('form')); });
+
+    expect(onboarding.inviteMember).toHaveBeenCalledWith(expect.objectContaining({ full_name: 'Achieng Otieno', phone_number: '254712345678', email: undefined }));
+  });
 });

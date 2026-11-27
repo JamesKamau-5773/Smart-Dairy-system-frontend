@@ -55,7 +55,8 @@ export default function CooperativeAdminOnboardingPage() {
       const invite = await onboardingApi.inviteMember({
         ...manualInvite,
         full_name: manualInvite.full_name.trim(),
-        email: manualInvite.email.trim(),
+        // Optional: the phone is the member's required contact (as on the backend).
+        email: manualInvite.email.trim() || undefined,
         phone_number: phoneNumber,
       });
 
@@ -138,11 +139,12 @@ export default function CooperativeAdminOnboardingPage() {
               <div className="relative mt-2">
                 <input
                   type="email"
+                  inputMode="email"
+                  autoComplete="email"
                   className="input-machined w-full text-control"
                   value={manualInvite.email}
                   onChange={(event) => setManualInvite((prev) => ({ ...prev, email: event.target.value }))}
                   placeholder="member@cooperative.org"
-                  required
                 />
               </div>
             </label>
