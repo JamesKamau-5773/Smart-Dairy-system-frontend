@@ -154,7 +154,7 @@ export const landingCopy = {
       },
       {
         q: 'Can I try it before I sign up?',
-        a: 'Yes. Tap “Try the live demo” to look around a demo farm for a while, without creating an account.',
+        a: 'Yes. Tap “Launch live demo” to look around a demo farm for a while, without creating an account.',
       },
       {
         q: 'Does it work without internet?',
@@ -259,7 +259,7 @@ export const landingCopy = {
     title: 'Simple pricing in Kenya shillings',
     intro: 'We are finalising our plans. Start free today, and we will tell you before any paid plan begins.',
     comingSoon: 'Price coming soon',
-    start: 'Start free',
+    start: 'Unlock free trial',
     ask: 'Ask about pricing on WhatsApp',
   },
 };

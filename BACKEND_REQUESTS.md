@@ -870,7 +870,7 @@ per-cow vet and AI costs, three payroll runs, feed batches with daily use, two m
 unit helpers and a registration number. Migration `p8a9b0c1d2e3` lets only the demo's purge
 delete its own receipts on databases that carry the receipt triggers; run it before deploying.
 
-The live demo should show the finished product. It is the "Try the live demo" button on the
+The live demo should show the finished product. It is the "Launch live demo" button on the
 landing page. A probe of every GET the app makes, signed in as the demo (local backend,
 2026-11-20), found these empty or zero. The cause is the same throughout: `DemoFarmGenerator`
 writes rows directly, so nothing the services make as a side effect exists (receipts, payroll

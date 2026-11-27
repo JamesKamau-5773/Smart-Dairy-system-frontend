@@ -69,7 +69,7 @@ describe('action buttons', () => {
   });
 });
 
-describe('Try the live demo', () => {
+describe('Launch live demo', () => {
   const render = () => {
     const container = document.createElement('div');
     container.innerHTML = demoButton(DEMO_BUTTON, { className: 'btn', withIcon: true });
