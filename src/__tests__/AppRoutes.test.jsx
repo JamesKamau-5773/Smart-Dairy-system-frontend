@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PhoneVerificationRoute, ProtectedRoute, RequiredPasswordResetRoute, RoleLandingRedirect } from '../App';
 import { useAuth } from '../contexts/AuthContext';
+import { OWNER_PAGE_ACCESS } from '../test/capabilities';
 
 void React;
 
@@ -69,7 +70,7 @@ describe('/app entry point', () => {
   });
 
   it('sends signed-in users to their role landing page', () => {
-    renderAppEntry({ currentUser: { id: 1, role: 'FARMER', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: 'tenant_1' }, isLoading: false });
+    renderAppEntry({ currentUser: { id: 1, role: 'FARMER', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: 'tenant_1', page_access: [...OWNER_PAGE_ACCESS] }, isLoading: false });
     expect(screen.getByText('Command center')).toBeTruthy();
   });
 });

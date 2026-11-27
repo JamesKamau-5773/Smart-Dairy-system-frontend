@@ -6,7 +6,8 @@ import { toLocalIsoDate } from './localDate';
 import { toLitresText } from './numberFormat';
 
 const AMOUNT_FIELD_CANDIDATES = [
-  'amount', 'volume', 'liters', 'milk_volume', 'milkVolume', 'yield_amount', 'yieldAmount',
+  // `litres` is the daily list's session entry (BR-034); `amount` the milk list's.
+  'litres', 'amount', 'volume', 'liters', 'milk_volume', 'milkVolume', 'yield_amount', 'yieldAmount',
   'volume_liters', 'volumeLiters', 'quantity', 'qty', 'amount_liters', 'amountLiters',
   'quantity_liters', 'quantityLiters', 'milk_amount', 'milkAmount', 'produced_liters', 'producedLiters',
 ];
@@ -64,7 +65,8 @@ export function normalizeYieldRow(row) {
     date: row?.date ?? row?.milkingDate ?? row?.milking_date ?? row?.entry_date ?? (timestamp ? toLocalIsoDate(timestamp) : null),
     time: timestamp ? new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (row?.time ?? null),
     timestamp,
-    milker: row?.milker_name ?? row?.milker ?? row?.created_by ?? null,
+    // Who milked; null when no milker was recorded (BR-033: never the person who entered it).
+    milker: row?.milker_name ?? null,
     // The employee chosen as milker, or null when the person who entered it milked.
     milkerId: row?.milker_id ?? null,
     animalRefId: row?.cow_tag ?? row?.cowTag ?? row?.animal_id ?? row?.animalId ?? row?.cow_id ?? row?.cowId ?? row?.cow ?? null,
@@ -80,12 +82,58 @@ export function normalizeYieldRow(row) {
     significantDrop: row?.significant_drop === true,
     // Who entered the record (a person) or how (`recorded_via`) (BR-019).
     recordedBy: row?.recorded_by_name ?? null,
+    recordedById: row?.recorded_by ?? null,
     recordedVia: row?.recorded_via ?? null,
     // TODO(BR-029): whether the person who entered it is the milker, and when it was entered.
     // Null until sent: the page shows the recorder, and no "Recorded at" line.
     recordedByIsMilker: booleanOrNull(row?.recorded_by_is_milker),
     recordedAt: row?.recorded_at ?? null,
   };
+}
+
+/**
+ * One cow's farm day from GET /production/yield/daily (BR-034), mapped for display. Each session
+ * is that session's record, mapped as a milk-list row (for verify, edit and delete by its `id`),
+ * with `recordCount` (more than 1 for duplicates saved before they were refused: the entry is the
+ * latest, the day's total counts them all); null when the session has no record. Every figure,
+ * the day's status and its change against the cow's average are the backend's.
+ */
+export function normalizeDailyYieldRow(item) {
+  const sessions = Object.fromEntries(Object.entries(item?.sessions ?? {}).map(([name, entry]) => [
+    name,
+    entry ? { ...normalizeYieldRow({ ...entry, session: entry.session ?? name }), recordCount: Number(entry.record_count) || 1 } : null,
+  ]));
+  return {
+    id: item?.key ?? `${item?.day}|${item?.cow_id}`,
+    day: item?.day ?? item?.bucket?.day ?? null,
+    bucket: item?.bucket ?? null,
+    cowId: item?.cow_tag ?? '',
+    cowName: item?.cow_name ?? '',
+    animalRefId: item?.cow_tag ?? item?.cow_id ?? null,
+    sessions,
+    totalLitres: item?.total_litres ?? null,
+    avgLitres: item?.avg_litres ?? null,
+    vsAvgLitres: item?.vs_avg_litres ?? null,
+    significantDrop: item?.significant_drop === true,
+    status: normalizeStatus(item?.status),
+  };
+}
+
+/** The day's recorded sessions, in `sessionOrder`: `[[name, record], …]`. */
+export const recordedSessions = (row, sessionOrder) => sessionOrder
+  .filter((name) => row.sessions?.[name])
+  .map((name) => [name, row.sessions[name]]);
+
+/**
+ * The milk list's session columns, in the day's order: the farm's sessions (the session's
+ * `milking_sessions`, BR-034), then any other session a listed day has a record for (JSON keys
+ * carry no order, so the order comes from `dayOrder`, never from the rows).
+ */
+export function sessionColumns(farmSessions, rows, dayOrder) {
+  const seen = new Set(farmSessions);
+  rows.forEach((row) => Object.entries(row.sessions ?? {}).forEach(([name, record]) => { if (record) seen.add(name); }));
+  const known = dayOrder.filter((name) => seen.has(name));
+  return [...known, ...[...seen].filter((name) => !dayOrder.includes(name))];
 }
 
 /**

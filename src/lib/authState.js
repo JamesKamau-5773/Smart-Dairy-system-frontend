@@ -40,6 +40,8 @@ const DEFAULT_FLAGS = Object.freeze({
   email_verified: null,
   has_password: true,
   linked_providers: [],
+  // The account has no real name (BR-033): ask for one (NamePromptSheet).
+  name_required: false,
 });
 
 export function getAccountFlags(user) {

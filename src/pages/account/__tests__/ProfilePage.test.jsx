@@ -7,7 +7,7 @@ import ProfilePage from '../ProfilePage';
 afterEach(cleanup);
 
 const api = vi.hoisted(() => ({ me: vi.fn(), updateProfile: vi.fn(), changePassword: vi.fn(), sendEmailVerification: vi.fn() }));
-const auth = vi.hoisted(() => ({ currentUser: { id: 7, role: 'FARMER' }, refreshUser: vi.fn(), updateSession: vi.fn() }));
+const auth = vi.hoisted(() => ({ currentUser: { id: 7, role: 'FARMER' }, refreshUser: vi.fn(), adoptSession: vi.fn(async (session) => session) }));
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('../../../lib/backendApi', async (importOriginal) => ({ ...(await importOriginal()), authApi: api }));
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => auth }));
@@ -45,7 +45,7 @@ describe('ProfilePage', () => {
   beforeEach(() => {
     Object.values(api).forEach((fn) => fn.mockReset());
     auth.refreshUser.mockReset();
-    auth.updateSession.mockReset();
+    auth.adoptSession.mockClear();
     toast.mockReset(); toast.success.mockReset(); toast.error.mockReset();
     auth.currentUser = { id: 7, role: 'FARMER' };
     api.me.mockResolvedValue(profile);
@@ -71,6 +71,20 @@ describe('ProfilePage', () => {
     const staff = (await screen.findByRole('heading', { name: 'Staff record' })).closest('section');
     expect(within(staff).getByText('Herdsman')).toBeTruthy();
     expect(within(staff).getByText('01 Feb 2024')).toBeTruthy();
+  });
+
+  it('keeps a name from being emptied, and shows the backend’s refusal of a phone number (BR-033)', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: '  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Enter your full name.')).toBeTruthy();
+    expect(api.updateProfile).not.toHaveBeenCalled();
+
+    api.updateProfile.mockRejectedValue(apiError(400, { code: 'NAME_IS_PHONE', error: 'Enter a name.', fields: { name: 'is_phone' } }));
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: '0712345678' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Enter a name, not a phone number.')).toBeTruthy();
   });
 
   it('sends only what changed, then reads the account again', async () => {
@@ -116,7 +130,9 @@ describe('ProfilePage', () => {
     await waitFor(() => expect(api.changePassword).toHaveBeenCalledWith({
       current_password: 'old-pass-1', new_password: 'Mkulima2026x', confirm_password: 'Mkulima2026x',
     }));
-    await waitFor(() => expect(auth.updateSession).toHaveBeenCalledWith(session));
+    await waitFor(() => expect(auth.adoptSession).toHaveBeenCalledWith(session));
+    // The answer is the whole session: /me is not read again for it.
+    expect(auth.refreshUser).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith('Password changed. You’ve been signed out on other devices.');
   });
 

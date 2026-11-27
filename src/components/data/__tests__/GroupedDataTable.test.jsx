@@ -12,7 +12,7 @@ vi.mock('../../../lib/localDate', async (importOriginal) => ({ ...(await importO
 const columns = [
   { id: 'session', header: 'Session', width: 'w-[8rem]' },
   { id: 'cow', header: 'Cow' },
-  { id: 'litres', header: 'Litres', align: 'right', width: 'w-[8rem]' },
+  { id: 'total', header: 'Litres', align: 'right', width: 'w-[8rem]' },
   { id: 'actions', header: 'Actions', align: 'right', width: 'w-[8rem]' },
 ];
 const column = Object.fromEntries(columns.map((entry) => [entry.id, entry]));
@@ -31,7 +31,7 @@ const renderRow = (row) => (
   <tr key={row.id} className="h-11">
     <td className={cellClass(column.session)}>Evening</td>
     <td className={cellClass(column.cow)}>{row.cow}</td>
-    <td className={cellClass(column.litres)}>{row.litres} L</td>
+    <td className={cellClass(column.total)}>{row.litres} L</td>
     <td className={cellClass(column.actions)} />
   </tr>
 );
@@ -128,5 +128,33 @@ describe('GroupedDataTable', () => {
     expect(screen.queryByRole('table')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(onRetry).toHaveBeenCalled();
+  });
+});
+
+describe('group rows with columns that hide below some width', () => {
+  it('keep the label to the columns that always show, so a hidden column never shifts the total', () => {
+    const folding = [
+      { id: 'cow', header: 'Cow' },
+      { id: 'morning', header: 'Morning', visibleFrom: '1120px', width: 'w-[5rem]' },
+      { id: 'total', header: 'Total', align: 'right', width: 'w-[8rem]' },
+    ];
+    render(
+      <GroupedDataTable
+        columns={folding}
+        rows={rows}
+        getBucket={(row) => row.bucket}
+        groups={groups}
+        config={productionGroupConfig}
+        renderRow={(row) => <tr key={row.id}><td>{row.cow}</td><td className={cellClass(folding[1])} /><td className={cellClass(folding[2])}>{row.litres}</td></tr>}
+        renderCard={(row) => <div key={row.id}>{row.cow} card</div>}
+        loadState="ready"
+        rowsLabel="milk records"
+        empty="Nothing"
+      />,
+    );
+    const november = within(desktopTable()).getByRole('button', { name: /^November, 90 entries/ }).closest('tr').querySelectorAll('td');
+    expect(november[0].getAttribute('colspan')).toBe('1');
+    expect(november[1].className).toContain('hidden min-[1120px]:table-cell');
+    expect(november[2].textContent).toBe('598.4');
   });
 });

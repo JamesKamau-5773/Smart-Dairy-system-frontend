@@ -92,7 +92,7 @@ describe('apiClient 401 handling', () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
-  it('passes on the backend’s reason, and the workspace a refused action was sent for', async () => {
+  it('passes on the backend’s reason for an ended session and for a refused action', async () => {
     sessionStorage.setItem('jivu_user', JSON.stringify({ id: 7, tenant_id: 't1', token: 'old' }));
     const expired = vi.fn();
     const refused = vi.fn();
@@ -101,14 +101,16 @@ describe('apiClient 401 handling', () => {
     const failWith = (status, data) => (config) => Promise.reject(Object.assign(new Error(`HTTP ${status}`), { config, response: { status, data, config, headers: {} } }));
 
     await expect(apiClient.get('/herd', { adapter: failWith(401, { code: 'UNAUTHENTICATED', details: { reason: 'tenant_changed' } }) })).rejects.toBeTruthy();
-    await expect(apiClient.get('/herd', { adapter: failWith(403, { code: 'FORBIDDEN', error: 'Tenant context mismatch.' }) })).rejects.toBeTruthy();
+    await expect(apiClient.get('/herd', { adapter: failWith(403, { code: 'FORBIDDEN', error: 'Tenant context mismatch.', details: { reason: 'tenant_mismatch' } }) })).rejects.toBeTruthy();
+    await expect(apiClient.get('/herd', { adapter: failWith(403, { code: 'FORBIDDEN', error: 'Forbidden' }) })).rejects.toBeTruthy();
     // A demo refusal is not an access change.
     await expect(apiClient.post('/herd', {}, { adapter: failWith(403, { code: 'DEMO_READ_ONLY', demo: true }) })).rejects.toBeTruthy();
     window.removeEventListener(SESSION_EXPIRED_EVENT, expired);
     window.removeEventListener(ACCESS_REFUSED_EVENT, refused);
 
     expect(expired.mock.calls[0][0].detail).toEqual({ reason: 'tenant_changed' });
-    expect(refused).toHaveBeenCalledTimes(1);
-    expect(refused.mock.calls[0][0].detail).toEqual({ tenantId: 't1' });
+    expect(refused).toHaveBeenCalledTimes(2);
+    expect(refused.mock.calls[0][0].detail).toEqual({ reason: 'tenant_mismatch' });
+    expect(refused.mock.calls[1][0].detail).toEqual({ reason: null });
   });
 });

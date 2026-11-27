@@ -7,11 +7,12 @@ import { useAuth } from '../../contexts/AuthContext';
 import { PAGE_ROUTES } from '../../lib/pageRoutes';
 import { shellCopy as shellEn } from '../../i18n/shell.en';
 import { shellCopy as shellSw } from '../../i18n/shell.sw';
+import { OWNER_PAGE_ACCESS } from '../../test/capabilities';
 
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
 afterEach(cleanup);
 
-const OWNER = { id: 1, role: 'FARMER', tenant_id: 3, farm_id: 4, tenant_type: 'single' };
+const OWNER = { id: 1, role: 'FARMER', tenant_id: 3, farm_id: 4, tenant_type: 'single', page_access: [...OWNER_PAGE_ACCESS] };
 
 function renderAt(path, entitlements) {
   useAuth.mockReturnValue({ currentUser: { ...OWNER, entitlements } });

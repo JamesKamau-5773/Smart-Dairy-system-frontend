@@ -79,11 +79,10 @@ export const productionGroupConfig = {
   cellClassName: '!px-4',
   // The farm's current day reads "Today" (table and phone cards).
   markToday: true,
-  // Desktop table: litres under the Litres column (the header names the unit), the entry
-  // count next to the label. When the rows become one per cow per day (BR-034), key it by the
-  // Total column instead (see milkLogColumns.jsx).
+  // Desktop table: litres under the Total column (the header names the unit; rows are one per
+  // cow per day, BR-034), the entry count (records) next to the label.
   columnTotals: {
-    litres: (totals) => <span className="whitespace-nowrap text-body-strong tabular-nums text-brand">{formatLitres(totals.litres, { unit: false })}</span>,
+    total: (totals) => <span className="whitespace-nowrap text-body-strong tabular-nums text-brand">{formatLitres(totals.litres, { unit: false })}</span>,
   },
   labelMeta: (totals) => entriesMeta(totals.entries),
   renderSummary: (totals) => (

@@ -92,7 +92,7 @@ create (already handled by code).
 
 ## BR-002 — Customer list totals from the backend
 
-**Status:** Open · **Raised:** 2026-11-08 (UX audit Phase 2) · **Frontend:** `BuyersList.jsx` (`TODO(BR-002)`)
+**Status:** Done (backend 29bb9cc on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: the Buyers page shows `summary` as sent, the browser sums are gone) · **Raised:** 2026-11-08 (UX audit Phase 2) · **Frontend:** `BuyersList.jsx`
 
 The Buyers list shows **Total Outstanding** and **Settled Accounts**, which the frontend sums
 from the customer rows. Since Phase 2 these show "—" whenever any balance is missing, but the
@@ -314,7 +314,7 @@ that `summary`.
 
 ## BR-012 — Buyer performance for several buyers at once
 
-**Status:** Open · **Raised:** 2026-11-09 (UX audit Phase 4) · **Frontend:** `OperationsReportsPage.jsx` (`TODO(BR-012)`)
+**Status:** Done (backend 29bb9cc on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: one `buyer_id=1,2,3` request, the browser's combining is gone, `missing_ids` and `too_large` handled) · **Raised:** 2026-11-09 (UX audit Phase 4) · **Frontend:** `OperationsReportsPage.jsx`
 
 With several buyers selected, the reporting dashboard calls
 `GET /api/reports/buyer-performance` once per buyer and adds the litres, revenue, payments and
@@ -906,7 +906,7 @@ feed recipes, feeding groups, yield targets, routines.
 
 ## BR-033 — Names, never phone numbers, where people are shown to others
 
-**Status:** Open · **Raised:** 2026-11-25 · **Backend:** `app/utils/user_display.py` (`name_for_user`), `app/services/auth_service.py` (registration) · **Frontend:** `lib/phone.js` (`personNameText`), `components/operations/milkLog/milkLogColumns.jsx`, `pages/operations/productionLog.jsx` (record sheet)
+**Status:** Done (backend 3eb88dc, ef7807d on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: names shown through `lib/personName.js`, `personNameText` and its masking removed, every name form requires one, `NamePromptSheet` for `account_flags.name_required`) · **Raised:** 2026-11-25 · **Backend:** `app/utils/user_display.py` (`name_for_user`), `app/services/auth_service.py` (registration) · **Frontend:** `lib/phone.js` (`personNameText`), `components/operations/milkLog/milkLogColumns.jsx`, `pages/operations/productionLog.jsx` (record sheet)
 
 **What farmers see today.** The Production Log's Milker column showed `+254 722 263 584` on
 every row for one farm: the full phone number of the person who milked, shown to all staff, and
@@ -949,7 +949,7 @@ items 1 and 4 land, `personNameText` (`lib/phone.js`) masks a name that is a pho
 
 ## BR-034 — Production Log: one row per cow per day, and the farm's milking sessions
 
-**Status:** Open · **Raised:** 2026-11-25 · **Frontend:** `components/operations/milkLog/milkLogColumns.jsx` (`LITRES_COLUMNS`), `components/periods/periodConfigs.jsx` (`productionGroupConfig.columnTotals`), `pages/operations/productionLog.jsx`
+**Status:** Done (backend 21db217, 940da91 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: the Production Log reads `/yield/daily`, columns in `milking_sessions` order, per-session actions; `/settings/farm` edits the sessions) · **Raised:** 2026-11-25 · **Frontend:** `components/operations/milkLog/milkLogColumns.jsx` (`LITRES_COLUMNS`), `components/periods/periodConfigs.jsx` (`productionGroupConfig.columnTotals`), `pages/operations/productionLog.jsx`
 
 **Today.** `GET /api/production/yield` sends one row per milking (one `MilkLog`). A cow milked
 morning and evening appears twice on a day. The table therefore shows **Session** and
@@ -1045,7 +1045,7 @@ who recorded for each session. Until then the table stays one row per milking.
 
 ## BR-035 — The farm's day in `/auth/me`
 
-**Status:** Open · **Raised:** 2026-11-25 · **Backend:** `app/api/auth.py` (`/auth/me`), `app/utils/clock.py` · **Frontend:** `lib/localDate.js` (`farmToday`, `TODO(BR-035)`), `contexts/AuthContext.jsx`, `components/periods/GroupedList.jsx`
+**Status:** Done (backend b6e9065 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: "Today" from the list's `meta.farm_today`, else the session's `farm_today`; the device-clock fallback is gone) · **Raised:** 2026-11-25 · **Backend:** `app/api/auth.py` (`/auth/me`), `app/utils/clock.py` · **Frontend:** `lib/localDate.js` (`farmToday`, `TODO(BR-035)`), `contexts/AuthContext.jsx`, `components/periods/GroupedList.jsx`
 
 The backend decides farm days (`clock.py`: `farm_today()`, Africa/Nairobi via
 `FARM_TIMEZONE`). `/auth/me` sends only `farm_timezone`, so the frontend still works out
@@ -1075,7 +1075,7 @@ the device date in the backend's timezone, marked `TODO(BR-035)`.
 
 ## BR-036 — A reason on the `X-Tenant-ID` mismatch 403
 
-**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/utils/context.py` (line ~117), `app/api/herdsman.py` (line ~36) · **Frontend:** `contexts/AuthContext.jsx` (`ACCESS_REFUSED_EVENT`), `components/ui/FarmUnavailableSheet.jsx`
+**Status:** Done (backend bd43a68 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: the sheet opens on `details.reason`, the `/me` tenant comparison is gone) · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/utils/context.py` (line ~117), `app/api/herdsman.py` (line ~36) · **Frontend:** `contexts/AuthContext.jsx` (`ACCESS_REFUSED_EVENT`), `components/ui/FarmUnavailableSheet.jsx`
 
 B3 answers an `X-Tenant-ID` that disagrees with the session with
 `403 {"code": "FORBIDDEN", "error": "Tenant context mismatch."}`. Only the English text tells it
@@ -1098,7 +1098,7 @@ on both routes above (and any other place that answers the mismatch). No other c
 
 ## BR-037 — Capabilities for the role checks the frontend still makes
 
-**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/services/access_policy.py` and the routes below · **Frontend:** `lib/permissions.js`, `lib/staffOnboarding.js`, `App.jsx` (`RoleRoute`), `layouts/Sidebar.jsx`, `lib/roles.js` (`TODO(BR-037)`)
+**Status:** Done (backend ffc6163 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: `inventory.item.data_fix`, `inventory.movement.record`, `member_dashboard.view` and `assignable_roles` used; `page_access` is always a list; `permissions.js`, `RoleRoute`'s role lists and the role fallbacks are gone) · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/services/access_policy.py` and the routes below · **Frontend:** `lib/permissions.js`, `lib/staffOnboarding.js`, `App.jsx` (`RoleRoute`), `layouts/Sidebar.jsx`, `lib/roles.js` (`TODO(BR-037)`)
 
 Every action in `capabilities.md` is now shown by `capabilities` from `/me`, with no role names.
 These checks remain because no capability covers them. Each copies a backend role rule, so it
@@ -1131,7 +1131,7 @@ page of links, no API of its own). Say which page key, if any, should guard it.
 
 ## BR-038 — `capabilities` in the sign-in answers
 
-**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/auth.py` (login, demo, two-factor verify, switch-farm) · **Frontend:** `contexts/AuthContext.jsx` (`signIn`), `contexts/TenantContext.jsx` (`switchFarm`)
+**Status:** Done (backend ffdc6bb on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: every sign-in answer is adopted as the whole session, no `/me` read after it) · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/auth.py` (login, demo, two-factor verify, switch-farm) · **Frontend:** `contexts/AuthContext.jsx` (`signIn`), `contexts/TenantContext.jsx` (`switchFarm`)
 
 `capabilities` comes only with `GET /api/auth/me`. After a password login, starting the demo,
 passing two-factor or switching farm, the frontend has no list until it reads `/me` again, so
@@ -1148,7 +1148,7 @@ two-factor and switch-farm session payloads.
 
 ## BR-039 — Archived buyers in the buyer list
 
-**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/finance.py` (`GET /api/buyers`) · **Frontend:** none yet (`docs/backlog.md`, "Wholesale buyers list + edit")
+**Status:** Done on the backend (025dbb5 on `phase-1d-requests`, 2026-11-26: `status=active|archived|all`, restore by `PATCH {is_active: true}`); frontend use waits for the wholesale buyers screen · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/finance.py` (`GET /api/buyers`) · **Frontend:** none yet (`docs/backlog.md`, "Wholesale buyers list + edit")
 
 `PATCH /api/buyers/<id>` accepts `is_active: false` (B1), but `GET /api/buyers` returns active
 buyers only. Once archived, a buyer can't be listed again, so the app could never offer
@@ -1162,7 +1162,7 @@ screen waits on this.
 
 ## BR-040 — Buyer performance: a wholesale buyer's outstanding ignores payments
 
-**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1, checking the B4 demo numbers) · **Backend:** `app/api/reports.py` (`GET /api/reports/buyer-performance`, the `Buyer` branch) · **Frontend:** `pages/operations/OperationsReportsPage.jsx` (not reached today, see below)
+**Status:** Done (backend 29bb9cc, test fcf609b on `phase-1d-requests`, 2026-11-26: a legacy buyer's outstanding is what the ledger still owes; frontend needs no change) · **Raised:** 2026-11-26 (frontend Phase 1, checking the B4 demo numbers) · **Backend:** `app/api/reports.py` (`GET /api/reports/buyer-performance`, the `Buyer` branch) · **Frontend:** `pages/operations/OperationsReportsPage.jsx` (not reached today, see below)
 
 For an id from the `buyers` table, `outstanding_balance_kes` is `sum(SalesLedger.total_cost)`
 over every sale, ignoring `amount_paid` and `payment_status`. Since Phase 1 a part-paid sale
@@ -1180,4 +1180,58 @@ so both answers agree.
 **Frontend now:** the report's buyer filter lists customers (`/finance/customers`), whose figures
 agree with their balances, so no screen shows these numbers yet. The wholesale-buyer screen
 (backlog) would.
+
+---
+
+## BR-041 — Role defaults for a new login's page access
+
+**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/page_access.py` (`ROLE_DEFAULT_PAGE_ACCESS`, `PAGE_IMPLIES`, `PAGE_ACCESS`) · **Frontend:** `lib/staffOnboarding.js` (`DEFAULT_STAFF_PAGE_ACCESS`, `STAFF_PAGE_ACCESS_OPTIONS`, `TODO(BR-041)`), `lib/roles.js` (`PAGE_ACCESS_INCLUDES`)
+
+When a farm admin sets up a login for a staff record (Add employee, Invite to app), the page
+access checkboxes start from the role's default pages. The frontend keeps its own copy of
+`ROLE_DEFAULT_PAGE_ACCESS` for that, so the two can drift: a new default on the backend would not
+show in the form, and the form would send the old list as an explicit grant. Two more copies sit
+beside it: the list of page keys with their order (`PAGE_ACCESS`) and `feed` including `feeding`
+(`PAGE_IMPLIES`), which `hasPageAccess` uses.
+
+**Request:** send the page keys and each staff role's defaults, for example on
+`GET /api/hr/staff/access-options` (or with the session for users holding `staff.onboard`):
+
+```json
+{
+  "pages": ["dashboard", "production", "tasks", "herd", "…"],
+  "role_defaults": { "FARM_HAND": ["production", "tasks", "herd", "feeding"], "…": [] },
+  "implies": { "feed": ["feeding"] }
+}
+```
+
+The frontend would then pre-fill from `role_defaults` and drop its three copies. Until then they
+stay, marked `TODO(BR-041)`.
+
+---
+
+## BR-042 — `fields.base_salary` on staff create and edit
+
+**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/hr_service.py` (`register_employee`, `update_employee`: "base_salary must be numeric.") · **Frontend:** `components/forms/AddEmployeeModal.jsx` (already maps `base_salary`), the staff drawer's pay tab
+
+An unreadable `base_salary` on `POST /api/hr/staff` and `PATCH /api/hr/staff/<id>` is
+`400 VALIDATION_ERROR` with a message only, so the form can't mark the field. `POST /api/hr/payroll`
+already sends `fields: {"base_salary": "invalid"}` (C6), but the app never calls that route.
+
+**Request:** send `fields: {"base_salary": "invalid"}` on staff create and edit, keyed by the
+request's field name (`base_salary` or `baseSalary`), as for the leave dates.
+
+---
+
+## BR-043 — CSV member import: no silent FARMER for a row without a role
+
+**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/cooperative_service.py` (`import_members_from_csv`: `role = row role or Role.FARMER`) · **Frontend:** `pages/auth/CooperativeAdminOnboardingPage.jsx` (the "Default role" control is removed; `default_role` is not sent)
+
+CSV member import: a row with no role is refused with a row error, unless `default_role` is sent
+and is in the inviter's `assignable_roles`. Never fall back to FARMER silently: in a cooperative,
+FARMER counts as a farm administrator.
+
+Today the import ignores `default_role` and gives a row without a role FARMER. The frontend
+offered a "Default role" that did nothing, so it was removed. Once the backend reads
+`default_role` as above, the frontend can offer it again, from `assignable_roles`.
 

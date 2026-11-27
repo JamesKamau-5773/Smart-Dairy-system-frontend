@@ -6,6 +6,7 @@ import { authApi } from '../../lib/backendApi';
 import { getAccountFlags } from '../../lib/authState';
 import { changedFields, describeProfileError } from '../../lib/profileErrors';
 import { accountCopy } from '../../i18n/account';
+import { authCopy } from '../../i18n/auth';
 import { PhoneField, TextField } from '../auth/AuthFields';
 import AlertBanner from '../ui/AlertBanner';
 
@@ -66,9 +67,13 @@ export default function ProfileDetails({ profile, readOnly, onSaved }) {
     onError: () => toast.error(copy.emailLinkFailed),
   });
 
-  const errors = save.error ? describeProfileError(save.error) : { fields: {}, general: null };
+  // A name can be changed, never removed (BR-033): checked here, and again by the backend.
+  const [nameError, setNameError] = useState('');
+  const serverErrors = save.error ? describeProfileError(save.error) : { fields: {}, general: null };
+  const errors = { ...serverErrors, fields: { ...serverErrors.fields, ...(nameError ? { name: nameError } : {}) } };
   const update = (field, value) => {
     if (save.isError) save.reset();
+    if (field === 'name') setNameError('');
     setForm((current) => ({ ...current, [field]: value }));
   };
 
@@ -81,6 +86,10 @@ export default function ProfileDetails({ profile, readOnly, onSaved }) {
   const submit = (event) => {
     event.preventDefault();
     const changes = changedFields(form, profile);
+    if ('name' in changes && !changes.name) {
+      setNameError(authCopy.fields.fullNameRequired);
+      return;
+    }
     if (!Object.keys(changes).length) {
       setEditing(false);
       toast(copy.nothingChanged);

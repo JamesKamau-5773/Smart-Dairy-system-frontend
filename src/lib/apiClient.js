@@ -131,7 +131,7 @@ apiClient.interceptors.response.use(
       window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { reason: getApiErrorDetails(error).reason ?? null } }));
     }
     if (error.response?.status === 403 && getApiErrorCode(error) === 'FORBIDDEN') {
-      window.dispatchEvent(new CustomEvent(ACCESS_REFUSED_EVENT, { detail: { tenantId: config?.headers?.['X-Tenant-ID'] ?? null } }));
+      window.dispatchEvent(new CustomEvent(ACCESS_REFUSED_EVENT, { detail: { reason: getApiErrorDetails(error).reason ?? null } }));
     }
     notifyDemoRefusal(error);
     // The platform admin on a farm route, or before two-factor: the app moves to the platform

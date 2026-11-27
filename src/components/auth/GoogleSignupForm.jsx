@@ -22,7 +22,7 @@ const FIELD_ORDER = ['name', 'farm_name', 'phone_number'];
  */
 export default function GoogleSignupForm({ next, online }) {
   const navigate = useNavigate();
-  const { updateSession } = useAuth();
+  const { adoptSession } = useAuth();
   const [pending, setPending] = useState({ status: 'loading', data: null });
   const [form, setForm] = useState({ name: '', farm_name: '', phone_number: '' });
   const [fieldErrors, setFieldErrors] = useState({});
@@ -68,7 +68,7 @@ export default function GoogleSignupForm({ next, online }) {
     });
 
     if (result.ok) {
-      await updateSession(result.data);
+      await adoptSession(result.data);
       navigate(getGateRoute(result.data) ?? safeNextPath(next), { replace: true });
       return;
     }

@@ -45,6 +45,8 @@ export const errorsCopy = {
     EMAIL_REQUIRED: 'Ongeza barua pepe yako kuendelea.', // REVIEW
     PHONE_IN_USE: 'Akaunti nyingine tayari inatumia nambari hii ya simu.', // REVIEW
     EMAIL_IN_USE: 'Akaunti nyingine tayari inatumia barua pepe hii.', // REVIEW
+    NAME_REQUIRED: 'Andika jina.', // REVIEW
+    NAME_IS_PHONE: 'Andika jina, si namba ya simu.', // REVIEW
     DUPLICATE_ACCOUNT: 'Tayari kuna akaunti yenye taarifa hizi. Ingia badala yake.', // REVIEW
     DUPLICATE_FIELD: 'Akaunti nyingine tayari inatumia namba hii ya simu au barua pepe hii.', // REVIEW
     PHONE_ALREADY_VERIFIED: 'Namba hii ya simu tayari imethibitishwa.',
@@ -132,6 +134,7 @@ export const errorsCopy = {
     required: 'Hii inahitajika.',
     invalid: 'Angalia thamani hii.',
     too_long: 'Hii ni ndefu mno.',
+    is_phone: 'Andika jina, si namba ya simu.', // REVIEW
     too_short: 'Hii ni fupi mno.',
     too_large: 'Hii ni kubwa mno.',
     too_small: 'Hii ni ndogo mno.',
@@ -155,4 +158,5 @@ export const errorsCopy = {
     mpesaCode: 'Namba za M-Pesa zina herufi na tarakimu 10, kwa mfano SBK7X2Y9QZ. Nakili kutoka kwenye SMS ya M-Pesa.',
   },
   checkField: 'Angalia sehemu hii.',
+  checkRow: 'Angalia safu hii.', // REVIEW
 };

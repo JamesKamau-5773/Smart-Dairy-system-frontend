@@ -8,12 +8,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useAuth } from '../../contexts/AuthContext';
 import MobileBottomNav from '../MobileBottomNav';
 import { activeNavRoute, activeTabId } from '../../lib/navRoutes';
+import { OWNER_PAGE_ACCESS } from '../../test/capabilities';
 
 void React;
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
 afterEach(cleanup);
 
-const OWNER = { name: 'Owner', role: 'FARMER', tenant_type: 'single', tenant_id: 't1' };
+const OWNER = { name: 'Owner', role: 'FARMER', tenant_type: 'single', tenant_id: 't1', page_access: [...OWNER_PAGE_ACCESS] };
 const OWNER_LANDING = '/dashboard';
 
 // Every route in App.jsx and the tab its page lights up for a single-farm owner (null: none).
@@ -30,7 +31,7 @@ const EXPECTED_TAB = {
   'operations/herd': null, 'operations/breeding': null, 'operations/records': null, 'operations/milk-drop-reports': null,
   'operations/animal/:id': null, 'operations/animal/:id/milk-history': null,
   feeding: null, 'feed-nutrition': null, 'feed-nutrition/mix': null, 'operations/feed-formulation': null, 'operations/nutrition': null,
-  'operations/lab': null, 'operations/unit-conversions': null, 'settings/unit-conversions': null,
+  'operations/lab': null, 'operations/unit-conversions': null, 'settings/unit-conversions': null, 'settings/farm': null,
   'finance/buyers': 'buyers', 'finance/customers/:customerId': 'buyers', 'operations/buyers': 'buyers', 'operations/buyers/registry': 'buyers',
   'operations/customers': null, 'operations/inventory': null,
   'finance/ledger': 'ledger',
@@ -72,8 +73,8 @@ describe('bottom nav active tab', () => {
     expect(activeNavRoute({ pathname: '/operations/animal/42', search: '' })).toMatchObject({ id: 'cowRegister', group: 'herd' });
   });
 
-  it('lights Dashboard on a member farmer’s own landing page', () => {
-    renderAt('/member/dashboard', { name: 'Member', role: 'FARMER', tenant_id: 't1', cooperative_id: 'c1' });
+  it('lights Dashboard on the member dashboard of someone without the dashboard page', () => {
+    renderAt('/member/dashboard', { name: 'Member', role: 'FARM_HAND', tenant_id: 't1', page_access: ['production', 'herd'], capabilities: ['member_dashboard.view'] });
     expect(screen.getByRole('link', { name: 'Dashboard' }).getAttribute('aria-current')).toBe('page');
   });
 

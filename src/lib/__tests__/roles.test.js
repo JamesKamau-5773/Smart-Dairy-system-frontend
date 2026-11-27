@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BACKEND_ROLES, canAccessCommandCenter, getDefaultLandingPath, getRoleSet, hasRole, isCooperativeAdmin, isSuperAdmin, normalizeRole } from '../roles';
+import { BACKEND_ROLES, hasPageAccess, normalizeRole } from '../roles';
+import { getDefaultLandingPath } from '../landingPath';
 
 describe('only the backend’s own role names count', () => {
   it('keeps every role the backend issues, unchanged', () => {
@@ -11,61 +12,42 @@ describe('only the backend’s own role names count', () => {
     'FARMHAND', 'HERDSMAN', 'VET_ASSISTANT', 'SUPERVISOR', 'CLERK', 'FINANCE', 'super_admin', 'admin',
   ])('treats %s as no role', (role) => {
     expect(normalizeRole({ role })).toBeNull();
-    expect(getRoleSet({ role })).toEqual([]);
-    expect(isSuperAdmin({ role })).toBe(false);
-    expect(isCooperativeAdmin({ role })).toBe(false);
   });
 
-  it('gives a missing role no access instead of assuming FARMER', () => {
+  it('gives a missing role no role instead of assuming FARMER', () => {
     expect(normalizeRole({})).toBeNull();
-    expect(hasRole({}, ['FARMER'])).toBe(false);
-  });
-
-  it('reads only `role`, never role fields an older frontend derived', () => {
-    const saved = { role: 'FARM_HAND', role_set: ['ADMIN'], organization_role: 'ADMIN', roles: ['SUPER_ADMIN'] };
-    expect(getRoleSet(saved)).toEqual(['FARM_HAND']);
-    expect(hasRole(saved, ['ADMIN'])).toBe(false);
   });
 });
 
-describe('role inheritance matches the backend (decorators.py ROLE_INHERITANCE)', () => {
-  it('lets a manager act as a supervisor and a farm hand, and a supervisor as a farm hand', () => {
-    expect(getRoleSet({ role: 'FARM_MANAGER' })).toEqual(['FARM_MANAGER', 'FARM_SUPERVISOR', 'FARM_HAND']);
-    expect(getRoleSet({ role: 'FARM_SUPERVISOR' })).toEqual(['FARM_SUPERVISOR', 'FARM_HAND']);
-    expect(getRoleSet({ role: 'FARM_HAND' })).toEqual(['FARM_HAND']);
+describe('hasPageAccess: page_access is always a list (BR-037)', () => {
+  it('follows the list, with `feed` including `feeding`', () => {
+    expect(hasPageAccess({ page_access: ['dashboard'] }, 'dashboard')).toBe(true);
+    expect(hasPageAccess({ page_access: ['herd'] }, 'dashboard')).toBe(false);
+    expect(hasPageAccess({ page_access: ['feed'] }, 'feeding')).toBe(true);
   });
 
-  it('never lets a lower role act as a higher one', () => {
-    expect(hasRole({ role: 'FARM_HAND' }, ['FARM_MANAGER', 'FARM_SUPERVISOR'])).toBe(false);
-  });
-});
-
-describe('canAccessCommandCenter', () => {
-  it('follows the backend’s page_access when the session has it', () => {
-    expect(canAccessCommandCenter({ role: 'FARM_HAND', page_access: ['dashboard'] })).toBe(true);
-    expect(canAccessCommandCenter({ role: 'ADMIN', page_access: ['herd'] })).toBe(false);
-  });
-
-  it('falls back to the roles whose backend default includes the dashboard', () => {
-    expect(canAccessCommandCenter({ role: 'FARMER', tenant_type: 'single' })).toBe(true);
-    expect(canAccessCommandCenter({ role: 'ADMIN', tenant_type: 'cooperative', cooperative_id: 't' })).toBe(true);
-    expect(canAccessCommandCenter({ role: 'FARM_ADMIN', tenant_type: 'cooperative', cooperative_id: 't' })).toBe(true);
-    expect(canAccessCommandCenter({ role: 'FARM_MANAGER', tenant_type: 'cooperative', cooperative_id: 't' })).toBe(true);
-    expect(canAccessCommandCenter({ role: 'FARM_HAND', tenant_type: 'cooperative', cooperative_id: 't' })).toBe(false);
-  });
-
-  it('never opens farm pages to the platform admin', () => {
-    expect(canAccessCommandCenter({ role: 'SUPER_ADMIN', tenant_type: 'cooperative', cooperative_id: 't', page_access: [] })).toBe(false);
+  it('opens nothing for [] or a session without a list, whatever the role', () => {
+    expect(hasPageAccess({ role: 'FARMER', tenant_type: 'single', page_access: [] }, 'dashboard')).toBe(false);
+    expect(hasPageAccess({ role: 'FARMER', tenant_type: 'single' }, 'dashboard')).toBe(false);
   });
 });
 
-describe('getDefaultLandingPath', () => {
-  it('sends farm staff without the dashboard to the member dashboard', () => {
-    const user = { role: 'FARM_HAND', tenant_type: 'cooperative', cooperative_id: 't', page_access: ['tasks'] };
+describe('getDefaultLandingPath: dashboard page, else member dashboard, else first page', () => {
+  it('lands anyone with the dashboard page on the dashboard, a cooperative admin too', () => {
+    expect(getDefaultLandingPath({ role: 'FARM_HAND', page_access: ['dashboard', 'tasks'] })).toBe('/dashboard');
+    expect(getDefaultLandingPath({ role: 'ADMIN', tenant_type: 'cooperative', page_access: ['dashboard', 'member_admin'] })).toBe('/dashboard');
+  });
+
+  it('lands a member without the dashboard on the member dashboard when the backend allows it', () => {
+    const user = { role: 'FARM_HAND', page_access: ['tasks'], capabilities: ['member_dashboard.view'] };
     expect(getDefaultLandingPath(user)).toBe('/member/dashboard');
   });
 
-  it('sends a cooperative admin to member onboarding', () => {
-    expect(getDefaultLandingPath({ role: 'ADMIN', tenant_type: 'cooperative', cooperative_id: 't' })).toBe('/cooperative-admin/members');
+  it('lands on the first page the user has otherwise, never by role', () => {
+    expect(getDefaultLandingPath({ role: 'FARMER', page_access: ['herd', 'tasks'], capabilities: [] })).toBe('/operations/routine');
+  });
+
+  it('lands someone with no pages on their own profile', () => {
+    expect(getDefaultLandingPath({ role: 'CUSTOMER', page_access: [], capabilities: [] })).toBe('/profile');
   });
 });

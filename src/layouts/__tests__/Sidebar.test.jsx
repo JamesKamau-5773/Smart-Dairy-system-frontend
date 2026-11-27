@@ -1,10 +1,11 @@
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll, describe, it, expect, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import Sidebar from '../Sidebar';
 import { getDefaultStaffPageAccess } from '../../lib/staffOnboarding';
+import { OWNER_PAGE_ACCESS } from '../../test/capabilities';
 
 void React;
 
@@ -65,7 +66,7 @@ describe('Sidebar', () => {
   });
 
   it('shows Customer Management for farmer', () => {
-    renderAs({ name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' });
+    renderAs({ name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1', page_access: [...OWNER_PAGE_ACCESS] });
     expect(screen.getAllByRole('link', { name: 'Customer Management' }).length).toBeGreaterThan(0);
   });
 
@@ -77,18 +78,19 @@ describe('Sidebar', () => {
       tenant_id: 't1',
       cooperative_id: 't1',
       farm_id: 'f1',
+      page_access: [...OWNER_PAGE_ACCESS],
     });
 
     expect(screen.getAllByRole('link', { name: 'Staff Registry' }).length).toBeGreaterThan(0);
   });
 
   it('shows Customer Management for a cooperative admin', () => {
-    renderAs({ name: 'Admin', role: 'ADMIN', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' });
+    renderAs({ name: 'Admin', role: 'ADMIN', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1', page_access: [...OWNER_PAGE_ACCESS] });
     expect(screen.getAllByRole('link', { name: 'Customer Management' }).length).toBeGreaterThan(0);
   });
 
   it('shows Farm Task View for farmer', () => {
-    renderAs({ name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' });
+    renderAs({ name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1', page_access: [...OWNER_PAGE_ACCESS] });
     expect(screen.getAllByText('Farm Task View').length).toBeGreaterThan(0);
   });
 
@@ -99,7 +101,7 @@ describe('Sidebar', () => {
 });
 
 describe('Sidebar section headers', () => {
-  const farmer = { name: 'Farmer', role: 'FARMER', tenant_type: 'single', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' };
+  const farmer = { name: 'Farmer', role: 'FARMER', tenant_type: 'single', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1', page_access: [...OWNER_PAGE_ACCESS] };
 
   it('all start folded on desktop, with only the ungrouped links showing', () => {
     renderAs(farmer, { unfold: false });
@@ -147,7 +149,7 @@ describe('Sidebar section headers', () => {
 
 describe('Sidebar section icons', () => {
   it('gives each main section its own farm icon, hidden from screen readers', () => {
-    renderAs({ name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' });
+    renderAs({ name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1', page_access: [...OWNER_PAGE_ACCESS] });
     const iconOf = (section) => screen.getByRole('button', { name: `Toggle ${section} section` }).querySelector('svg');
     expect(iconOf('Herd Management').getAttribute('class')).toContain('lucide-cow-head');
     expect(iconOf('Feeding').getAttribute('class')).toContain('lucide-wheat');
@@ -158,7 +160,7 @@ describe('Sidebar section icons', () => {
 });
 
 describe('Sidebar phone drawer', () => {
-  const farmer = { name: 'Farmer', role: 'FARMER', tenant_type: 'single', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' };
+  const farmer = { name: 'Farmer', role: 'FARMER', tenant_type: 'single', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1', page_access: [...OWNER_PAGE_ACCESS] };
 
   it('closes on Escape and keeps Tab inside while open', async () => {
     const { fireEvent } = await import('@testing-library/react');
@@ -207,11 +209,24 @@ describe('Sidebar phone drawer', () => {
 describe('Sidebar on a phone', () => {
   it('keeps the closed drawer out of Tab order and screen readers', () => {
     window.matchMedia = (query) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
-    useAuth.mockReturnValue({ currentUser: { name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1' } });
+    useAuth.mockReturnValue({ currentUser: { name: 'Farmer', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', farm_name: 'F1', page_access: [...OWNER_PAGE_ACCESS] } });
     const { container, rerender } = render(<MemoryRouter><Sidebar /></MemoryRouter>);
     expect(container.querySelector('aside').hasAttribute('inert')).toBe(true);
     rerender(<MemoryRouter><Sidebar mobileOpen setMobileOpen={() => {}} /></MemoryRouter>);
     expect(container.querySelector('aside').hasAttribute('inert')).toBe(false);
     delete window.matchMedia;
+  });
+});
+
+describe('Farm Settings link (farm.settings.update)', () => {
+  beforeEach(() => { window.matchMedia = desktopWidth; });
+
+  it('sits next to Unit Helpers for those the backend lets change the settings, and only them', () => {
+    renderAs({ name: 'Owner', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', page_access: [...OWNER_PAGE_ACCESS], capabilities: ['units.list', 'farm.settings.update'] });
+    const links = screen.getAllByRole('link').map((link) => link.textContent);
+    expect(links.indexOf('Farm Settings')).toBe(links.indexOf('Unit Helpers') + 1);
+    cleanup();
+    renderAs({ ...herdsman, capabilities: ['units.list'] });
+    expect(screen.queryByRole('link', { name: 'Farm Settings' })).toBeNull();
   });
 });

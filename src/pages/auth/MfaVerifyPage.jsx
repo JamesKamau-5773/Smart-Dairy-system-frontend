@@ -11,7 +11,7 @@ import { useMfaAction } from '../../hooks/useMfaAction';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { authApi } from '../../lib/backendApi';
 import { getGateRoute } from '../../lib/authState';
-import { getDefaultLandingPath } from '../../lib/roles';
+import { getDefaultLandingPath } from '../../lib/landingPath';
 import { MFA_FAILURES } from '../../lib/mfaErrors';
 import { PLATFORM_ROUTES, PLATFORM_STEPS, platformStep } from '../../lib/platformSession';
 import { authCopy } from '../../i18n/auth';
@@ -24,7 +24,7 @@ const nextPathFor = (user) => getGateRoute(user) ?? getDefaultLandingPath(user);
  * recovery codes. Shown while /me says `mfa_enrolled: true, mfa_verified: false`.
  */
 export default function MfaVerifyPage() {
-  const { currentUser, replaceSession, refreshUser } = useAuth();
+  const { currentUser, adoptSession, refreshUser } = useAuth();
   const navigate = useNavigate();
   const online = useOnlineStatus();
   const [useRecovery, setUseRecovery] = useState(false);
@@ -56,7 +56,7 @@ export default function MfaVerifyPage() {
     }
     const result = await verify.run(useRecovery ? { recoveryCode: entered } : { code: entered });
     if (result.ok) {
-      const user = await replaceSession(result.data.session);
+      const user = await adoptSession(result.data.session);
       navigate(nextPathFor(user), { replace: true });
       return;
     }

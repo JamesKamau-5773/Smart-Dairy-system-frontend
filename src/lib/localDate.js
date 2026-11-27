@@ -27,8 +27,9 @@ export function todayLocalIso(now = new Date()) {
   return farmDateFormat ? farmDateFormat.format(now) : asLocalIso(now).slice(0, 10);
 }
 
-// The farm's day as the backend decides it (`/auth/me` → `farm_today`, clock.py's farm_today()),
-// once the backend sends it (BR-035).
+// The farm's day as the backend decides it (the session's `farm_today`, BR-035). It is the day
+// when the session was read; /me is read again when the app comes back to the front, so it
+// doesn't outlive the farm's midnight. A list sends its own (`meta.farm_today`), which wins.
 let backendFarmToday = null;
 
 /** Called by the session with the backend's `farm_today` (YYYY-MM-DD); anything else is ignored. */
@@ -37,13 +38,11 @@ export function setFarmToday(value) {
 }
 
 /**
- * The farm's current day (YYYY-MM-DD), for marking "Today": the backend's `farm_today` when
- * it has sent one.
+ * The farm's current day (YYYY-MM-DD) from the session, for marking "Today"; null until the
+ * backend has sent it (nothing is marked then: the device's clock never decides it).
  */
 export function farmToday() {
-  // TODO(BR-035): until /auth/me sends `farm_today`, this falls back to the device's clock read
-  // in the backend's farm timezone (`farm_timezone`); drop the fallback once it does.
-  return backendFarmToday ?? todayLocalIso();
+  return backendFarmToday;
 }
 
 /**

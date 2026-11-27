@@ -28,6 +28,7 @@ export const NAV_ROUTES = Object.freeze([
   { id: 'ingredients', to: '/operations/inventory', group: 'feeding', query: { category: FEED_CATEGORY } },
   { id: 'milkLab', to: '/operations/lab', group: 'feeding' },
   { id: 'unitHelpers', to: '/operations/unit-conversions', group: 'feeding' },
+  { id: 'farmSettings', to: '/settings/farm', group: 'feeding' },
 
   { id: 'buyers', to: '/finance/buyers', group: 'finance' },
   { id: 'customers', to: '/operations/customers', group: 'finance' },

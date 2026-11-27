@@ -15,7 +15,7 @@ import AnimalEconomicsReport from '../finance/AnimalEconomicsReport';
 const api = vi.hoisted(() => ({
   inventory: { listItems: vi.fn() },
   production: { listMilkDropAlerts: vi.fn() },
-  finance: { listCustomers: vi.fn() },
+  finance: { listCustomers: vi.fn(), listCustomersWithSummary: vi.fn() },
   nutrition: { feedCostEfficiency: vi.fn(), listRecipes: vi.fn(), activeBatchRoiTrendWeekly: vi.fn(), feedingToday: vi.fn() },
   herd: { list: vi.fn() },
   reports: { getAnimalEconomics: vi.fn() },
@@ -52,8 +52,12 @@ const PAGES = [
   { name: 'Buyers list', Page: BuyersList, load: api.finance.listCustomers, label: 'buyers', empty: /Set up your buyer registry/ },
 ];
 
+const noSummary = { customerCount: null, totalOutstandingKes: null, settledCount: null, unknownBalanceCount: null };
+
 beforeEach(() => {
   vi.clearAllMocks();
+  // The buyer list reads the same customers, with the backend's totals beside them (BR-002).
+  api.finance.listCustomersWithSummary.mockImplementation(() => api.finance.listCustomers().then((items) => ({ items, summary: noSummary })));
   api.nutrition.feedCostEfficiency.mockResolvedValue({ rows: [] });
   api.nutrition.listRecipes.mockResolvedValue([]);
   api.nutrition.activeBatchRoiTrendWeekly.mockResolvedValue({ rows: [] });
@@ -110,9 +114,9 @@ describe('unknown figures are shown as "—", never as zero', () => {
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
   });
 
-  it('buyers list: the outstanding total is "—" when any balance is unknown', async () => {
+  it('buyers list: the totals are "—" when the backend sent none, never worked out here', async () => {
     api.finance.listCustomers.mockResolvedValue([
-      { id: 1, name: 'Known', account_balance: 500 },
+      { id: 1, name: 'Owes', account_balance: 500 },
       { id: 2, name: 'Unknown' },
     ]);
     renderPage(BuyersList);
@@ -121,14 +125,17 @@ describe('unknown figures are shown as "—", never as zero', () => {
     expect(screen.getAllByText('Balance unknown').length).toBeGreaterThan(0);
   });
 
-  it('buyers list: the outstanding total is shown when every balance is known', async () => {
-    api.finance.listCustomers.mockResolvedValue([
-      { id: 1, name: 'Owes', account_balance: 500 },
-      { id: 2, name: 'In credit', account_balance: -200 },
-    ]);
+  it('buyers list: shows the backend’s summary as sent (BR-002), and says when balances are left out', async () => {
+    api.finance.listCustomersWithSummary.mockResolvedValue({
+      items: [{ id: 1, name: 'Owes', account_balance: 500 }, { id: 2, name: 'In credit', account_balance: -200 }, { id: 3, name: 'Unknown' }],
+      summary: { customerCount: 3, totalOutstandingKes: '18450.00', settledCount: 1, unknownBalanceCount: 1 },
+    });
     renderPage(BuyersList);
     const total = (await screen.findByText('Total outstanding')).closest('div.group');
-    expect(within(total).getByText('KES 500.00')).toBeTruthy();
+    expect(within(total).getByText('KES 18,450.00')).toBeTruthy();
+    expect(within(total).getByText('Not counted: 1 buyer has no known balance.')).toBeTruthy();
+    expect(within(screen.getByText('Settled accounts').closest('div.group')).getByText('1')).toBeTruthy();
+    expect(within(screen.getByText('Total buyers').closest('div.group')).getByText('3')).toBeTruthy();
   });
 });
 

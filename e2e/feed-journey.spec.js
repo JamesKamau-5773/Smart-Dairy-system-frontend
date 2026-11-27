@@ -18,6 +18,8 @@ test('feed setup journey on a phone', async ({ page }) => {
 
   await test.step('register a farm', async () => {
     await page.goto('/register');
+    // Every sign-up names a person (BR-033).
+    await page.getByLabel('Full name').fill('Wanjiru Kamau');
     await page.getByLabel('Farm name').fill(farm);
     await page.getByLabel('Phone number').fill(phone);
     await page.getByLabel('Password', { exact: true }).fill(`Maziwa${phone.slice(-4)}a`);

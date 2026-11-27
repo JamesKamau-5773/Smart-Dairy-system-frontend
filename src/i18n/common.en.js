@@ -68,10 +68,17 @@ export const commonCopy = {
 
   // The X-Tenant-ID the page sent no longer matches the account (403, then /me says another
   // workspace): the farm the page was showing is gone for this person.
+  // A person shown to others with no name the backend can show (BR-033, lib/personName.js).
+  person: {
+    teamMember: 'Team member',
+    notRecorded: 'Not recorded',
+  },
+
   farmUnavailable: {
     title: 'This farm is no longer available to you',
     message: 'Your account now opens a different farm. Continue to see it.',
     continue: 'Continue',
+    failed: 'Couldn’t reach the server. Check your connection and try again.',
   },
 
   queue: {

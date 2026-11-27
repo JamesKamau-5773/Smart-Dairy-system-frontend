@@ -8,6 +8,17 @@ export const accountCopy = {
   memberSince: (date) => `Member since ${date}`,
   demoNotice: 'This is the demo. Create a free account to change a profile or a password.',
 
+  // Asked once per sign-in of an account with no real name (BR-033, components/account/NamePromptSheet).
+  namePrompt: {
+    title: 'Add your name',
+    body: 'Your team sees it on the records you make. Until you add it, they see your role.',
+    label: 'Your name',
+    save: 'Save name',
+    saving: 'Saving…',
+    later: 'Later',
+    saved: 'Name saved.',
+  },
+
   details: {
     title: 'Your details',
     edit: 'Edit',

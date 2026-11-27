@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { platformRoute, platformStep } from '../platformSession';
 import { getGateRoute } from '../authState';
-import { getDefaultLandingPath } from '../roles';
+import { getDefaultLandingPath } from '../landingPath';
+import { OWNER_PAGE_ACCESS } from '../../test/capabilities';
 
 // The platform tenant is a 'single' tenant with no farm (backend app/services/platform_tenant.py).
 const admin = (fields) => ({ role: 'SUPER_ADMIN', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: 'tenant_1', farm_id: null, page_access: [], is_platform_admin: true, ...fields });
-const farmer = { role: 'FARMER', tenant_type: 'single', tenant_id: 'tenant_2', cooperative_id: 'tenant_2', farm_id: 'farm_2', is_platform_admin: false, mfa_enrolled: false, mfa_verified: false };
+const farmer = { role: 'FARMER', tenant_type: 'single', tenant_id: 'tenant_2', cooperative_id: 'tenant_2', farm_id: 'farm_2', page_access: [...OWNER_PAGE_ACCESS], is_platform_admin: false, mfa_enrolled: false, mfa_verified: false };
 
 describe('platform admin routing comes only from /me', () => {
   it.each([

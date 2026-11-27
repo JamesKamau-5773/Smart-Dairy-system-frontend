@@ -7,7 +7,7 @@ import GoogleCompletePage from '../GoogleCompletePage';
 void React;
 afterEach(cleanup);
 
-const auth = vi.hoisted(() => ({ refreshUser: vi.fn(), updateSession: vi.fn() }));
+const auth = vi.hoisted(() => ({ refreshUser: vi.fn(), adoptSession: vi.fn() }));
 const api = vi.hoisted(() => ({
   googlePendingSignup: vi.fn(),
   googleSignup: vi.fn(),
@@ -32,7 +32,7 @@ describe('GoogleCompletePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
-    auth.updateSession.mockResolvedValue(undefined);
+    auth.adoptSession.mockResolvedValue(undefined);
   });
 
   it('loads the cookie session and goes to `next`', async () => {
@@ -101,7 +101,7 @@ describe('GoogleCompletePage', () => {
 
       expect(await screen.findByText('Verify phone page')).toBeTruthy();
       expect(api.googleSignup).toHaveBeenCalledWith({ signup_token: 'st_1', farm_name: 'Kamau Dairy', phone_number: '254712345678', name: 'Jane Kamau' });
-      expect(auth.updateSession).toHaveBeenCalled();
+      expect(auth.adoptSession).toHaveBeenCalled();
     });
 
     it('starts Google again when the sign-up window has passed', async () => {

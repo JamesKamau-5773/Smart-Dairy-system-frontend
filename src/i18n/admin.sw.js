@@ -10,13 +10,16 @@ export const adminCopy = {
     inviteCreated: 'Mwaliko wa mwanachama umeundwa. Shiriki kiungo kilichotolewa na mfumo hapa chini.',
     inviteFailed: 'Imeshindwa kutuma mwaliko huu. Angalia taarifa kisha ujaribu tena.',
     needCsv: 'Ambatisha faili la CSV kabla ya kuingiza wanachama.',
-    csvQueued: 'Uingizaji wa CSV umepangwa.',
+    csvDone: (created) => `Wanachama ${created} wameongezwa kutoka CSV.`, // REVIEW
+    csvPartly: (created, failed) => `Wanachama ${created} wameongezwa. Safu ${failed} hazikuongezwa:`, // REVIEW
+    csvRow: (row, reason) => `Safu ${row}: ${reason}`, // REVIEW
+    csvRowErrorsLabel: 'Safu ambazo hazikuongezwa', // REVIEW
     csvFailed: 'Imeshindwa kuingiza orodha ya wanachama. Angalia muundo wa faili kisha ujaribu tena.',
     manualBadge: 'Mwaliko mmoja',
     title: 'Alika mwanachama',
     subtitle: 'Alika mwanachama mmoja mmoja na umpe jukumu kulingana na sera ya shamba.',
     fullName: 'Jina kamili',
-    email: 'Barua pepe',
+    email: 'Barua pepe (si lazima)', // REVIEW
     phone: 'Namba ya simu',
     role: 'Jukumu',
     linkTitle: 'Kiungo cha mwanachama',
@@ -26,7 +29,6 @@ export const adminCopy = {
     bulkBadge: 'Kuingiza wengi',
     csvTitle: 'Usajili kwa CSV',
     csvText: 'Ingiza wanachama wengi kwa mara moja. Tumia vichwa hivi: full_name,email,phone_number,role.',
-    defaultRole: 'Jukumu la kawaida',
     csvFile: 'Faili la CSV',
     noFile: 'Hakuna faili lililochaguliwa',
     accepted: 'Muundo unaokubalika: .csv',

@@ -8,10 +8,12 @@ export const SESSION_EXPIRED_EVENT = 'auth:session-expired';
 const TENANT_REASONS = new Set(['tenant_missing', 'tenant_invalid', 'tenant_changed']);
 export const isTenantReason = (reason) => TENANT_REASONS.has(reason);
 
-// Fired by apiClient when the backend refuses an action (403 FORBIDDEN). `detail.tenantId` is
-// the X-Tenant-ID that request sent. AuthProvider reads /me again: the account's access, or its
-// workspace, may have changed since it was saved.
+// Fired by apiClient when the backend refuses an action (403 FORBIDDEN); `detail.reason` is the
+// backend's `details.reason`. With TENANT_MISMATCH_REASON the farm the request was sent for is no
+// longer the session's (BR-036): AuthProvider says so. Any other refusal is a plain refusal, and
+// AuthProvider reads /me again, since the account's access may have changed since it was saved.
 export const ACCESS_REFUSED_EVENT = 'auth:access-refused';
+export const TENANT_MISMATCH_REASON = 'tenant_mismatch';
 
 // Fired by both API clients when the backend refuses a request because this is the public demo
 // (DEMO_READ_ONLY / DEMO_FEATURE_UNAVAILABLE). `detail.error` is the failed request.

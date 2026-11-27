@@ -13,6 +13,7 @@ import { todayLocalIso } from './localDate';
 import { getApiErrorMessage } from './apiErrors';
 import { notifyDemoRefusal } from './demoRefusal';
 import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
+import { personName } from './personName';
 // The one error reader lives in apiErrors.js; pages import it from here as well.
 export { getApiErrorMessage };
 
@@ -209,32 +210,14 @@ export function normalizeSessionUser(payload, { allowCookieSession = false } = {
   };
 }
 
-export function normalizeTenantProfile(payload, fallback = {}) {
-  const profile = toObject(payload) ?? {};
-  const tenantId = profile.tenant_id ?? profile.tenantId ?? fallback.tenant_id ?? null;
-  const tenantName = profile.tenant_name ?? profile.tenantName ?? fallback.tenant_name ?? null;
-
-  return {
-    ...fallback,
-    ...profile,
-    role: normalizeRole(profile.role ? profile : fallback),
-    tenant_id: tenantId,
-    // Set by the backend for a cooperative only (B8).
-    cooperative_id: profile.cooperative_id ?? profile.cooperativeId ?? fallback.cooperative_id ?? null,
-    tenant_name: tenantName,
-    cooperative_name: profile.cooperative_name ?? profile.cooperativeName ?? fallback.cooperative_name ?? null,
-    tenant_type: profile.tenant_type ?? profile.tenantType ?? fallback.tenant_type ?? 'single',
-    farm_id: profile.farm_id ?? profile.farmId ?? fallback.farm_id ?? null,
-    farm_name: profile.farm_name ?? profile.farmName ?? fallback.farm_name ?? null,
-    available_farms: profile.available_farms ?? profile.availableFarms ?? fallback.available_farms ?? [],
-  };
-}
-
 export function normalizeStaffRecord(record = {}) {
   return {
     ...record,
     id: record.id ?? record.staffId ?? record.employee_id ?? record.employeeId ?? null,
-    name: record.name ?? '',
+    // `name` is for showing: the backend's (null without a real name, BR-033), else the role in
+    // words. `fullName` is the stored value the staff form edits.
+    name: personName(record.name, record.role),
+    fullName: record.full_name ?? record.fullName ?? '',
     role: record.role ?? '',
     phoneNumber: record.phoneNumber ?? record.phone_number ?? '',
     userId: record.userId ?? record.user_id ?? null,
@@ -268,7 +251,8 @@ export function normalizePayrollRow(row = {}) {
   return {
     ...row,
     staffId: row.staffId ?? row.staff_id ?? row.id ?? null,
-    name: row.name ?? row.staffName ?? row.staff_name ?? '',
+    // For showing: the backend's name (null without a real one, BR-033), else the role in words.
+    name: personName(row.name ?? row.staffName ?? row.staff_name, row.role),
     role: row.role ?? '',
     base,
     approvedLeaveDays: Number(row.approvedLeaveDays ?? row.approved_leave_days ?? 0),
@@ -916,27 +900,31 @@ export const productionApi = {
     // The page names its levels (`levels`); all four when it doesn't.
     return apiClient.get('/production/group-totals', { params: { levels: 'year,month,week,day', ...filters } }).then((response) => toObject(response.data));
   },
-  listYield(filters = {}) {
+  /**
+   * One row per cow per farm day for `filters` (GET /production/yield/daily, BR-034), all pages:
+   * `{ items, farmToday, total }`. Same filters as the milk list; each item's `sessions` holds that
+   * session's record (its `id` for verify, edit and delete) or null. `farmToday` is the farm's
+   * day when the list was made (`meta.farm_today`); `total` the cow-days matching (`meta.total`).
+   */
+  listDailyYield(filters = {}) {
     const perPage = 100;
-    const fetchPage = (page) => apiClient.get('/production/yield', { params: { ...filters, page, per_page: perPage } }).then((response) => response.data);
+    const fetchPage = (page) => apiClient.get('/production/yield/daily', { params: { ...filters, page, per_page: perPage } }).then((response) => response.data);
 
     return fetchPage(1).then(async (firstPage) => {
       const items = toArray(firstPage);
-      const totalPages = firstPage?.meta?.pages ?? 1;
-
-      if (totalPages <= 1) {
-        return items;
-      }
+      const meta = firstPage?.meta ?? {};
+      const result = (all) => ({ items: all, farmToday: meta.farm_today ?? null, total: numberOrNull(meta.total) });
+      const totalPages = Number(meta.pages) || 1;
+      if (totalPages <= 1) return result(items);
 
       const remainingPageNumbers = Array.from({ length: totalPages - 1 }, (_, index) => index + 2);
       const remainingPages = await Promise.all(remainingPageNumbers.map(fetchPage));
-
-      return items.concat(...remainingPages.map(toArray));
+      return result(items.concat(...remainingPages.map(toArray)));
     });
   },
   /**
    * The backend's milk totals from the yield list's `summary`, for `filters` (the same params
-   * as listYield; none = the whole farm, all time). Each value is null when not sent.
+   * as listDailyYield; none = the whole farm, all time). Each value is null when not sent.
    * `{ totalRecords, totalLitres, verified, pending, flagged, isolated }`; pending is the
    * backend's RECORDED (recorded, not yet verified).
    */
@@ -960,7 +948,8 @@ export const productionApi = {
   listMilkers() {
     return apiClient.get('/production/milkers').then((response) => toArray(response.data?.items ?? response.data).map((row) => ({
       id: row.id,
-      name: row.name ?? '',
+      // A milker with no real name (BR-033) is still someone to pick: shown by their job.
+      name: personName(row.name, row.job_title),
       jobTitle: row.job_title ?? null,
       status: row.status ?? null,
       isMe: row.is_me === true,
@@ -1038,9 +1027,15 @@ export const productionApi = {
   },
 };
 
-export const tenantApi = {
-  profile() {
-    return apiClient.get('/tenant/profile').then((response) => normalizeTenantProfile(response.data));
+// The session farm's settings (GET / PATCH /farm/settings). Online only: the session's
+// `milking_sessions` is read again after a change.
+export const farmSettingsApi = {
+  get() {
+    return apiClient.get('/farm/settings').then((response) => toObject(response.data));
+  },
+  /** `milkingSessions`: names from MILKING_SESSIONS; the backend stores them in the day's order. */
+  update({ milkingSessions }) {
+    return apiClient.patch('/farm/settings', { milking_sessions: milkingSessions }, { offline: 'never' }).then((response) => toObject(response.data));
   },
 };
 
@@ -1211,6 +1206,25 @@ export const hrApi = {
 export const financeApi = {
   listCustomers() {
     return apiClient.get('/finance/customers').then((response) => toArray(response.data));
+  },
+  /**
+   * The customer list with the backend's totals over it (BR-002): `{ items, summary }`, summary
+   * `{ customerCount, totalOutstandingKes, settledCount, unknownBalanceCount }` (each null when
+   * not sent). Outstanding sums positive balances only; settled is a balance of 0 or less.
+   */
+  listCustomersWithSummary() {
+    return apiClient.get('/finance/customers').then((response) => {
+      const summary = response.data?.summary ?? {};
+      return {
+        items: toArray(response.data),
+        summary: {
+          customerCount: numberOrNull(summary.customer_count),
+          totalOutstandingKes: summary.total_outstanding_kes ?? null,
+          settledCount: numberOrNull(summary.settled_count),
+          unknownBalanceCount: numberOrNull(summary.unknown_balance_count),
+        },
+      };
+    });
   },
   createCustomer(payload) {
     return apiClient.post('/finance/customers', payload).then((response) => toObject(response.data));
@@ -2103,20 +2117,29 @@ export const healthApi = {
 export const reportsApi = {
   /**
    * Everything the operations reporting dashboard shows for a date range, as the backend
-   * returns it: `{ ledger, milkInventory, dairyEconomics, buyerPerformance: [one per buyer] }`.
+   * returns it: `{ ledger, milkInventory, dairyEconomics, buyerPerformance, buyerError }`.
+   * The chosen buyers are one request (`buyer_id=1,2,3`, BR-012) the backend combines:
+   * `buyerPerformance` is its answer (`buyers`, `buyer` for one id, `summary`, `daily_records`),
+   * null with no buyer chosen. When only that request fails (an unknown id, too many buyers),
+   * `buyerError` holds the error and the rest of the dashboard still shows.
    */
   getOperationsDashboard({ startDate, endDate, buyerIds = [], search = '' }) {
     const params = { start_date: startDate, end_date: endDate, ...(search ? { search } : {}) };
+    const buyers = buyerIds.length
+      ? apiClient.get('/reports/buyer-performance', { params: { ...params, buyer_id: buyerIds.join(',') } })
+        .then((response) => ({ data: response?.data ?? null, error: null }), (error) => ({ data: null, error }))
+      : Promise.resolve({ data: null, error: null });
     return Promise.all([
       apiClient.get('/finance/ledger', { params }),
       apiClient.get('/reports/milk-inventory', { params }),
       apiClient.get('/reports/dairy-unit-economics', { params }),
-      ...buyerIds.map((buyerId) => apiClient.get('/reports/buyer-performance', { params: { ...params, buyer_id: buyerId } })),
-    ]).then(([ledger, milkInventory, dairyEconomics, ...buyers]) => ({
+      buyers,
+    ]).then(([ledger, milkInventory, dairyEconomics, buyer]) => ({
       ledger: ledger?.data ?? null,
       milkInventory: milkInventory?.data ?? null,
       dairyEconomics: dairyEconomics?.data ?? null,
-      buyerPerformance: buyers.map((response) => response?.data ?? null),
+      buyerPerformance: buyer.data,
+      buyerError: buyer.error,
     }));
   },
   getMilkInventory: (startDate, endDate) => {

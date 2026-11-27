@@ -9,7 +9,7 @@ import SubmitButton from '../../components/auth/SubmitButton';
 import { PasswordField, TextField } from '../../components/auth/AuthFields';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useCountdown } from '../../hooks/useCountdown';
-import { getDefaultLandingPath } from '../../lib/roles';
+import { getDefaultLandingPath } from '../../lib/landingPath';
 import { getGateRoute } from '../../lib/authState';
 import { forgetLogin, getLastLogin, maskIdentifier, rememberLogin } from '../../lib/lastLogin';
 import { authCopy } from '../../i18n/auth';

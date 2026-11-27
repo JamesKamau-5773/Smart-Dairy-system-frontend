@@ -14,10 +14,10 @@ import { FEEDING_GROUPS } from '../../lib/feedingGroups';
 import { getDataWarnings } from '../../lib/inventoryItemRules';
 import { defaultMeasurements, toMeasurementPayload, validateMeasurements } from '../../lib/recipeMeasurements';
 import { getMixActionStates, getShareTotal } from '../../lib/mixPlannerRules';
-import { canFixInventoryItems } from '../../lib/permissions';
+import { CAPABILITY } from '../../lib/capabilities';
+import { useCan } from '../../hooks/useCan';
 import { mapInventoryItemToRecipeIngredient } from '../../lib/recipeIngredients';
 import { useOnValueChange } from '../../hooks/useOnValueChange';
-import { useAuth } from '../../contexts/AuthContext';
 import { useTenant } from '../../hooks/useTenant';
 import { useInventoryItemActions } from '../../hooks/useInventoryItemActions';
 import { feedCopy } from '../../i18n/feed';
@@ -199,8 +199,7 @@ export default function FeedFormulation() {
   const [measuresByType, setMeasuresByType] = useState(MEASURES_BY_TYPE);
   const [measureErrors, setMeasureErrors] = useState({});
   const measures = measuresByType[activeTab] ?? defaultMeasurements(activeTab);
-  const { currentUser } = useAuth();
-  const canFixIngredients = canFixInventoryItems(currentUser);
+  const canFixIngredients = useCan()(CAPABILITY.INVENTORY_ITEM_DATA_FIX);
   const { applyDataFix } = useInventoryItemActions();
 
   // Synchronize the tab if a new draft is loaded while the component is already open

@@ -26,7 +26,7 @@ describe('StaffProvider', () => {
   });
 
   it.each([
-    ['an owner (no page restrictions)', { id: 1, role: 'FARMER' }],
+    ['an owner (every page)', { id: 1, role: 'FARMER', page_access: ['staff', 'payroll', 'herd'] }],
     ['staff with payroll access', { id: 3, role: 'FARM_MANAGER', page_access: ['payroll'] }],
   ])('loads it for %s', async (_, user) => {
     auth.currentUser = user;

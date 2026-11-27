@@ -6,10 +6,14 @@
 
 /** Every action name in capabilities.md. */
 export const CAPABILITY = Object.freeze({
+  FARM_SETTINGS_UPDATE: 'farm.settings.update',
   INVENTORY_ITEM_ARCHIVE: 'inventory.item.archive',
+  INVENTORY_ITEM_DATA_FIX: 'inventory.item.data_fix',
   INVENTORY_ITEM_RESTORE: 'inventory.item.restore',
+  INVENTORY_MOVEMENT_RECORD: 'inventory.movement.record',
   LEDGER_CORRECT: 'ledger.correct',
   LEDGER_RECEIPT_PHOTO_ADD: 'ledger.receipt_photo.add',
+  MEMBER_DASHBOARD_VIEW: 'member_dashboard.view',
   MEMBERS_INVITE: 'members.invite',
   MILK_HOLD_RECORD: 'milk.hold.record',
   MILK_RELEASE: 'milk.release',
