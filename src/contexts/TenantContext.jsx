@@ -54,7 +54,7 @@ function resolveActiveFarm(currentUser) {
 }
 
 export function TenantProvider({ children }) {
-  const { currentUser, updateSession, refreshUser } = useAuth();
+  const { currentUser, adoptSession } = useAuth();
   const [isSwitching, setIsSwitching] = useState(false);
   const [switchError, setSwitchError] = useState('');
 
@@ -81,24 +81,15 @@ export function TenantProvider({ children }) {
     setIsSwitching(true);
     setSwitchError('');
     try {
-      const response = await authApi.switchFarm(newFarmId);
-      
-      const updatedUser = {
-        ...currentUser,
-        ...response,
-        farm_id: response.farm_id,
-        farm_name: response.farm_name,
-        token: response.token 
-      };
+      // The answer is the whole session for the new farm (BR-038), capabilities included.
+      const session = await authApi.switchFarm(newFarmId);
 
       // Wipe the TanStack cache to guarantee zero data bleed between farms
       queryClient.clear();
 
       // The new session makes the active farm follow (resolveActiveFarm).
-      await updateSession(updatedUser);
-      writeStoredActiveFarm({ id: updatedUser.farm_id, name: updatedUser.farm_name });
-      // The switch answer has no `capabilities`: read them for this farm from /me.
-      refreshUser().catch(() => {});
+      const user = await adoptSession(session);
+      writeStoredActiveFarm({ id: user.farm_id, name: user.farm_name });
 
     } catch (error) {
       // The farm didn't change; say so where the farmer chose it.

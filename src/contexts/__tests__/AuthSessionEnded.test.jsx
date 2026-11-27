@@ -121,12 +121,13 @@ describe('keeping capabilities current', () => {
     expect(authApi.me.mock.calls.length).toBe(callsBefore + 1);
   });
 
-  it('reads /me after signing in, since the sign-in answer has no capabilities', async () => {
-    authApi.login.mockResolvedValue({ ...savedSession, token: 'new' });
-    authApi.me.mockResolvedValue({ ...savedSession, token: 'new', capabilities: ['ledger.correct'] });
+  it('takes the capabilities from the sign-in answer itself (BR-038), without reading /me', async () => {
+    authApi.login.mockResolvedValue({ ...savedSession, token: 'new', capabilities: ['ledger.correct'] });
+    const callsBefore = authApi.me.mock.calls.length;
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Sign in' })); });
 
     expect(await screen.findByText('can: ledger.correct')).toBeTruthy();
+    expect(authApi.me.mock.calls.length).toBe(callsBefore);
   });
 });
 

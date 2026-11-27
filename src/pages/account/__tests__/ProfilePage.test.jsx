@@ -7,7 +7,7 @@ import ProfilePage from '../ProfilePage';
 afterEach(cleanup);
 
 const api = vi.hoisted(() => ({ me: vi.fn(), updateProfile: vi.fn(), changePassword: vi.fn(), sendEmailVerification: vi.fn() }));
-const auth = vi.hoisted(() => ({ currentUser: { id: 7, role: 'FARMER' }, refreshUser: vi.fn(), updateSession: vi.fn() }));
+const auth = vi.hoisted(() => ({ currentUser: { id: 7, role: 'FARMER' }, refreshUser: vi.fn(), adoptSession: vi.fn(async (session) => session) }));
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('../../../lib/backendApi', async (importOriginal) => ({ ...(await importOriginal()), authApi: api }));
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => auth }));
@@ -45,7 +45,7 @@ describe('ProfilePage', () => {
   beforeEach(() => {
     Object.values(api).forEach((fn) => fn.mockReset());
     auth.refreshUser.mockReset();
-    auth.updateSession.mockReset();
+    auth.adoptSession.mockClear();
     toast.mockReset(); toast.success.mockReset(); toast.error.mockReset();
     auth.currentUser = { id: 7, role: 'FARMER' };
     api.me.mockResolvedValue(profile);
@@ -116,7 +116,9 @@ describe('ProfilePage', () => {
     await waitFor(() => expect(api.changePassword).toHaveBeenCalledWith({
       current_password: 'old-pass-1', new_password: 'Mkulima2026x', confirm_password: 'Mkulima2026x',
     }));
-    await waitFor(() => expect(auth.updateSession).toHaveBeenCalledWith(session));
+    await waitFor(() => expect(auth.adoptSession).toHaveBeenCalledWith(session));
+    // The answer is the whole session: /me is not read again for it.
+    expect(auth.refreshUser).not.toHaveBeenCalled();
     expect(toast.success).toHaveBeenCalledWith('Password changed. You’ve been signed out on other devices.');
   });
 

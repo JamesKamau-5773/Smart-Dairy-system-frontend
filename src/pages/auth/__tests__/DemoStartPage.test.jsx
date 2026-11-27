@@ -60,7 +60,7 @@ describe('Try the live demo (/demo)', () => {
 
     expect(await screen.findByText('at /dashboard')).toBeTruthy();
     expect(authApi.demo).toHaveBeenCalledTimes(1);
-    expect(saveSession).toHaveBeenCalledWith(demoSession);
+    expect(saveSession).toHaveBeenCalledWith(expect.objectContaining(demoSession));
   });
 
   it('tells the visitor how long the demo lasts, from the backend’s session_expires_at', async () => {

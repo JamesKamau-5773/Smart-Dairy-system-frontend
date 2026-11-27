@@ -26,7 +26,7 @@ const nextPathFor = (user) => getGateRoute(user) ?? getDefaultLandingPath(user);
  * the 10 recovery codes (shown once) before going on. Shown while /me says `mfa_enrolled: false`.
  */
 export default function MfaEnrolPage() {
-  const { currentUser, replaceSession, refreshUser } = useAuth();
+  const { currentUser, adoptSession, refreshUser } = useAuth();
   const navigate = useNavigate();
   const online = useOnlineStatus();
   const [setup, setSetup] = useState(null);
@@ -84,7 +84,7 @@ export default function MfaEnrolPage() {
     if (result.ok) {
       // The codes first, so this screen keeps showing them once the new session says "verified".
       setRecoveryCodes(result.data.recoveryCodes);
-      setNextUser(await replaceSession(result.data.session));
+      setNextUser(await adoptSession(result.data.session));
       return;
     }
     if (result.error.code === 'MFA_ENROLLMENT_NOT_STARTED') {

@@ -20,12 +20,12 @@ const preTwoFactor = normalizeSessionUser({ ...meFields, mfa_verified: false, ac
 const verifyAnswer = normalizeSessionUser({ ...meFields, mfa_verified: true, access_token: 'post-2fa-token' }, { allowCookieSession: true });
 
 function Probe() {
-  const { currentUser, replaceSession } = useAuth();
+  const { currentUser, adoptSession } = useAuth();
   const [result, setResult] = useState(null);
   return (
     <>
       <p>{currentUser ? `token:${currentUser.token}` : 'signed out'}</p>
-      <button type="button" onClick={async () => setResult(await replaceSession(verifyAnswer))}>replace</button>
+      <button type="button" onClick={async () => setResult(await adoptSession(verifyAnswer))}>replace</button>
       {result && <p>{`replaced:${result.token}:${result.mfa_verified}`}</p>}
     </>
   );
@@ -58,8 +58,9 @@ describe('the token from 2FA replaces the pre-2FA one everywhere', () => {
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'replace' })); });
 
-    // Read back from /me with the new token: verified.
+    // The verify answer is the whole verified session (BR-038): stored as it came, no /me read.
     expect(await screen.findByText('replaced:post-2fa-token:true')).toBeTruthy();
+    expect(authApi.me).toHaveBeenCalledTimes(1);
     expect(screen.getByText('token:post-2fa-token')).toBeTruthy();
     expect(JSON.parse(sessionStorage.getItem('jivu_user')).token).toBe('post-2fa-token');
     expect((await loadSession()).token).toBe('post-2fa-token');

@@ -44,7 +44,7 @@ function renderAt(path, user) {
     currentUser: user,
     logout: vi.fn(async () => {}),
     refreshUser: vi.fn(async () => user),
-    replaceSession: vi.fn(async (session) => session),
+    adoptSession: vi.fn(async (session) => session),
   };
   useAuth.mockImplementation(() => auth);
   return render(
@@ -87,7 +87,7 @@ describe('enrolment → recovery codes → platform', () => {
 
     expect(await screen.findByRole('heading', { name: 'Save your recovery codes' })).toBeTruthy();
     expect(authApi.mfaConfirmEnrolment).toHaveBeenCalledWith('123456');
-    expect(auth.replaceSession).toHaveBeenCalledWith(verified);
+    expect(auth.adoptSession).toHaveBeenCalledWith(verified);
     const list = screen.getByRole('list', { name: 'Recovery codes' });
     expect([...list.querySelectorAll('li')].map((item) => item.textContent)).toEqual(CODES);
 
@@ -125,7 +125,7 @@ describe('enrolment → recovery codes → platform', () => {
 
     expect(await screen.findByText(/That code isn’t right/)).toBeTruthy();
     expect(auth.logout).not.toHaveBeenCalled();
-    expect(auth.replaceSession).not.toHaveBeenCalled();
+    expect(auth.adoptSession).not.toHaveBeenCalled();
   });
 
   it('says plainly when the server has no 2FA configured', async () => {
@@ -151,7 +151,7 @@ describe('verification on later sign-ins', () => {
 
     expect(await screen.findByText('Platform home')).toBeTruthy();
     expect(authApi.mfaVerify).toHaveBeenCalledWith({ code: '654321' });
-    expect(auth.replaceSession).toHaveBeenCalledWith(verified);
+    expect(auth.adoptSession).toHaveBeenCalledWith(verified);
   });
 
   it('signs in with a recovery code instead', async () => {
@@ -193,7 +193,7 @@ describe('verification on later sign-ins', () => {
 
     expect(await screen.findByText('Login page twoFactorTimedOut')).toBeTruthy();
     expect(auth.logout).toHaveBeenCalled();
-    expect(auth.replaceSession).not.toHaveBeenCalled();
+    expect(auth.adoptSession).not.toHaveBeenCalled();
   });
 
   it('goes to enrolment when /me says the authenticator is not set up', () => {

@@ -209,27 +209,6 @@ export function normalizeSessionUser(payload, { allowCookieSession = false } = {
   };
 }
 
-export function normalizeTenantProfile(payload, fallback = {}) {
-  const profile = toObject(payload) ?? {};
-  const tenantId = profile.tenant_id ?? profile.tenantId ?? fallback.tenant_id ?? null;
-  const tenantName = profile.tenant_name ?? profile.tenantName ?? fallback.tenant_name ?? null;
-
-  return {
-    ...fallback,
-    ...profile,
-    role: normalizeRole(profile.role ? profile : fallback),
-    tenant_id: tenantId,
-    // Set by the backend for a cooperative only (B8).
-    cooperative_id: profile.cooperative_id ?? profile.cooperativeId ?? fallback.cooperative_id ?? null,
-    tenant_name: tenantName,
-    cooperative_name: profile.cooperative_name ?? profile.cooperativeName ?? fallback.cooperative_name ?? null,
-    tenant_type: profile.tenant_type ?? profile.tenantType ?? fallback.tenant_type ?? 'single',
-    farm_id: profile.farm_id ?? profile.farmId ?? fallback.farm_id ?? null,
-    farm_name: profile.farm_name ?? profile.farmName ?? fallback.farm_name ?? null,
-    available_farms: profile.available_farms ?? profile.availableFarms ?? fallback.available_farms ?? [],
-  };
-}
-
 export function normalizeStaffRecord(record = {}) {
   return {
     ...record,
@@ -1035,12 +1014,6 @@ export const productionApi = {
         data: payload,
       },
     ]).then((response) => toObject(response.data));
-  },
-};
-
-export const tenantApi = {
-  profile() {
-    return apiClient.get('/tenant/profile').then((response) => normalizeTenantProfile(response.data));
   },
 };
 

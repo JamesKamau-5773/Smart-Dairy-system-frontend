@@ -51,7 +51,7 @@ function StaffRecord({ staff }) {
  * the account is read again, so the header and this page show what the backend now holds.
  */
 export default function ProfilePage() {
-  const { currentUser, refreshUser, updateSession } = useAuth();
+  const { currentUser, refreshUser, adoptSession } = useAuth();
   const queryClient = useQueryClient();
   const queryKey = ['my-profile', currentUser?.id ?? null];
   const profileQuery = useQuery({ queryKey, queryFn: () => authApi.me() });
@@ -63,9 +63,9 @@ export default function ProfilePage() {
     const user = await refreshUser();
     queryClient.setQueryData(queryKey, user);
   };
+  // A password change answers with a new, full session (BR-038): it is what /me would say.
   const storeNewSession = async (session) => {
-    await updateSession(session);
-    await reload();
+    queryClient.setQueryData(queryKey, await adoptSession(session));
   };
 
   if (profileQuery.isPending) {

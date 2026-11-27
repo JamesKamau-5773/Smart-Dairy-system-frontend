@@ -2,18 +2,14 @@ import React from 'react';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../AuthContext';
-import { authApi, tenantApi } from '../../lib/backendApi';
+import { authApi } from '../../lib/backendApi';
 import { clearSession, loadSession } from '../../lib/sessionStore';
 
 void React;
 
 vi.mock('../../lib/backendApi', async (importOriginal) => {
   const actual = await importOriginal();
-  return {
-    ...actual,
-    authApi: { ...actual.authApi, me: vi.fn() },
-    tenantApi: { ...actual.tenantApi, profile: vi.fn() },
-  };
+  return { ...actual, authApi: { ...actual.authApi, me: vi.fn() } };
 });
 
 vi.mock('../../lib/sessionStore', () => ({
@@ -84,13 +80,13 @@ describe('AuthProvider start-up for the platform admin', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(cleanup);
 
-  it('does not ask for a farm tenant profile (refused before two-factor)', async () => {
+  it('takes the session from /me alone (BR-038), the platform admin before two-factor too', async () => {
     loadSession.mockResolvedValue(null);
     authApi.me.mockResolvedValue({ id: 1, name: 'Platform Admin', role: 'SUPER_ADMIN', cookie_session: true, tenant_id: 'tenant_1', is_platform_admin: true, mfa_enrolled: true, mfa_verified: false });
     renderProvider();
 
     expect(await screen.findByText('signed in as Platform Admin')).toBeTruthy();
-    expect(tenantApi.profile).not.toHaveBeenCalled();
+    expect(authApi.me).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -120,3 +116,36 @@ describe('confirming the saved session against /me', () => {
   });
 });
 
+
+describe('a sign-in answer is the whole session (BR-038)', () => {
+  function LoginProbe() {
+    const { currentUser, login } = useAuth();
+    return (
+      <>
+        <p>{currentUser ? `caps:${(currentUser.capabilities ?? []).join(',')}` : 'signed out'}</p>
+        <button type="button" onClick={() => login({ login: '0712345678', password: 'x' })}>sign in</button>
+      </>
+    );
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    loadSession.mockResolvedValue(null);
+    authApi.me.mockRejectedValue(Object.assign(new Error('no session'), { response: { status: 401 } }));
+  });
+  afterEach(cleanup);
+
+  it('stores the login answer as it came, without reading /me again', async () => {
+    const answer = { ...savedSession, token: 'new-token', capabilities: ['animals.create'], page_access: ['dashboard'] };
+    const loginSpy = vi.spyOn(authApi, 'login').mockResolvedValue(answer);
+    render(<AuthProvider><LoginProbe /></AuthProvider>);
+    await screen.findByText('signed out');
+    const callsBefore = authApi.me.mock.calls.length;
+
+    screen.getByRole('button', { name: 'sign in' }).click();
+
+    expect(await screen.findByText('caps:animals.create')).toBeTruthy();
+    expect(authApi.me.mock.calls.length).toBe(callsBefore);
+    loginSpy.mockRestore();
+  });
+});

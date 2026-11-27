@@ -1131,7 +1131,7 @@ page of links, no API of its own). Say which page key, if any, should guard it.
 
 ## BR-038 — `capabilities` in the sign-in answers
 
-**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/auth.py` (login, demo, two-factor verify, switch-farm) · **Frontend:** `contexts/AuthContext.jsx` (`signIn`), `contexts/TenantContext.jsx` (`switchFarm`)
+**Status:** Done (backend ffdc6bb on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: every sign-in answer is adopted as the whole session, no `/me` read after it) · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/auth.py` (login, demo, two-factor verify, switch-farm) · **Frontend:** `contexts/AuthContext.jsx` (`signIn`), `contexts/TenantContext.jsx` (`switchFarm`)
 
 `capabilities` comes only with `GET /api/auth/me`. After a password login, starting the demo,
 passing two-factor or switching farm, the frontend has no list until it reads `/me` again, so
