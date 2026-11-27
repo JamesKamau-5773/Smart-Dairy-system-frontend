@@ -1045,7 +1045,7 @@ who recorded for each session. Until then the table stays one row per milking.
 
 ## BR-035 — The farm's day in `/auth/me`
 
-**Status:** Open · **Raised:** 2026-11-25 · **Backend:** `app/api/auth.py` (`/auth/me`), `app/utils/clock.py` · **Frontend:** `lib/localDate.js` (`farmToday`, `TODO(BR-035)`), `contexts/AuthContext.jsx`, `components/periods/GroupedList.jsx`
+**Status:** Done (backend b6e9065 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: "Today" from the list's `meta.farm_today`, else the session's `farm_today`; the device-clock fallback is gone) · **Raised:** 2026-11-25 · **Backend:** `app/api/auth.py` (`/auth/me`), `app/utils/clock.py` · **Frontend:** `lib/localDate.js` (`farmToday`, `TODO(BR-035)`), `contexts/AuthContext.jsx`, `components/periods/GroupedList.jsx`
 
 The backend decides farm days (`clock.py`: `farm_today()`, Africa/Nairobi via
 `FARM_TIMEZONE`). `/auth/me` sends only `farm_timezone`, so the frontend still works out

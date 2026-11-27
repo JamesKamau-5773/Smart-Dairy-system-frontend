@@ -900,22 +900,27 @@ export const productionApi = {
     // The page names its levels (`levels`); all four when it doesn't.
     return apiClient.get('/production/group-totals', { params: { levels: 'year,month,week,day', ...filters } }).then((response) => toObject(response.data));
   },
+  /**
+   * Every milk record for `filters`, all pages: `{ items, farmToday }`. `farmToday` is the farm's
+   * day when the list was made (`meta.farm_today`, BR-035), for marking "Today"; null when not sent.
+   */
   listYield(filters = {}) {
     const perPage = 100;
     const fetchPage = (page) => apiClient.get('/production/yield', { params: { ...filters, page, per_page: perPage } }).then((response) => response.data);
 
     return fetchPage(1).then(async (firstPage) => {
       const items = toArray(firstPage);
+      const farmToday = firstPage?.meta?.farm_today ?? null;
       const totalPages = firstPage?.meta?.pages ?? 1;
 
       if (totalPages <= 1) {
-        return items;
+        return { items, farmToday };
       }
 
       const remainingPageNumbers = Array.from({ length: totalPages - 1 }, (_, index) => index + 2);
       const remainingPages = await Promise.all(remainingPageNumbers.map(fetchPage));
 
-      return items.concat(...remainingPages.map(toArray));
+      return { items: items.concat(...remainingPages.map(toArray)), farmToday };
     });
   },
   /**

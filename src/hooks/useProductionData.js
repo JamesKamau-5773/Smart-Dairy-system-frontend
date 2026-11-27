@@ -32,13 +32,18 @@ export function useProductionData({ filters, range }) {
     placeholderData: keepPreviousData,
   });
 
+  // A list saved on this phone by an older version is a bare array (no farm day with it).
+  const rowsData = Array.isArray(rowsQuery.data) ? { items: rowsQuery.data, farmToday: null } : rowsQuery.data;
+
   const groupTotals = useProductionGroupTotals(tableParams, { levels: TABLE_GROUP_LEVELS });
   const summary = useProductionSummary({ range, filters });
 
   return {
     rows: {
-      data: rowsQuery.data,
-      loadState: getListLoadState({ status: rowsQuery.status, fetchStatus: rowsQuery.fetchStatus, data: rowsQuery.data }),
+      data: rowsData?.items,
+      // The farm's day from the same answer as the rows (BR-035), for "Today".
+      farmToday: rowsData?.farmToday ?? null,
+      loadState: getListLoadState({ status: rowsQuery.status, fetchStatus: rowsQuery.fetchStatus, data: rowsData?.items }),
       error: rowsQuery.error,
       isError: rowsQuery.isError,
       refetch: rowsQuery.refetch,

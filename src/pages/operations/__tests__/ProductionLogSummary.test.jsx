@@ -262,6 +262,20 @@ describe('Production Log', () => {
     expect(within(phoneList()).getByRole('button', { name: /^Sun 15 Nov, 2 entries/ }).textContent).not.toContain('Today');
   });
 
+  it('takes Today from the list’s own meta.farm_today over the session’s (BR-035)', async () => {
+    // The farm's midnight passed since the session was read: the list's answer says it is the 17th.
+    api.listYield.mockResolvedValue({ items: [row('t2', '2026-11-17', 'Neema', { session: 'Morning' }), ...novemberRows], farmToday: '2026-11-17' });
+    api.getGroupTotals.mockResolvedValue({ groups: [
+      { level: 'year', key: '2026', label: '2026', litres: '16.5', entries: 3 },
+      { level: 'month', key: '2026-11', parent: '2026', label: 'November', litres: '16.5', entries: 3 },
+      { level: 'day', key: '2026-11-17', parent: '2026-11', litres: '5.0', entries: 1 },
+      { level: 'day', key: '2026-11-15', parent: '2026-11', litres: '11.5', entries: 2 },
+    ] });
+    renderLog();
+    await screen.findByRole('table');
+    expect(await within(phoneList()).findByRole('button', { name: /^Tue 17 Nov, Today, 1 entry/ })).toBeTruthy();
+  });
+
   it('badges only the exceptions on phone cards: Pending outlined, Flagged and Isolated solid, Verified none', async () => {
     api.listYield.mockResolvedValue([
       row('v', '2026-11-15', 'Verified'),

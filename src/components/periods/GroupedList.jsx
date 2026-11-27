@@ -18,6 +18,8 @@ import { commonCopy } from '../../i18n/common';
  *   groupLabel?(node) → string   a group's name (default: groupLabel in lib/groupTree)
  *   markToday?: true             labels the farm's current day group "Today"
  * }
+ * today: the farm's day (YYYY-MM-DD) from the response that carries the records
+ *   (`meta.farm_today`, BR-035); the session's `farm_today` when not given.
  * variant: 'cards' (div list) or 'table' (rows inside a <tbody>; pass `columns`).
  * focus: { key, nonce } opens that group and scrolls to it.
  */
@@ -32,6 +34,7 @@ export default function GroupedList({
   variant = 'cards',
   columns = [],
   focus,
+  today: listToday = null,
 }) {
   const containerRef = useRef(null);
   const levels = config.levels ?? GROUP_LEVELS;
@@ -49,7 +52,7 @@ export default function GroupedList({
     return map;
   }, [display]);
 
-  const today = farmToday();
+  const today = listToday ?? farmToday();
   const [expanded, setExpanded] = useState(null);
   const open = useMemo(() => expanded ?? defaultOpenKeys(tree, today), [expanded, tree, today]);
   const toggle = (key) => setExpanded(() => {

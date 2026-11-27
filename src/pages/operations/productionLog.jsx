@@ -428,6 +428,7 @@ export default function YieldLog() {
           loadState={yieldRows.loadState}
           error={yieldRowsError}
           onRetry={yieldRows.refetch}
+          today={yieldRows.farmToday}
           rowsLabel={copy.rowsLabel}
           empty={emptyMessage}
         />
