@@ -30,6 +30,22 @@ export function defaultPageAccess(user, role) {
 }
 
 /**
+ * The roles this user may give a staff login (Add employee, Invite to app): the staff roles the
+ * backend lists in the session's `role_page_defaults` (BR-043), never one it would refuse. None
+ * when it sends no defaults.
+ */
+export function staffLoginRoleOptions(user) {
+  const assignable = user?.role_page_defaults ?? {};
+  return FARM_STAFF_ROLE_OPTIONS.filter((option) => Object.hasOwn(assignable, option.value));
+}
+
+/** The role a staff login form starts from: a farm hand when it may be given, else the first offered. */
+export function initialStaffLoginRole(user) {
+  const options = staffLoginRoleOptions(user);
+  return options.some((option) => option.value === 'FARM_HAND') ? 'FARM_HAND' : (options[0]?.value ?? '');
+}
+
+/**
  * The roles this user may give a member they invite, one at a time or by CSV: the session's
  * `assignable_roles`, as the backend sends them (`[]` when the user may not invite, BR-037).
  */

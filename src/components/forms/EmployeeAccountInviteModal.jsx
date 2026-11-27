@@ -5,18 +5,22 @@ import AlertBanner from '../ui/AlertBanner';
 import BaseModal from '../ui/BaseModal';
 import AccessProvisioningFields from './AccessProvisioningFields';
 import { ACCESS_MODES, validateProvisioningFields } from '../../lib/staffAccessForm';
-import { defaultPageAccess } from '../../lib/staffOnboarding';
+import { defaultPageAccess, staffLoginRoleOptions } from '../../lib/staffOnboarding';
+import { getServerFieldErrors } from '../../lib/serverFieldErrors';
 import { useAuth } from '../../contexts/AuthContext';
 import PageAccessChecklist from './PageAccessChecklist';
 import { getApiErrorMessage } from '../../lib/backendApi';
 import { staffCopy } from '../../i18n/staff';
 
-const ASSIGNABLE_ROLES = ['FARM_ADMIN', 'FARM_MANAGER', 'FARM_SUPERVISOR', 'FARM_HAND', 'VETERINARY_DOCTOR'];
-
-/** The role and pages the dialog starts from: the staff member's own, or the role's defaults (the session's). */
+/**
+ * The role and pages the dialog starts from: the staff member's own role when this user may give
+ * it (BR-043), else a farm hand, else the first role offered; their pages, else the role's
+ * defaults (the session's).
+ */
 function startingAccess(staff, user) {
+  const offered = staffLoginRoleOptions(user).map((option) => option.value);
   const candidateRole = String(staff?.accountRole || staff?.role || '').trim().replace(/[-\s]+/g, '_').toUpperCase();
-  const role = ASSIGNABLE_ROLES.includes(candidateRole) ? candidateRole : 'FARM_HAND';
+  const role = offered.includes(candidateRole) ? candidateRole : offered.includes('FARM_HAND') ? 'FARM_HAND' : (offered[0] ?? '');
   return { role, pageAccess: Array.isArray(staff?.page_access) ? staff.page_access : defaultPageAccess(user, role) };
 }
 
@@ -73,6 +77,8 @@ export default function EmployeeAccountInviteModal({ isOpen, staff, onClose, onI
         setProvisioned(true);
       }
     } catch (error) {
+      // A role the backend refuses (MEMBER_ROLE_*, BR-043) is marked on the role too.
+      setErrors(getServerFieldErrors(error));
       setErrorMessage(getApiErrorMessage(error, copy.createFailed));
     } finally {
       setIsSubmitting(false);

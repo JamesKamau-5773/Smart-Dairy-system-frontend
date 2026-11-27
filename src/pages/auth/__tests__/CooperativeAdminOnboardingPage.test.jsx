@@ -49,9 +49,8 @@ describe('Member onboarding', () => {
     fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [file] } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import CSV members' })); });
 
-    // Each row's role comes from the file: no default role is offered or sent (BR-043).
-    expect(onboarding.importMembersCsv).toHaveBeenCalledWith(file);
-    expect(screen.queryByLabelText(/Default role/)).toBeNull();
+    // No default role chosen: none is sent, so rows without a role are refused (BR-043).
+    expect(onboarding.importMembersCsv).toHaveBeenCalledWith(file, {});
     expect(screen.getByText('Added 2 members. 2 rows weren’t added:')).toBeTruthy();
     expect(screen.getByText('Row 3: Enter a name, not a phone number.')).toBeTruthy();
     expect(screen.getByText('Row 5: phone_number must be a valid phone number.')).toBeTruthy();
@@ -67,5 +66,58 @@ describe('Member onboarding', () => {
     await act(async () => { fireEvent.submit(email.closest('form')); });
 
     expect(onboarding.inviteMember).toHaveBeenCalledWith(expect.objectContaining({ full_name: 'Achieng Otieno', phone_number: '254712345678', email: undefined }));
+  });
+
+  it('marks a role the backend refuses on the invite (MEMBER_ROLE_NOT_ASSIGNABLE, BR-043)', async () => {
+    onboarding.inviteMember.mockRejectedValue(apiError({ code: 'MEMBER_ROLE_NOT_ASSIGNABLE', error: 'x', details: { assignable_roles: ['FARM_HAND'] }, fields: { role: 'not_assignable' } }));
+    render(<CooperativeAdminOnboardingPage />);
+    fireEvent.change(screen.getByLabelText(/^Full name/), { target: { value: 'Achieng Otieno' } });
+    fireEvent.change(screen.getByLabelText(/^Phone number/), { target: { value: '0712345678' } });
+    await act(async () => { fireEvent.submit(screen.getByLabelText(/^Full name/).closest('form')); });
+
+    expect(screen.getAllByLabelText(/^Role/)[0].getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText('You can’t give this role. Choose one of the roles offered.')).toBeTruthy();
+  });
+
+  it('offers an optional default role for the CSV from assignable_roles only, and sends it when chosen', async () => {
+    onboarding.importMembersCsv.mockResolvedValue({ created_count: 1, error_count: 0, errors: [] });
+    render(<CooperativeAdminOnboardingPage />);
+    const select = screen.getByLabelText(/^Default role/);
+    expect([...select.options].map((option) => option.value)).toEqual(['', 'FARMER', 'FARM_HAND', 'FARM_MANAGER']);
+    expect(select.value).toBe('');
+
+    fireEvent.change(select, { target: { value: 'FARM_HAND' } });
+    const file = new File(['full_name,phone_number\n'], 'members.csv', { type: 'text/csv' });
+    fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [file] } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import CSV members' })); });
+    expect(onboarding.importMembersCsv).toHaveBeenCalledWith(file, { default_role: 'FARM_HAND' });
+  });
+
+  it('marks a default role the backend refuses, with nothing imported', async () => {
+    onboarding.importMembersCsv.mockRejectedValue(apiError({ code: 'MEMBER_ROLE_NOT_ASSIGNABLE', error: 'x', fields: { default_role: 'not_assignable' } }));
+    render(<CooperativeAdminOnboardingPage />);
+    fireEvent.change(screen.getByLabelText(/^Default role/), { target: { value: 'FARMER' } });
+    fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [new File(['x'], 'm.csv', { type: 'text/csv' })] } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import CSV members' })); });
+    expect(screen.getByLabelText(/^Default role/).getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText('You can’t give this role. Choose one of the roles offered.')).toBeTruthy();
+  });
+
+  it('words each CSV row error by its code, or by the fields it names', async () => {
+    onboarding.importMembersCsv.mockResolvedValue({
+      created_count: 0,
+      error_count: 3,
+      errors: [
+        { row: 2, code: 'MEMBER_ROLE_REQUIRED', error: 'role is required.', fields: { role: 'required' } },
+        { row: 3, code: 'VALIDATION_ERROR', error: 'phone_number must be a valid phone number.', fields: { phone_number: 'invalid' } },
+        { row: 4, code: 'CONFLICT', error: 'Could not create member due to duplicate fields.' },
+      ],
+    });
+    render(<CooperativeAdminOnboardingPage />);
+    fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [new File(['x'], 'm.csv', { type: 'text/csv' })] } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import CSV members' })); });
+    expect(screen.getByText('Row 2: Choose a role for this person.')).toBeTruthy();
+    expect(screen.getByText('Row 3: Phone number: Check this value.')).toBeTruthy();
+    expect(screen.getByText(/^Row 4: /)).toBeTruthy();
   });
 });

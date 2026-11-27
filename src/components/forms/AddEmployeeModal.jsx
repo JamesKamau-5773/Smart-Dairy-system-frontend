@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import AccessProvisioningFields from './AccessProvisioningFields';
 import BaseModal from '../ui/BaseModal';
-import { FARM_STAFF_ROLE_OPTIONS, defaultPageAccess } from '../../lib/staffOnboarding';
+import { FARM_STAFF_ROLE_OPTIONS, defaultPageAccess, initialStaffLoginRole } from '../../lib/staffOnboarding';
+import { getServerFieldErrors } from '../../lib/serverFieldErrors';
 import { useAuth } from '../../contexts/AuthContext';
 import PageAccessChecklist from './PageAccessChecklist';
 import {
@@ -42,8 +43,8 @@ export default function AddEmployeeModal({ isOpen, onClose, onSave, canGiveAcces
   const { currentUser } = useAuth();
   const [formData, setFormData] = useState(INITIAL_STATE);
   const [accessMode, setAccessMode] = useState(ACCESS_MODES.NONE);
-  const [accessRole, setAccessRole] = useState('FARM_HAND');
-  const [pageAccess, setPageAccess] = useState(() => defaultPageAccess(currentUser, 'FARM_HAND'));
+  const [accessRole, setAccessRole] = useState(() => initialStaffLoginRole(currentUser));
+  const [pageAccess, setPageAccess] = useState(() => defaultPageAccess(currentUser, initialStaffLoginRole(currentUser)));
   const [temporaryPassword, setTemporaryPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [partialFailureMessage, setPartialFailureMessage] = useState('');
@@ -103,6 +104,9 @@ export default function AddEmployeeModal({ isOpen, onClose, onSave, canGiveAcces
       // The profile wasn't saved: show the backend's field errors under the inputs.
       if (!error?.employeeCreated) setSaveError(error);
       if (error?.employeeCreated) {
+        // The login was refused: mark its role when the backend names it (MEMBER_ROLE_*, BR-043).
+        const accessErrors = getServerFieldErrors(error.cause);
+        if (accessErrors.role) setErrors((current) => ({ ...current, role: accessErrors.role }));
         setEmployeeCreated(true);
         setTemporaryPassword('');
         setPartialFailureMessage(copy.partialFailure);

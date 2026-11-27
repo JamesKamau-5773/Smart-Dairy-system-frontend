@@ -175,9 +175,9 @@ export default function StaffRegistry() {
 
     try {
       if (access?.mode === 'invite') {
-        await inviteEmployeeAccount(createdEmployee.id, { role: access.role });
+        await inviteEmployeeAccount(createdEmployee.id, { role: access.role, page_access: access.page_access });
       } else if (access?.mode === 'provision') {
-        await provisionEmployeeAccount(createdEmployee.id, { role: access.role, password: access.password, requires_password_reset: true });
+        await provisionEmployeeAccount(createdEmployee.id, { role: access.role, page_access: access.page_access, password: access.password, requires_password_reset: true });
       }
       toast.success(access?.mode === 'none' ? copy.added : copy.addedWithAccess);
       return createdEmployee;
