@@ -2,7 +2,7 @@ import { escapeHtml } from '../html.js';
 import { icon } from '../icons.js';
 
 /**
- * The one "Try the live demo" control used across the page.
+ * The one "Launch live demo" control used across the page.
  * `action` names the click handler: landing.js looks it up in its ACTIONS map
  * (the static page's equivalent of an onClick prop).
  * @param {{ label: string, action: string }} demo

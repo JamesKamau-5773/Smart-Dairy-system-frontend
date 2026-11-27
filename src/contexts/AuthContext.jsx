@@ -229,7 +229,7 @@ export function AuthProvider({ children }) {
 
   const login = (credentials) => signIn(() => authApi.login(credentials), 'login');
 
-  // "Try the live demo": the backend creates the session; whether it is a demo comes from its
+  // "Launch live demo": the backend creates the session; whether it is a demo comes from its
   // answer (`is_demo`), never from here.
   const startDemo = () => signIn(() => authApi.demo(), 'demo');
 

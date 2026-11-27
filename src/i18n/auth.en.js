@@ -232,7 +232,7 @@ export const authCopy = {
     continueApp: 'Continue to your farm',
   },
 
-  // The "Try the live demo" start screen (/demo).
+  // The "Launch live demo" start screen (/demo).
   // Platform admin two-step sign-in (TOTP authenticator app; backend docs/platform-admin.md).
   mfa: {
     setupTitle: 'Set up two-step sign-in',

@@ -24,7 +24,7 @@ const readyMessage = (user) => {
 };
 
 /**
- * Where the landing page's "Try the live demo" leads. Starts a demo session as soon as it opens,
+ * Where the landing page's "Launch live demo" leads. Starts a demo session as soon as it opens,
  * then continues exactly like a password login. Someone already signed in goes to their own app
  * instead, so a real session is never replaced by the demo.
  */

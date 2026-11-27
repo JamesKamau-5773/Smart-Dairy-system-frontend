@@ -24,13 +24,13 @@ export const siteCopy = {
   header: {
     homeLabel: (name) => `${name} home`,
     login: 'Log in',
-    start: 'Start free',
+    start: 'Unlock free trial',
   },
-  demo: 'Try the live demo',
+  demo: 'Launch live demo',
   closingCta: {
     title: 'Put away the notebook',
     intro: 'Record tomorrow morning’s milking in Maziwa Smart and see every litre, cow and shilling in one place.',
-    start: 'Start free',
+    start: 'Unlock free trial',
     chat: 'Chat on WhatsApp',
   },
   footer: {
@@ -46,7 +46,7 @@ export const siteCopy = {
     },
     getStarted: {
       title: 'Get started',
-      start: 'Start free',
+      start: 'Unlock free trial',
       login: 'Log in',
     },
     rights: 'All rights reserved.',

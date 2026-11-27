@@ -47,7 +47,7 @@ const renderDemo = () => render(
   </AuthProvider>,
 );
 
-describe('Try the live demo (/demo)', () => {
+describe('Launch live demo (/demo)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     loadSession.mockResolvedValue(null);
