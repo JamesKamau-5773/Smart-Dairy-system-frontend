@@ -1185,7 +1185,7 @@ agree with their balances, so no screen shows these numbers yet. The wholesale-b
 
 ## BR-041 — Role defaults for a new login's page access
 
-**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/page_access.py` (`ROLE_DEFAULT_PAGE_ACCESS`, `PAGE_IMPLIES`, `PAGE_ACCESS`) · **Frontend:** `lib/staffOnboarding.js` (`DEFAULT_STAFF_PAGE_ACCESS`, `STAFF_PAGE_ACCESS_OPTIONS`, `TODO(BR-041)`), `lib/roles.js` (`PAGE_ACCESS_INCLUDES`)
+**Status:** Done (backend 280156a on `phase-1e-requests`; frontend Phase 1e: `page_keys`, `page_implies` and `role_page_defaults` from the session, the three copies removed) · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/page_access.py` (`ROLE_DEFAULT_PAGE_ACCESS`, `PAGE_IMPLIES`, `PAGE_ACCESS`) · **Frontend:** `lib/staffOnboarding.js` (`DEFAULT_STAFF_PAGE_ACCESS`, `STAFF_PAGE_ACCESS_OPTIONS`, `TODO(BR-041)`), `lib/roles.js` (`PAGE_ACCESS_INCLUDES`)
 
 When a farm admin sets up a login for a staff record (Add employee, Invite to app), the page
 access checkboxes start from the role's default pages. The frontend keeps its own copy of
@@ -1212,7 +1212,7 @@ stay, marked `TODO(BR-041)`.
 
 ## BR-042 — `fields.base_salary` on staff create and edit
 
-**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/hr_service.py` (`register_employee`, `update_employee`: "base_salary must be numeric.") · **Frontend:** `components/forms/AddEmployeeModal.jsx` (already maps `base_salary`), the staff drawer's pay tab
+**Status:** Done (backend 25bac35 on `phase-1e-requests`; frontend Phase 1e: the staff drawer's Financials tab and Add employee mark `base_salary` from `fields`) · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/hr_service.py` (`register_employee`, `update_employee`: "base_salary must be numeric.") · **Frontend:** `components/forms/AddEmployeeModal.jsx` (already maps `base_salary`), the staff drawer's pay tab
 
 An unreadable `base_salary` on `POST /api/hr/staff` and `PATCH /api/hr/staff/<id>` is
 `400 VALIDATION_ERROR` with a message only, so the form can't mark the field. `POST /api/hr/payroll`
@@ -1225,7 +1225,7 @@ request's field name (`base_salary` or `baseSalary`), as for the leave dates.
 
 ## BR-043 — CSV member import: no silent FARMER for a row without a role
 
-**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/cooperative_service.py` (`import_members_from_csv`: `role = row role or Role.FARMER`) · **Frontend:** `pages/auth/CooperativeAdminOnboardingPage.jsx` (the "Default role" control is removed; `default_role` is not sent)
+**Status:** Done (backend 86cf189 on `phase-1e-requests`; frontend Phase 1e: `MEMBER_ROLE_*` by code with the role marked, optional "Default role" from `assignable_roles`, row errors by code and `fields`, staff login roles from `role_page_defaults`) · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/cooperative_service.py` (`import_members_from_csv`: `role = row role or Role.FARMER`) · **Frontend:** `pages/auth/CooperativeAdminOnboardingPage.jsx` (the "Default role" control is removed; `default_role` is not sent)
 
 CSV member import: a row with no role is refused with a row error, unless `default_role` is sent
 and is in the inviter's `assignable_roles`. Never fall back to FARMER silently: in a cooperative,
