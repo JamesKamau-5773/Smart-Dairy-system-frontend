@@ -19,6 +19,9 @@ const PROFILE_SERVER_FIELDS = Object.freeze({
   },
 });
 
+// The pay tab's fields as the backend names them (`base_salary` whichever spelling was sent, BR-042).
+const FINANCIAL_SERVER_FIELDS = Object.freeze({ fieldMap: { base_salary: 'baseSalary' } });
+
 const tabs = [
   { id: 'profile' },
   { id: 'financials' },
@@ -60,6 +63,7 @@ export default function EmployeeDrawer({
   const [activeTab, setActiveTab] = useState('profile');
   const [profileData, setProfileData] = useState(() => createProfileData(staff));
   const [profileErrors, setProfileErrors] = useState({});
+  const [financialErrors, setFinancialErrors] = useState({});
   const [financialData, setFinancialData] = useState({
     baseSalary: staff.baseSalary ?? 0,
     monthlyDeduction: staff.monthlyDeduction ?? 0,
@@ -110,12 +114,16 @@ export default function EmployeeDrawer({
   const handleFinancialSubmit = (event) => {
     event.preventDefault();
 
-    onSaveFinancials(staff.id, {
+    setFinancialErrors({});
+    Promise.resolve(onSaveFinancials(staff.id, {
       baseSalary: toNumber(financialData.baseSalary),
       monthlyDeduction: toNumber(financialData.monthlyDeduction),
       advanceAmount: toNumber(financialData.advanceAmount),
       loanBalance: toNumber(financialData.loanBalance),
       statutoryDeductionsEnabled: financialData.statutoryDeductionsEnabled,
+    })).catch((error) => {
+      // A salary the backend can't read or refuses is marked; the page has said it wasn't saved.
+      setFinancialErrors(getServerFieldErrors(error, FINANCIAL_SERVER_FIELDS));
     });
   };
 
@@ -174,6 +182,8 @@ export default function EmployeeDrawer({
           <FinancialsTab
             financialData={financialData}
             setFinancialData={setFinancialData}
+            errors={financialErrors}
+            setErrors={setFinancialErrors}
             onSubmit={handleFinancialSubmit}
             onClose={onClose}
           />

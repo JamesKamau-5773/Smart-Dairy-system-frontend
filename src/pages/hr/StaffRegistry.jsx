@@ -91,7 +91,8 @@ export default function StaffRegistry() {
       });
     } catch (error) {
       fail(copy.salaryNotSaved)(error);
-      return;
+      // Back to the form too, which marks the fields the backend names (BR-042).
+      throw error;
     }
     if (updatedData.advanceAmount > 0) {
       try {
