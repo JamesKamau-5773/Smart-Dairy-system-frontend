@@ -20,10 +20,8 @@ import { buildRestockMovement } from '../../lib/restockForm';
 import { buildStockOutMovement, isWriteOff } from '../../lib/stockChangeForm';
 import { isQueuedOffline, offlineFailureMessage, queuedOfflineMessage } from '../../lib/offlinePolicy';
 import { reportError } from '../../lib/telemetry';
-import { canFixInventoryItems } from '../../lib/permissions';
 import { CAPABILITY } from '../../lib/capabilities';
 import { useCan } from '../../hooks/useCan';
-import { useAuth } from '../../contexts/AuthContext';
 import { useInventoryFilters } from '../../hooks/useInventoryFilters';
 import FilterPanel from '../../components/data/FilterPanel';
 import { Toolbar, ToolbarSearch, ToolbarSelect, ToolbarToggle } from '../../components/data/Toolbar';
@@ -81,13 +79,13 @@ export default function InventoryRegistry() {
   // { kind: 'out' | 'count', item } while a stock change dialog is open.
   const [stockDialog, setStockDialog] = useState(null);
   const confirmation = useConfirmation();
-  const { currentUser } = useAuth();
-  // Archive and restore follow /me `capabilities`; stock counts and data fixes have no
-  // capability yet (BR-037), so they keep the role rule in lib/permissions.js.
+  // Every action follows /me `capabilities`: stock movements (restock, stock out, stock count:
+  // POST /inventory/movements) and data fixes are capabilities of their own (BR-037).
   const can = useCan();
   const canArchive = can(CAPABILITY.INVENTORY_ITEM_ARCHIVE);
   const canRestore = can(CAPABILITY.INVENTORY_ITEM_RESTORE);
-  const canFixItems = canFixInventoryItems(currentUser);
+  const canRecordMovement = can(CAPABILITY.INVENTORY_MOVEMENT_RECORD);
+  const canFixItems = can(CAPABILITY.INVENTORY_ITEM_DATA_FIX);
   const itemActions = useInventoryItemActions();
 
   // The archived flag is part of the key, so both lists are cached and the
@@ -272,9 +270,11 @@ export default function InventoryRegistry() {
       return canRestore ? [{ key: 'restore', label: itemCopy.restore, onClick: () => itemActions.restore.mutate({ item }) }] : [];
     }
     return [
-      { key: 'restock', label: feedCopy.inventory.restock, onClick: () => handleRestock(item) },
-      { key: 'stock-out', label: stockOutCopy.action, onClick: () => setStockDialog({ kind: 'out', item }) },
-      ...(canFixItems ? [{ key: 'stock-count', label: stockCountCopy.action, onClick: () => setStockDialog({ kind: 'count', item }) }] : []),
+      ...(canRecordMovement ? [
+        { key: 'restock', label: feedCopy.inventory.restock, onClick: () => handleRestock(item) },
+        { key: 'stock-out', label: stockOutCopy.action, onClick: () => setStockDialog({ kind: 'out', item }) },
+        { key: 'stock-count', label: stockCountCopy.action, onClick: () => setStockDialog({ kind: 'count', item }) },
+      ] : []),
       { key: 'edit', label: feedCopy.inventory.edit, onClick: () => handleEdit(item) },
       ...(canArchive ? [{ key: 'archive', label: itemCopy.archive, onClick: () => archiveItem(item) }] : []),
       { key: 'delete', label: feedCopy.inventory.delete, onClick: () => handleDelete(item), danger: true },

@@ -3,7 +3,7 @@ import AlertBanner from '../../components/ui/AlertBanner';
 import InviteClaimPreview from '../../components/auth/InviteClaimPreview';
 import { useAuth } from '../../contexts/AuthContext';
 import { getApiErrorMessage, onboardingApi } from '../../lib/backendApi';
-import { getAssignableFarmMemberRoles } from '../../lib/staffOnboarding';
+import { assignableRoleOptions } from '../../lib/staffOnboarding';
 import { formatKenyanPhoneInput, normalizeKenyanPhone } from '../../lib/phone';
 import { authCopy } from '../../i18n/auth';
 import FieldError from '../../components/ui/FieldError';
@@ -14,14 +14,16 @@ const copy = adminCopy.members;
 
 export default function CooperativeAdminOnboardingPage() {
   const { currentUser } = useAuth();
-  const roleOptions = getAssignableFarmMemberRoles(currentUser);
+  const roleOptions = assignableRoleOptions(currentUser);
+  // Farm hand first when the backend lets this user give it, else the first role it lists.
+  const initialRole = roleOptions.some((option) => option.value === 'FARM_HAND') ? 'FARM_HAND' : (roleOptions[0]?.value ?? '');
   const [manualInvite, setManualInvite] = useState({
     full_name: '',
     email: '',
     phone_number: '',
-    role: 'FARM_HAND',
+    role: initialRole,
   });
-  const [csvDefaultRole, setCsvDefaultRole] = useState('FARM_HAND');
+  const [csvDefaultRole, setCsvDefaultRole] = useState(initialRole);
   const [csvFile, setCsvFile] = useState(null);
   const [createdInvite, setCreatedInvite] = useState(null);
   const [isInviting, setIsInviting] = useState(false);
@@ -48,7 +50,7 @@ export default function CooperativeAdminOnboardingPage() {
       });
 
       setCreatedInvite(invite);
-      setManualInvite({ full_name: '', email: '', phone_number: '', role: 'FARM_HAND' });
+      setManualInvite({ full_name: '', email: '', phone_number: '', role: initialRole });
       setMessage({ type: 'success', text: copy.inviteCreated });
     } catch (error) {
       setMessage({ type: 'danger', text: getApiErrorMessage(error, copy.inviteFailed) });

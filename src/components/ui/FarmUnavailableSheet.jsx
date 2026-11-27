@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { queryClient } from '../../providers/QueryProvider';
-import { getDefaultLandingPath } from '../../lib/roles';
+import { getDefaultLandingPath } from '../../lib/landingPath';
 import { commonCopy } from '../../i18n/common';
 import { reportError } from '../../lib/telemetry';
 

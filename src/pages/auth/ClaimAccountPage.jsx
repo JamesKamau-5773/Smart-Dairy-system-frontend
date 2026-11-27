@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import AlertBanner from '../../components/ui/AlertBanner';
 import { useAuth } from '../../contexts/AuthContext';
-import { getDefaultLandingPath } from '../../lib/roles';
+import { getDefaultLandingPath } from '../../lib/landingPath';
 import { adminCopy } from '../../i18n/admin';
 
 const copy = adminCopy.claim;

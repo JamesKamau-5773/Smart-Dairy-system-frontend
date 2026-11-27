@@ -1,44 +1,23 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import apiClient from '../apiClient';
 import {
-  getAssignableFarmMemberRoles,
+  assignableRoleOptions,
   resolveInviteClaimUrl,
 } from '../staffOnboarding';
 import { hrApi, normalizeSessionUser, normalizeStaffRecord } from '../backendApi';
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('farm member role policy (members.invite, then the backend’s assignable roles)', () => {
-  const invite = ['members.invite'];
-
-  it('lets cooperative admins assign all supported farm roles', () => {
-    const roles = getAssignableFarmMemberRoles({ role: 'ADMIN', tenant_type: 'cooperative', capabilities: invite });
-
-    expect(roles.map((option) => option.value)).toEqual([
-      'FARM_ADMIN',
-      'FARM_MANAGER',
-      'FARM_SUPERVISOR',
-      'FARM_HAND',
-      'VETERINARY_DOCTOR',
-      'FARMER',
-    ]);
+describe('invite roles (BR-037)', () => {
+  it('are the session’s assignable_roles, in the backend’s order, with their labels', () => {
+    const roles = assignableRoleOptions({ role: 'FARM_ADMIN', assignable_roles: ['FARMER', 'FARM_HAND', 'FARM_MANAGER'] });
+    expect(roles.map((option) => option.value)).toEqual(['FARMER', 'FARM_HAND', 'FARM_MANAGER']);
+    expect(roles[1].label).toBe('Farmhand');
   });
 
-  it('prevents farm admins from granting farm administrator access', () => {
-    const roles = getAssignableFarmMemberRoles({ role: 'FARM_ADMIN', tenant_type: 'cooperative', capabilities: invite });
-
-    expect(roles.map((option) => option.value)).not.toContain('FARM_ADMIN');
-    expect(roles.map((option) => option.value)).toContain('FARM_MANAGER');
-  });
-
-  it('lets a single-farm owner assign every member role, as the backend does', () => {
-    const roles = getAssignableFarmMemberRoles({ role: 'FARMER', tenant_type: 'single', capabilities: invite });
-    expect(roles.map((option) => option.value)).toContain('FARM_ADMIN');
-  });
-
-  it('offers nothing without members.invite', () => {
-    expect(getAssignableFarmMemberRoles({ role: 'FARM_MANAGER', tenant_type: 'cooperative', capabilities: [] })).toEqual([]);
-    expect(getAssignableFarmMemberRoles({ role: 'FARMER', tenant_type: 'cooperative', capabilities: ['units.list'] })).toEqual([]);
+  it('are none when the backend sends none, whatever the role', () => {
+    expect(assignableRoleOptions({ role: 'ADMIN', assignable_roles: [] })).toEqual([]);
+    expect(assignableRoleOptions({ role: 'ADMIN' })).toEqual([]);
   });
 });
 

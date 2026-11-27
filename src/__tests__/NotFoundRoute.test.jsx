@@ -5,6 +5,7 @@ import { Outlet } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { useAuth } from '../contexts/AuthContext';
+import { OWNER_PAGE_ACCESS } from '../test/capabilities';
 
 vi.mock('../contexts/AuthContext', () => ({ useAuth: vi.fn() }));
 vi.mock('../providers/StaffProvider', () => ({ StaffProvider: ({ children }) => children }));
@@ -13,7 +14,7 @@ vi.mock('../layouts/DashboardLayout', () => ({
   default: ({ children = null }) => <div data-testid="app-shell">{children ?? <Outlet />}</div>,
 }));
 
-const FARM_OWNER = { id: 1, role: 'FARMER', tenant_id: 3, farm_id: 4, tenant_type: 'single' };
+const FARM_OWNER = { id: 1, role: 'FARMER', tenant_id: 3, farm_id: 4, tenant_type: 'single', page_access: [...OWNER_PAGE_ACCESS] };
 
 function renderAt(path, currentUser) {
   useAuth.mockReturnValue({ currentUser, isLoading: false });

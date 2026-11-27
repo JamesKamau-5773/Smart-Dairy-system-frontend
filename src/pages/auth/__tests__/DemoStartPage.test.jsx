@@ -7,6 +7,7 @@ import { AuthProvider } from '../../../contexts/AuthContext';
 import { authApi } from '../../../lib/backendApi';
 import { loadSession, saveSession } from '../../../lib/sessionStore';
 import DemoStartPage from '../DemoStartPage';
+import { OWNER_PAGE_ACCESS } from '../../../test/capabilities';
 
 void React;
 
@@ -24,7 +25,7 @@ vi.mock('../../../lib/sessionStore', () => ({
 
 // The demo login answer, as in the backend's docs/demo-account.md.
 const demoSession = {
-  token: 'demo-jwt', is_demo: true, read_only: true, name: 'Demo Visitor', role: 'FARMER',
+  token: 'demo-jwt', is_demo: true, read_only: true, name: 'Demo Visitor', role: 'FARMER', page_access: [...OWNER_PAGE_ACCESS],
   tenant_id: 'tenant_7', tenant_name: 'Silato Farm', farm_id: 'farm_9', farm_name: 'Silato Farm',
   tenant_type: 'single', auth_state: 'ACTIVE',
 };
@@ -123,7 +124,7 @@ describe('Try the live demo (/demo)', () => {
   });
 
   it('never replaces a signed-in farmer’s session with the demo', async () => {
-    loadSession.mockResolvedValue({ id: 7, name: 'Wanjiru', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', tenant_type: 'single', token: 'real' });
+    loadSession.mockResolvedValue({ id: 7, name: 'Wanjiru', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', tenant_type: 'single', page_access: [...OWNER_PAGE_ACCESS], token: 'real' });
     authApi.me.mockReturnValue(new Promise(() => {}));
     renderDemo();
 

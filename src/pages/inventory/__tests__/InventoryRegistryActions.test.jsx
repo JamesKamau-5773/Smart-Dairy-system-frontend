@@ -172,12 +172,19 @@ describe('InventoryRegistry', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Sunflower Cake corrected to 116 KG.'));
   });
 
-  it('offers stock count to owners only', async () => {
+  it('offers stock movements by inventory.movement.record, never by role (BR-037)', async () => {
     auth.currentUser = { id: 2, role: 'FARM_HAND', capabilities: FARM_HAND_CAPABILITIES };
     renderRegistry();
-    const item = await card('Sunflower Cake');
-    expect(within(item).getByRole('button', { name: 'Use / write off' })).toBeTruthy();
-    expect(within(item).queryByRole('button', { name: 'Stock count' })).toBeNull();
+    let item = await card('Sunflower Cake');
+    for (const name of ['Restock', 'Use / write off', 'Stock count']) expect(within(item).queryByRole('button', { name })).toBeNull();
+    cleanup();
+
+    // A farm hand granted the inventory page gets the capability, and every movement with it.
+    auth.currentUser = { id: 2, role: 'FARM_HAND', capabilities: [...FARM_HAND_CAPABILITIES, 'inventory.movement.record'] };
+    renderRegistry();
+    item = await card('Sunflower Cake');
+    for (const name of ['Restock', 'Use / write off', 'Stock count']) expect(within(item).getByRole('button', { name })).toBeTruthy();
+    expect(within(item).queryByRole('button', { name: /Apply fix/ })).toBeNull();
   });
 
   it('opens pre-filtered from the Ingredients link', async () => {

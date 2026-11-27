@@ -4,6 +4,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import MobileBottomNav from '../MobileBottomNav';
+import { OWNER_PAGE_ACCESS } from '../../test/capabilities';
 
 void React;
 
@@ -23,14 +24,14 @@ const tabLabels = () => screen.getAllByRole('link').map((link) => link.textConte
 
 describe('MobileBottomNav', () => {
   it('shows every tab to a single-farm owner, with Dashboard opening their landing page', () => {
-    renderAs({ name: 'Owner', role: 'FARMER', tenant_type: 'single', tenant_id: 't1' });
+    renderAs({ name: 'Owner', role: 'FARMER', tenant_type: 'single', tenant_id: 't1', page_access: [...OWNER_PAGE_ACCESS] });
 
     expect(tabLabels()).toEqual(['Dashboard', 'Production Log', 'Buyer List', 'Ledger']);
     expect(screen.getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe('/dashboard');
   });
 
-  it('hides buyer and ledger tabs from a cooperative member farmer', () => {
-    renderAs({ name: 'Member', role: 'FARMER', tenant_id: 't1', cooperative_id: 'c1' });
+  it('hides buyer and ledger tabs from a member without those pages', () => {
+    renderAs({ name: 'Member', role: 'FARMER', tenant_id: 't1', cooperative_id: 'c1', page_access: ['production', 'herd'], capabilities: ['member_dashboard.view'] });
 
     expect(tabLabels()).toEqual(['Dashboard', 'Production Log']);
     expect(screen.getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe('/member/dashboard');

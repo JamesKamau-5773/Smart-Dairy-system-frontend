@@ -1098,7 +1098,7 @@ on both routes above (and any other place that answers the mismatch). No other c
 
 ## BR-037 — Capabilities for the role checks the frontend still makes
 
-**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/services/access_policy.py` and the routes below · **Frontend:** `lib/permissions.js`, `lib/staffOnboarding.js`, `App.jsx` (`RoleRoute`), `layouts/Sidebar.jsx`, `lib/roles.js` (`TODO(BR-037)`)
+**Status:** Done (backend ffc6163 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: `inventory.item.data_fix`, `inventory.movement.record`, `member_dashboard.view` and `assignable_roles` used; `page_access` is always a list; `permissions.js`, `RoleRoute`'s role lists and the role fallbacks are gone) · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/services/access_policy.py` and the routes below · **Frontend:** `lib/permissions.js`, `lib/staffOnboarding.js`, `App.jsx` (`RoleRoute`), `layouts/Sidebar.jsx`, `lib/roles.js` (`TODO(BR-037)`)
 
 Every action in `capabilities.md` is now shown by `capabilities` from `/me`, with no role names.
 These checks remain because no capability covers them. Each copies a backend role rule, so it
@@ -1181,3 +1181,29 @@ so both answers agree.
 agree with their balances, so no screen shows these numbers yet. The wholesale-buyer screen
 (backlog) would.
 
+---
+
+## BR-041 — Role defaults for a new login's page access
+
+**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/page_access.py` (`ROLE_DEFAULT_PAGE_ACCESS`, `PAGE_IMPLIES`, `PAGE_ACCESS`) · **Frontend:** `lib/staffOnboarding.js` (`DEFAULT_STAFF_PAGE_ACCESS`, `STAFF_PAGE_ACCESS_OPTIONS`, `TODO(BR-041)`), `lib/roles.js` (`PAGE_ACCESS_INCLUDES`)
+
+When a farm admin sets up a login for a staff record (Add employee, Invite to app), the page
+access checkboxes start from the role's default pages. The frontend keeps its own copy of
+`ROLE_DEFAULT_PAGE_ACCESS` for that, so the two can drift: a new default on the backend would not
+show in the form, and the form would send the old list as an explicit grant. Two more copies sit
+beside it: the list of page keys with their order (`PAGE_ACCESS`) and `feed` including `feeding`
+(`PAGE_IMPLIES`), which `hasPageAccess` uses.
+
+**Request:** send the page keys and each staff role's defaults, for example on
+`GET /api/hr/staff/access-options` (or with the session for users holding `staff.onboard`):
+
+```json
+{
+  "pages": ["dashboard", "production", "tasks", "herd", "…"],
+  "role_defaults": { "FARM_HAND": ["production", "tasks", "herd", "feeding"], "…": [] },
+  "implies": { "feed": ["feeding"] }
+}
+```
+
+The frontend would then pre-fill from `role_defaults` and drop its three copies. Until then they
+stay, marked `TODO(BR-041)`.

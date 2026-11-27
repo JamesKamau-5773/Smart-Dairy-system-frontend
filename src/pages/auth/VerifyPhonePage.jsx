@@ -10,7 +10,7 @@ import { PhoneField } from '../../components/auth/AuthFields';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { usePhoneVerification } from '../../hooks/usePhoneVerification';
 import { AUTH_STATES, getAuthState, getGateRoute } from '../../lib/authState';
-import { getDefaultLandingPath } from '../../lib/roles';
+import { getDefaultLandingPath } from '../../lib/landingPath';
 import { displayPhone, normalizeKenyanPhone } from '../../lib/phone';
 import { validatePhone } from '../../lib/authValidation';
 import { formatClock } from '../../lib/countdown';

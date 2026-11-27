@@ -8,7 +8,7 @@ import AuthLayout from '../../components/auth/AuthLayout';
 import SubmitButton from '../../components/auth/SubmitButton';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useCountdown } from '../../hooks/useCountdown';
-import { getDefaultLandingPath } from '../../lib/roles';
+import { getDefaultLandingPath } from '../../lib/landingPath';
 import { getGateRoute } from '../../lib/authState';
 import { secondsUntil } from '../../lib/countdown';
 import { authCopy } from '../../i18n/auth';

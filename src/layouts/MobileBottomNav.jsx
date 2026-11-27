@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { BookOpen, LayoutDashboard, Users, Wallet } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { getDefaultLandingPath } from '../lib/roles';
+import { getDefaultLandingPath } from '../lib/landingPath';
 import { canSeeBuyers, canSeeLedger, canSeeProductionLog } from '../lib/navAccess';
 import { shellCopy } from '../i18n/shell';
 import { activeTabId, BOTTOM_TABS, navRoute } from '../lib/navRoutes';

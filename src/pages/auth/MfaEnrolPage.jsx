@@ -13,7 +13,7 @@ import { useMfaAction } from '../../hooks/useMfaAction';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { authApi } from '../../lib/backendApi';
 import { getGateRoute } from '../../lib/authState';
-import { getDefaultLandingPath } from '../../lib/roles';
+import { getDefaultLandingPath } from '../../lib/landingPath';
 import { MFA_FAILURES } from '../../lib/mfaErrors';
 import { PLATFORM_ROUTES, PLATFORM_STEPS, platformStep } from '../../lib/platformSession';
 import { authCopy } from '../../i18n/auth';

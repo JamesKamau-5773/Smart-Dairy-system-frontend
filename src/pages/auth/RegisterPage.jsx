@@ -10,7 +10,7 @@ import SubmitButton from '../../components/auth/SubmitButton';
 import { PasswordField, PhoneField, TextField } from '../../components/auth/AuthFields';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useCountdown } from '../../hooks/useCountdown';
-import { getDefaultLandingPath } from '../../lib/roles';
+import { getDefaultLandingPath } from '../../lib/landingPath';
 import { getGateRoute } from '../../lib/authState';
 import { authApi } from '../../lib/backendApi';
 import { rememberLogin } from '../../lib/lastLogin';
