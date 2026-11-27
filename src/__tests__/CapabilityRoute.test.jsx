@@ -84,3 +84,15 @@ describe('member onboarding follows members.invite from /me', () => {
     expect(screen.queryByText('Protected page')).toBeNull();
   });
 });
+
+describe('farm settings follow farm.settings.update from /me', () => {
+  const guard = (page) => <CapabilityRoute allow={(user) => can(user, CAPABILITY.FARM_SETTINGS_UPDATE)}>{page}</CapabilityRoute>;
+
+  it('lets the owner in when /me lists it, and keeps a FARMER out when it doesn’t (a cooperative member)', () => {
+    renderAt('/settings/farm', withCaps(farmOwner, ['farm.settings.update']), guard);
+    expect(screen.getByText('Protected page')).toBeTruthy();
+    cleanup();
+    renderAt('/settings/farm', withCaps(coopMember, []), guard);
+    expect(screen.queryByText('Protected page')).toBeNull();
+  });
+});

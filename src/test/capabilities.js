@@ -11,6 +11,7 @@ export const FARM_HAND_PAGE_ACCESS = Object.freeze(['production', 'tasks', 'herd
 
 /** A single-farm owner (FARMER, every page): every action. */
 export const OWNER_CAPABILITIES = Object.freeze([
+  'farm.settings.update',
   'inventory.item.archive',
   'inventory.item.data_fix',
   'inventory.item.restore',

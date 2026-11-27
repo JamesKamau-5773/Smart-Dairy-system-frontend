@@ -1028,6 +1028,18 @@ export const productionApi = {
   },
 };
 
+// The session farm's settings (GET / PATCH /farm/settings). Online only: the session's
+// `milking_sessions` is read again after a change.
+export const farmSettingsApi = {
+  get() {
+    return apiClient.get('/farm/settings').then((response) => toObject(response.data));
+  },
+  /** `milkingSessions`: names from MILKING_SESSIONS; the backend stores them in the day's order. */
+  update({ milkingSessions }) {
+    return apiClient.patch('/farm/settings', { milking_sessions: milkingSessions }, { offline: 'never' }).then((response) => toObject(response.data));
+  },
+};
+
 export const onboardingApi = {
   inviteMember(payload) {
     return requestWithFallback(apiClient, [

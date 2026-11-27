@@ -6,6 +6,7 @@
 
 /** Every action name in capabilities.md. */
 export const CAPABILITY = Object.freeze({
+  FARM_SETTINGS_UPDATE: 'farm.settings.update',
   INVENTORY_ITEM_ARCHIVE: 'inventory.item.archive',
   INVENTORY_ITEM_DATA_FIX: 'inventory.item.data_fix',
   INVENTORY_ITEM_RESTORE: 'inventory.item.restore',

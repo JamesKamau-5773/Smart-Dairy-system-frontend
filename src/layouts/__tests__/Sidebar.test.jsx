@@ -1,6 +1,6 @@
 import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll, describe, it, expect, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import Sidebar from '../Sidebar';
@@ -215,5 +215,18 @@ describe('Sidebar on a phone', () => {
     rerender(<MemoryRouter><Sidebar mobileOpen setMobileOpen={() => {}} /></MemoryRouter>);
     expect(container.querySelector('aside').hasAttribute('inert')).toBe(false);
     delete window.matchMedia;
+  });
+});
+
+describe('Farm Settings link (farm.settings.update)', () => {
+  beforeEach(() => { window.matchMedia = desktopWidth; });
+
+  it('sits next to Unit Helpers for those the backend lets change the settings, and only them', () => {
+    renderAs({ name: 'Owner', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', page_access: [...OWNER_PAGE_ACCESS], capabilities: ['units.list', 'farm.settings.update'] });
+    const links = screen.getAllByRole('link').map((link) => link.textContent);
+    expect(links.indexOf('Farm Settings')).toBe(links.indexOf('Unit Helpers') + 1);
+    cleanup();
+    renderAs({ ...herdsman, capabilities: ['units.list'] });
+    expect(screen.queryByRole('link', { name: 'Farm Settings' })).toBeNull();
   });
 });

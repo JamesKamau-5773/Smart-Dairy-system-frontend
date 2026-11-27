@@ -75,6 +75,7 @@ export const shellCopy = {
       ingredients: 'Viambato',
       milkLab: 'Mpango wa Maziwa na Ulishaji', // REVIEW: "Milk Feeding Planner"
       unitHelpers: 'Vipimo vya Kienyeji', // REVIEW: local units such as kasuku, gorogoro
+      farmSettings: 'Mipangilio ya Shamba', // REVIEW
       buyers: 'Orodha ya Wanunuzi',
       customers: 'Wateja',
       inventory: 'Bidhaa za Stoo', // REVIEW

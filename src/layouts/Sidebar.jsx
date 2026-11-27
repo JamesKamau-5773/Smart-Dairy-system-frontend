@@ -68,6 +68,7 @@ export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }
     milkLab: page('feed'),
     // The backend's capability decides (units.list), as it does for the page's route.
     unitHelpers: can(currentUser, CAPABILITY.UNITS_LIST),
+    farmSettings: can(currentUser, CAPABILITY.FARM_SETTINGS_UPDATE),
     buyers: canSeeBuyers(currentUser),
     customers: page('customers'),
     inventory: page('inventory'),

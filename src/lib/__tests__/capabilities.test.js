@@ -17,7 +17,7 @@ describe('can(user, action)', () => {
 
   it('names every action in the backend’s capabilities.md', () => {
     expect(Object.values(CAPABILITY).sort()).toEqual([
-      'inventory.item.archive', 'inventory.item.data_fix', 'inventory.item.restore', 'inventory.movement.record',
+      'farm.settings.update', 'inventory.item.archive', 'inventory.item.data_fix', 'inventory.item.restore', 'inventory.movement.record',
       'ledger.correct', 'ledger.receipt_photo.add', 'member_dashboard.view', 'members.invite', 'milk.hold.record', 'milk.release', 'milk.test.record', 'production.yield.verify',
       'staff.onboard', 'staff.password_reset', 'tasks.complete', 'units.list', 'units.save',
     ]);

@@ -76,6 +76,7 @@ export const shellCopy = {
       ingredients: LABELS.FEED_INGREDIENTS,
       milkLab: LABELS.MILK_LAB,
       unitHelpers: 'Unit Helpers',
+      farmSettings: 'Farm Settings',
       buyers: 'Buyer List',
       customers: 'Customer Management',
       inventory: 'Inventory',

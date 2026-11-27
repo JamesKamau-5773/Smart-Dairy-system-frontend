@@ -31,7 +31,7 @@ const EXPECTED_TAB = {
   'operations/herd': null, 'operations/breeding': null, 'operations/records': null, 'operations/milk-drop-reports': null,
   'operations/animal/:id': null, 'operations/animal/:id/milk-history': null,
   feeding: null, 'feed-nutrition': null, 'feed-nutrition/mix': null, 'operations/feed-formulation': null, 'operations/nutrition': null,
-  'operations/lab': null, 'operations/unit-conversions': null, 'settings/unit-conversions': null,
+  'operations/lab': null, 'operations/unit-conversions': null, 'settings/unit-conversions': null, 'settings/farm': null,
   'finance/buyers': 'buyers', 'finance/customers/:customerId': 'buyers', 'operations/buyers': 'buyers', 'operations/buyers/registry': 'buyers',
   'operations/customers': null, 'operations/inventory': null,
   'finance/ledger': 'ledger',

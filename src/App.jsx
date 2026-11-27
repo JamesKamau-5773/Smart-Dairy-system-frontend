@@ -66,6 +66,7 @@ const NutritionDashboard = lazy(() => import('./pages/nutrition/NutritionDashboa
 const TodayFeedingPage = lazy(() => import('./pages/nutrition/TodayFeedingPage.jsx'));
 // UPDATED: Pointing to the new correct location in the nutrition folder
 const UnitConversions = lazy(() => import('./pages/nutrition/UnitConversions.jsx'));
+const FarmSettings = lazy(() => import('./pages/settings/FarmSettings.jsx'));
 const DailyRoutinePlanner = lazy(() => import('./pages/operations/DailyRoutinePlanner.jsx'));
 const FinancialLedger = lazy(() => import('./pages/finance/FinancialLedger.jsx'));
 const InventoryRegistry = lazy(() => import('./pages/inventory/InventoryRegistry.jsx'));
@@ -353,6 +354,15 @@ export default function App() {
               element={(
                 <CapabilityRoute allow={(user) => can(user, CAPABILITY.UNITS_LIST)}>
                   {renderLazyPage(UnitConversions, 'Loading unit helpers…')}
+                </CapabilityRoute>
+              )}
+            />
+            {/* The farm's own settings (milking sessions): farm.settings.update. */}
+            <Route
+              path="settings/farm"
+              element={(
+                <CapabilityRoute allow={(user) => can(user, CAPABILITY.FARM_SETTINGS_UPDATE)}>
+                  {renderLazyPage(FarmSettings, 'Loading farm settings…')}
                 </CapabilityRoute>
               )}
             />
