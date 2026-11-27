@@ -28,6 +28,7 @@ export const financeCopy = {
     totalBuyersHint: 'Wateja walio kwenye orodha yako.',
     totalOutstanding: 'Jumla inayodaiwa',
     totalOutstandingHint: 'Salio ambazo hazijalipwa kwa wanunuzi wote.',
+    unknownBalances: (count) => `Hawajahesabiwa: wanunuzi ${count} hawana salio linalojulikana.`, // REVIEW
     settledAccounts: 'Akaunti zilizolipwa',
     settledAccountsHint: 'Wanunuzi wasio na deni.',
     filtersTitle: 'Tafuta na uchuje wanunuzi', // REVIEW

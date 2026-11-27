@@ -92,7 +92,7 @@ create (already handled by code).
 
 ## BR-002 — Customer list totals from the backend
 
-**Status:** Open · **Raised:** 2026-11-08 (UX audit Phase 2) · **Frontend:** `BuyersList.jsx` (`TODO(BR-002)`)
+**Status:** Done (backend 29bb9cc on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: the Buyers page shows `summary` as sent, the browser sums are gone) · **Raised:** 2026-11-08 (UX audit Phase 2) · **Frontend:** `BuyersList.jsx`
 
 The Buyers list shows **Total Outstanding** and **Settled Accounts**, which the frontend sums
 from the customer rows. Since Phase 2 these show "—" whenever any balance is missing, but the

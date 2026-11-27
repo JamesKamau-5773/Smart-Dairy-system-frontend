@@ -27,6 +27,8 @@ export const financeCopy = {
     totalBuyersHint: 'Active customers in your registry.',
     totalOutstanding: 'Total outstanding',
     totalOutstandingHint: 'Unpaid balances across all buyers.',
+    // The backend's total leaves out buyers whose balance it couldn't read.
+    unknownBalances: (count) => `Not counted: ${count} ${count === 1 ? 'buyer has' : 'buyers have'} no known balance.`,
     settledAccounts: 'Settled accounts',
     settledAccountsHint: 'Buyers with zero balance.',
     filtersTitle: 'Search and filter buyers',

@@ -1207,6 +1207,25 @@ export const financeApi = {
   listCustomers() {
     return apiClient.get('/finance/customers').then((response) => toArray(response.data));
   },
+  /**
+   * The customer list with the backend's totals over it (BR-002): `{ items, summary }`, summary
+   * `{ customerCount, totalOutstandingKes, settledCount, unknownBalanceCount }` (each null when
+   * not sent). Outstanding sums positive balances only; settled is a balance of 0 or less.
+   */
+  listCustomersWithSummary() {
+    return apiClient.get('/finance/customers').then((response) => {
+      const summary = response.data?.summary ?? {};
+      return {
+        items: toArray(response.data),
+        summary: {
+          customerCount: numberOrNull(summary.customer_count),
+          totalOutstandingKes: summary.total_outstanding_kes ?? null,
+          settledCount: numberOrNull(summary.settled_count),
+          unknownBalanceCount: numberOrNull(summary.unknown_balance_count),
+        },
+      };
+    });
+  },
   createCustomer(payload) {
     return apiClient.post('/finance/customers', payload).then((response) => toObject(response.data));
   },
