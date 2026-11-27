@@ -314,7 +314,7 @@ that `summary`.
 
 ## BR-012 — Buyer performance for several buyers at once
 
-**Status:** Open · **Raised:** 2026-11-09 (UX audit Phase 4) · **Frontend:** `OperationsReportsPage.jsx` (`TODO(BR-012)`)
+**Status:** Done (backend 29bb9cc on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: one `buyer_id=1,2,3` request, the browser's combining is gone, `missing_ids` and `too_large` handled) · **Raised:** 2026-11-09 (UX audit Phase 4) · **Frontend:** `OperationsReportsPage.jsx`
 
 With several buyers selected, the reporting dashboard calls
 `GET /api/reports/buyer-performance` once per buyer and adds the litres, revenue, payments and
@@ -1148,7 +1148,7 @@ two-factor and switch-farm session payloads.
 
 ## BR-039 — Archived buyers in the buyer list
 
-**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/finance.py` (`GET /api/buyers`) · **Frontend:** none yet (`docs/backlog.md`, "Wholesale buyers list + edit")
+**Status:** Done on the backend (025dbb5 on `phase-1d-requests`, 2026-11-26: `status=active|archived|all`, restore by `PATCH {is_active: true}`); frontend use waits for the wholesale buyers screen · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/finance.py` (`GET /api/buyers`) · **Frontend:** none yet (`docs/backlog.md`, "Wholesale buyers list + edit")
 
 `PATCH /api/buyers/<id>` accepts `is_active: false` (B1), but `GET /api/buyers` returns active
 buyers only. Once archived, a buyer can't be listed again, so the app could never offer
@@ -1162,7 +1162,7 @@ screen waits on this.
 
 ## BR-040 — Buyer performance: a wholesale buyer's outstanding ignores payments
 
-**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1, checking the B4 demo numbers) · **Backend:** `app/api/reports.py` (`GET /api/reports/buyer-performance`, the `Buyer` branch) · **Frontend:** `pages/operations/OperationsReportsPage.jsx` (not reached today, see below)
+**Status:** Done (backend 29bb9cc, test fcf609b on `phase-1d-requests`, 2026-11-26: a legacy buyer's outstanding is what the ledger still owes; frontend needs no change) · **Raised:** 2026-11-26 (frontend Phase 1, checking the B4 demo numbers) · **Backend:** `app/api/reports.py` (`GET /api/reports/buyer-performance`, the `Buyer` branch) · **Frontend:** `pages/operations/OperationsReportsPage.jsx` (not reached today, see below)
 
 For an id from the `buyers` table, `outstanding_balance_kes` is `sum(SalesLedger.total_cost)`
 over every sale, ignoring `amount_paid` and `payment_status`. Since Phase 1 a part-paid sale

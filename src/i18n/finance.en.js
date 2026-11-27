@@ -676,6 +676,13 @@ export const financeCopy = {
     outstanding: 'Outstanding balance',
     deliveryHistory: 'Delivery history',
     deliveredTo: (name) => `Daily milk delivered to ${name}.`,
+    // Several buyers, combined by the backend (BR-012).
+    buyersSelected: (count) => `${count} customers`,
+    deliveredToMany: (count) => `Daily milk delivered to these ${count} customers, added together.`,
+    buyersMissing: (count) => `${count === 1 ? 'A chosen customer no longer exists' : `${count} chosen customers no longer exist`}, so their report can’t be shown.`,
+    dropMissingBuyers: 'Remove them from the filter',
+    tooManyBuyers: 'Choose at most 100 customers at a time.',
+    buyersFailed: 'The customers’ report couldn’t be loaded. Try again.',
     date: 'Date',
     delivered: 'Delivered',
   },

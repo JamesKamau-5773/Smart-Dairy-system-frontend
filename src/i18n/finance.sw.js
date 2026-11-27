@@ -665,6 +665,12 @@ export const financeCopy = {
     outstanding: 'Deni lililobaki',
     deliveryHistory: 'Historia ya usambazaji',
     deliveredTo: (name) => `Maziwa yaliyopelekwa kwa ${name} kila siku.`,
+    buyersSelected: (count) => `Wateja ${count}`, // REVIEW
+    deliveredToMany: (count) => `Maziwa yaliyopelekwa kwa wateja hawa ${count} kila siku, kwa jumla.`, // REVIEW
+    buyersMissing: (count) => `${count === 1 ? 'Mteja mmoja uliyemchagua hayupo tena' : `Wateja ${count} uliowachagua hawapo tena`}, kwa hiyo ripoti yao haiwezi kuonyeshwa.`, // REVIEW
+    dropMissingBuyers: 'Waondoe kwenye kichujio', // REVIEW
+    tooManyBuyers: 'Chagua wateja wasiozidi 100 kwa wakati mmoja.', // REVIEW
+    buyersFailed: 'Ripoti ya wateja haikuweza kupakiwa. Jaribu tena.', // REVIEW
     date: 'Tarehe',
     delivered: 'Yaliyopelekwa',
   },

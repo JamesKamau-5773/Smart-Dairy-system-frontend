@@ -8,7 +8,9 @@ import { Toolbar, ToolbarPills, ToolbarSearch } from '@/components/data/Toolbar'
 import { CONTROL } from '@/components/data/surface';
 import { toolbarSlot, useToolbarLayout } from '@/components/data/toolbarLayout';
 import { useReportFilters } from '@/hooks/useReportFilters';
-import { financeApi, reportsApi } from '@/lib/backendApi';
+import { financeApi, getApiErrorMessage, reportsApi } from '@/lib/backendApi';
+import { getApiErrorBody, getApiErrorCode, getApiErrorDetails } from '@/lib/apiErrors';
+import AlertBanner from '@/components/ui/AlertBanner';
 import { useTenant } from '@/hooks/useTenant';
 import { QUERY_KEYS } from '@/providers/QueryProvider';
 import { getListLoadState, hasRowsToShow } from '@/lib/listLoadState';
@@ -63,33 +65,44 @@ function normalizeSummary(payload = {}) {
 }
 
 /**
- * Combines the backend's report responses into what the dashboard shows. Buyer figures are the
- * backend's for one buyer; with several buyers selected none are shown, never a sum made here.
- * TODO(BR-012): the backend should accept several buyer ids and return the combined figures.
+ * Puts the backend's report responses together for the dashboard. The chosen buyers' figures
+ * are the backend's, combined by it for several buyers (BR-012): nothing is added up here.
  */
 function combineDashboardData({
   ledger: ledgerData,
   milkInventory: milkInventoryData,
   dairyEconomics: dairyEconomicsData,
-  buyerPerformance: buyerPerformanceData,
+  buyerPerformance,
+  buyerError,
 }) {
-  const oneBuyerPerformance = buyerPerformanceData.length === 1 ? buyerPerformanceData[0] : null;
-
   // Combine raw summaries before normalizing to prevent overwriting with zeroes
   const combinedSummary = {
     ...(ledgerData?.summary || {}),
     ...(milkInventoryData?.summary || {}),
     ...(dairyEconomicsData?.summary || {}),
-    ...(oneBuyerPerformance?.summary || {}),
+    ...(buyerPerformance?.summary || {}),
   };
 
   return {
     ledger: ledgerData,
     milkInventory: milkInventoryData,
     dairyEconomics: dairyEconomicsData,
-    buyerPerformance: oneBuyerPerformance,
+    buyerPerformance,
+    buyerError,
     summary: normalizeSummary(combinedSummary),
   };
+}
+
+/**
+ * Why the chosen buyers' report failed: `{ message, missingIds }`. Buyers that no longer exist
+ * (404 NOT_FOUND, `details.missing_ids`) can be dropped from the choice; more than the backend
+ * takes at once is `fields.buyer_id: "too_large"`.
+ */
+function describeBuyerError(error) {
+  const missingIds = getApiErrorCode(error) === 'NOT_FOUND' ? (getApiErrorDetails(error).missing_ids ?? []).map(String) : [];
+  if (missingIds.length) return { message: copy.buyersMissing(missingIds.length), missingIds };
+  if (getApiErrorBody(error).fields?.buyer_id === 'too_large') return { message: copy.tooManyBuyers, missingIds: [] };
+  return { message: getApiErrorMessage(error, copy.buyersFailed), missingIds: [] };
 }
 
 function SummaryCard({ label, value }) {
@@ -236,10 +249,15 @@ export default function OperationsReportsPage() {
     setIsBuyerMenuOpen(false);
   };
 
-  const selectedCustomer = selectedBuyerIds.length === 1
-    ? customers.find((cust) => String(cust.id) === selectedBuyerIds[0]) ?? dashboardData?.buyerPerformance?.buyer ?? null
-    : null;
-  const buyerSummary = dashboardData?.buyerPerformance?.summary ?? {};
+  // The chosen buyers as the backend names them (`buyers`), for one buyer or several.
+  const buyerReport = selectedBuyerIds.length > 0 ? dashboardData?.buyerPerformance ?? null : null;
+  const reportBuyers = Array.isArray(buyerReport?.buyers) ? buyerReport.buyers : [];
+  const buyerTitle = reportBuyers.length === 1
+    ? reportBuyers[0].name
+    : reportBuyers.length > 1 ? copy.buyersSelected(reportBuyers.length) : null;
+  const buyerSummary = buyerReport?.summary ?? {};
+  const buyerError = selectedBuyerIds.length > 0 && dashboardData?.buyerError ? describeBuyerError(dashboardData.buyerError) : null;
+  const dropMissingBuyers = () => handleCustomerSelect(selectedBuyerIds.filter((id) => !buyerError.missingIds.includes(id)));
   const summary = dashboardData?.summary ?? normalizeSummary({ summary: {} });
 
   const cards = [
@@ -330,12 +348,21 @@ export default function OperationsReportsPage() {
             <span className="tabular-nums">{copy.rangeTo(formatDate(resolvedRange.start), formatDate(resolvedRange.end))}</span>
           </div>
 
-          {selectedCustomer && (
+          {buyerError && (
+            <AlertBanner
+              type="warning"
+              message={buyerError.message}
+              action={buyerError.missingIds.length ? { label: copy.dropMissingBuyers, onClick: dropMissingBuyers } : undefined}
+            />
+          )}
+
+          {buyerReport && buyerTitle && (
             <div className="rounded-xl border border-brand/20 bg-brand/5 p-6 shadow-sm">
               <div className="flex items-center justify-between gap-4">
-                <div>
+                <div className="min-w-0">
                   <p className="text-label text-brand">{copy.customerReport}</p>
-                  <h2 className="mt-1 text-section-title text-slate-900">{selectedCustomer.name}</h2>
+                  <h2 className="mt-1 text-section-title text-slate-900">{buyerTitle}</h2>
+                  {reportBuyers.length > 1 && <p className="mt-1 break-words text-body text-slate-600">{reportBuyers.map((buyer) => buyer.name).join(', ')}</p>}
                 </div>
                 <button type="button" onClick={handleResetFilters} className="text-control text-brand hover:underline">
                   {copy.clearCustomer}
@@ -362,11 +389,11 @@ export default function OperationsReportsPage() {
             customerSelected={selectedBuyerIds.length > 0}
           />
 
-          {selectedCustomer && dashboardData?.buyerPerformance?.daily_records?.length > 0 && (
+          {buyerTitle && buyerReport?.daily_records?.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
               <div className="border-b border-slate-100 p-5">
                 <h2 className="text-section-title text-slate-900">{copy.deliveryHistory}</h2>
-                <p className="mt-1 text-body text-slate-500">{copy.deliveredTo(selectedCustomer.name)}</p>
+                <p className="mt-1 text-body text-slate-500">{reportBuyers.length === 1 ? copy.deliveredTo(buyerTitle) : copy.deliveredToMany(reportBuyers.length)}</p>
               </div>
               <div className="hidden overflow-x-auto md:block">
                 <table className="min-w-full text-left">
@@ -379,7 +406,7 @@ export default function OperationsReportsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {dashboardData.buyerPerformance.daily_records.map((record) => (
+                    {buyerReport.daily_records.map((record) => (
                       <tr key={record.date} className="hover:bg-slate-50/50 transition-colors">
                         <td className="px-5 py-3 text-body text-slate-900">{formatDate(record.date)}</td>
                         <td className="px-5 py-3 text-body text-slate-600">{formatLitresFigure(record.milk_delivered_liters)}</td>
@@ -391,7 +418,7 @@ export default function OperationsReportsPage() {
                 </table>
               </div>
               <div className="divide-y divide-slate-100 md:hidden">
-                {dashboardData.buyerPerformance.daily_records.map((record) => (
+                {buyerReport.daily_records.map((record) => (
                   <article key={record.date} className="grid grid-cols-2 gap-3 p-4 text-body">
                     <div className="col-span-2 text-body-strong text-slate-900">{formatDate(record.date)}</div>
                     <div><p className="text-meta text-slate-500">{copy.delivered}</p><p className="mt-1 text-body-strong tabular-nums text-brand">{formatLitresFigure(record.milk_delivered_liters)}</p></div>

@@ -2117,20 +2117,29 @@ export const healthApi = {
 export const reportsApi = {
   /**
    * Everything the operations reporting dashboard shows for a date range, as the backend
-   * returns it: `{ ledger, milkInventory, dairyEconomics, buyerPerformance: [one per buyer] }`.
+   * returns it: `{ ledger, milkInventory, dairyEconomics, buyerPerformance, buyerError }`.
+   * The chosen buyers are one request (`buyer_id=1,2,3`, BR-012) the backend combines:
+   * `buyerPerformance` is its answer (`buyers`, `buyer` for one id, `summary`, `daily_records`),
+   * null with no buyer chosen. When only that request fails (an unknown id, too many buyers),
+   * `buyerError` holds the error and the rest of the dashboard still shows.
    */
   getOperationsDashboard({ startDate, endDate, buyerIds = [], search = '' }) {
     const params = { start_date: startDate, end_date: endDate, ...(search ? { search } : {}) };
+    const buyers = buyerIds.length
+      ? apiClient.get('/reports/buyer-performance', { params: { ...params, buyer_id: buyerIds.join(',') } })
+        .then((response) => ({ data: response?.data ?? null, error: null }), (error) => ({ data: null, error }))
+      : Promise.resolve({ data: null, error: null });
     return Promise.all([
       apiClient.get('/finance/ledger', { params }),
       apiClient.get('/reports/milk-inventory', { params }),
       apiClient.get('/reports/dairy-unit-economics', { params }),
-      ...buyerIds.map((buyerId) => apiClient.get('/reports/buyer-performance', { params: { ...params, buyer_id: buyerId } })),
-    ]).then(([ledger, milkInventory, dairyEconomics, ...buyers]) => ({
+      buyers,
+    ]).then(([ledger, milkInventory, dairyEconomics, buyer]) => ({
       ledger: ledger?.data ?? null,
       milkInventory: milkInventory?.data ?? null,
       dairyEconomics: dairyEconomics?.data ?? null,
-      buyerPerformance: buyers.map((response) => response?.data ?? null),
+      buyerPerformance: buyer.data,
+      buyerError: buyer.error,
     }));
   },
   getMilkInventory: (startDate, endDate) => {
