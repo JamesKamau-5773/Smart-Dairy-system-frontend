@@ -72,6 +72,7 @@ export const commonCopy = {
     title: 'This farm is no longer available to you',
     message: 'Your account now opens a different farm. Continue to see it.',
     continue: 'Continue',
+    failed: 'Couldn’t reach the server. Check your connection and try again.',
   },
 
   queue: {

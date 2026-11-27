@@ -4,7 +4,7 @@ import { authApi, normalizeSessionUser } from '../lib/backendApi';
 import { clearSession, loadSession, saveSession } from '../lib/sessionStore';
 import { tenantRef } from '../lib/tenantRef';
 import { describeAuthError, getAuthErrorMessage } from '../lib/authErrorMessages';
-import { ACCESS_REFUSED_EVENT, isTenantReason, SESSION_EXPIRED_EVENT } from '../lib/sessionEvents';
+import { ACCESS_REFUSED_EVENT, isTenantReason, SESSION_EXPIRED_EVENT, TENANT_MISMATCH_REASON } from '../lib/sessionEvents';
 import { getApiErrorDetails } from '../lib/apiErrors';
 import offlineQueue from '../lib/offlineQueue';
 import { setFarmTimeZone, setFarmToday } from '../lib/localDate';
@@ -35,7 +35,7 @@ export function AuthProvider({ children }) {
   // session refused on reopening).
   const [expiredReason, setExpiredReason] = useState(null);
   const [endedReason, setEndedReason] = useState(null);
-  // A refused action whose X-Tenant-ID no longer matches the account's workspace (/me says so).
+  // A refused action was sent for a farm that is no longer the session's (403 tenant_mismatch).
   const [farmUnavailable, setFarmUnavailable] = useState(false);
   // The latest refreshUser and user, for listeners that live as long as the provider.
   const refreshRef = useRef(null);
@@ -100,16 +100,17 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
   }, []);
 
-  // A refused action may mean the account's access or workspace changed: read /me again (one
-  // read at a time). If the workspace the page sent is no longer the account's, say so.
+  // A refused action. The backend says when it was sent for a farm that is no longer the
+  // session's (BR-036): the farm-unavailable sheet says so, and reads /me when the farmer goes on.
+  // Any other refusal may mean the account's access changed: read /me again (one read at a time).
   useEffect(() => {
     let inFlight = null;
     const onRefused = (event) => {
-      const sentTenantId = event?.detail?.tenantId ?? null;
+      if (event?.detail?.reason === TENANT_MISMATCH_REASON) {
+        setFarmUnavailable(true);
+        return;
+      }
       inFlight ??= Promise.resolve(refreshRef.current?.())
-        .then((user) => {
-          if (user && sentTenantId != null && String(user.tenant_id) !== String(sentTenantId)) setFarmUnavailable(true);
-        })
         // Offline or refused: the saved session stands (a 401 ends it through its own event).
         .catch(() => {})
         .finally(() => { inFlight = null; });

@@ -82,19 +82,21 @@ describe('a refused action (403 FORBIDDEN)', () => {
   });
   afterEach(cleanup);
 
-  it('reads /me again and says the farm is gone when the account now has another workspace', async () => {
-    authApi.me.mockResolvedValue({ ...savedSession, tenant_id: 'tenant_2' });
-    await fire(ACCESS_REFUSED_EVENT, { tenantId: 'tenant_1' });
+  it('says the farm is unavailable on tenant_mismatch (BR-036), without reading /me', async () => {
+    const callsBefore = authApi.me.mock.calls.length;
+    await fire(ACCESS_REFUSED_EVENT, { reason: 'tenant_mismatch' });
 
     expect(await screen.findByText('farm unavailable')).toBeTruthy();
-    expect(screen.getByText('signed in to tenant_2')).toBeTruthy();
+    expect(authApi.me.mock.calls.length).toBe(callsBefore);
   });
 
-  it('only reads /me again when the workspace is still the same', async () => {
+  it('reads /me again on any other refusal, and never calls the farm unavailable', async () => {
+    authApi.me.mockResolvedValue({ ...savedSession, tenant_id: 'tenant_2' });
     const callsBefore = authApi.me.mock.calls.length;
-    await fire(ACCESS_REFUSED_EVENT, { tenantId: 'tenant_1' });
+    await fire(ACCESS_REFUSED_EVENT, { reason: null });
 
     await waitFor(() => expect(authApi.me.mock.calls.length).toBe(callsBefore + 1));
+    expect(await screen.findByText('signed in to tenant_2')).toBeTruthy();
     expect(screen.getByText('farm ok')).toBeTruthy();
   });
 });

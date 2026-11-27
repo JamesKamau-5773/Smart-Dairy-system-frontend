@@ -69,6 +69,7 @@ export const commonCopy = {
     title: 'Shamba hili halipatikani tena kwako', // REVIEW
     message: 'Akaunti yako sasa inafungua shamba jingine. Endelea ili ulione.', // REVIEW
     continue: 'Endelea', // REVIEW
+    failed: 'Imeshindikana kufikia seva. Angalia mtandao wako kisha ujaribu tena.', // REVIEW
   },
 
   queue: {

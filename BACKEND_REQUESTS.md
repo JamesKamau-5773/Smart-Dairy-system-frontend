@@ -1075,7 +1075,7 @@ the device date in the backend's timezone, marked `TODO(BR-035)`.
 
 ## BR-036 — A reason on the `X-Tenant-ID` mismatch 403
 
-**Status:** Open · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/utils/context.py` (line ~117), `app/api/herdsman.py` (line ~36) · **Frontend:** `contexts/AuthContext.jsx` (`ACCESS_REFUSED_EVENT`), `components/ui/FarmUnavailableSheet.jsx`
+**Status:** Done (backend bd43a68 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: the sheet opens on `details.reason`, the `/me` tenant comparison is gone) · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/utils/context.py` (line ~117), `app/api/herdsman.py` (line ~36) · **Frontend:** `contexts/AuthContext.jsx` (`ACCESS_REFUSED_EVENT`), `components/ui/FarmUnavailableSheet.jsx`
 
 B3 answers an `X-Tenant-ID` that disagrees with the session with
 `403 {"code": "FORBIDDEN", "error": "Tenant context mismatch."}`. Only the English text tells it
