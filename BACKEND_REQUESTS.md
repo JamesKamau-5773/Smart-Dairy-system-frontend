@@ -949,7 +949,7 @@ items 1 and 4 land, `personNameText` (`lib/phone.js`) masks a name that is a pho
 
 ## BR-034 — Production Log: one row per cow per day, and the farm's milking sessions
 
-**Status:** Open · **Raised:** 2026-11-25 · **Frontend:** `components/operations/milkLog/milkLogColumns.jsx` (`LITRES_COLUMNS`), `components/periods/periodConfigs.jsx` (`productionGroupConfig.columnTotals`), `pages/operations/productionLog.jsx`
+**Status:** Done (backend 21db217, 940da91 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: the Production Log reads `/yield/daily`, columns in `milking_sessions` order, per-session actions; `/settings/farm` edits the sessions) · **Raised:** 2026-11-25 · **Frontend:** `components/operations/milkLog/milkLogColumns.jsx` (`LITRES_COLUMNS`), `components/periods/periodConfigs.jsx` (`productionGroupConfig.columnTotals`), `pages/operations/productionLog.jsx`
 
 **Today.** `GET /api/production/yield` sends one row per milking (one `MilkLog`). A cow milked
 morning and evening appears twice on a day. The table therefore shows **Session** and

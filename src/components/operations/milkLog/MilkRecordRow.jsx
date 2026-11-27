@@ -3,10 +3,10 @@ import MilkStatusPill from './MilkStatusPill';
 import VsAverageText from './VsAverageText';
 
 /**
- * One milking record on the phone list: one tappable row (opens its details). Cow and its
- * session and time (`meta`, "Morning · 06:10") on the left, litres and the change against the
- * cow's average on the right; a status badge only for exceptions. Presentational: it shows
- * the text it is given.
+ * One cow's farm day on the phone list (BR-034): one tappable row (opens its details). Cow and
+ * each session's litres (`meta`, "Morning 6.0 · Evening 5.5") on the left, the day's total and
+ * its change against the cow's average on the right; a status badge only for exceptions.
+ * Presentational: it shows the text it is given.
  */
 export default function MilkRecordRow({ cow, meta, litres, vsAvg, significantDrop, status, statusLabel, ariaLabel, onOpen }) {
   return (

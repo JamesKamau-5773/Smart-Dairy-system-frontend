@@ -901,31 +901,30 @@ export const productionApi = {
     return apiClient.get('/production/group-totals', { params: { levels: 'year,month,week,day', ...filters } }).then((response) => toObject(response.data));
   },
   /**
-   * Every milk record for `filters`, all pages: `{ items, farmToday }`. `farmToday` is the farm's
-   * day when the list was made (`meta.farm_today`, BR-035), for marking "Today"; null when not sent.
+   * One row per cow per farm day for `filters` (GET /production/yield/daily, BR-034), all pages:
+   * `{ items, farmToday, total }`. Same filters as the milk list; each item's `sessions` holds that
+   * session's record (its `id` for verify, edit and delete) or null. `farmToday` is the farm's
+   * day when the list was made (`meta.farm_today`); `total` the cow-days matching (`meta.total`).
    */
-  listYield(filters = {}) {
+  listDailyYield(filters = {}) {
     const perPage = 100;
-    const fetchPage = (page) => apiClient.get('/production/yield', { params: { ...filters, page, per_page: perPage } }).then((response) => response.data);
+    const fetchPage = (page) => apiClient.get('/production/yield/daily', { params: { ...filters, page, per_page: perPage } }).then((response) => response.data);
 
     return fetchPage(1).then(async (firstPage) => {
       const items = toArray(firstPage);
-      const farmToday = firstPage?.meta?.farm_today ?? null;
-      const totalPages = firstPage?.meta?.pages ?? 1;
-
-      if (totalPages <= 1) {
-        return { items, farmToday };
-      }
+      const meta = firstPage?.meta ?? {};
+      const result = (all) => ({ items: all, farmToday: meta.farm_today ?? null, total: numberOrNull(meta.total) });
+      const totalPages = Number(meta.pages) || 1;
+      if (totalPages <= 1) return result(items);
 
       const remainingPageNumbers = Array.from({ length: totalPages - 1 }, (_, index) => index + 2);
       const remainingPages = await Promise.all(remainingPageNumbers.map(fetchPage));
-
-      return { items: items.concat(...remainingPages.map(toArray)), farmToday };
+      return result(items.concat(...remainingPages.map(toArray)));
     });
   },
   /**
    * The backend's milk totals from the yield list's `summary`, for `filters` (the same params
-   * as listYield; none = the whole farm, all time). Each value is null when not sent.
+   * as listDailyYield; none = the whole farm, all time). Each value is null when not sent.
    * `{ totalRecords, totalLitres, verified, pending, flagged, isolated }`; pending is the
    * backend's RECORDED (recorded, not yet verified).
    */

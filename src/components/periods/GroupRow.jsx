@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { cellClass } from '../data/DataTable';
+import { cellClass, VISIBLE_FROM } from '../data/DataTable';
 import { LEVEL_INDENT, LEVEL_STYLES, LEVEL_TYPE } from './groupLevels';
 import { commonCopy } from '../../i18n/common';
 
@@ -40,8 +40,10 @@ function Toggle({ node, config, isOpen, onToggle, ariaLabel, children, className
 
 /**
  * Desktop group row, one line (~44px). The label cell spans the columns before the
- * first total; each total sits in its own column (config.columnTotals, keyed by column
- * id), right-aligned like the row values; later columns stay empty.
+ * first total that show at every width (a column hidden below some width can't sit inside a
+ * span: the cells after it would shift); each total sits in its own column
+ * (config.columnTotals, keyed by column id), right-aligned like the row values; other
+ * columns stay empty, shown and hidden with their column.
  *
  * config: { columnTotals: { [columnId]: (totals) => node }, labelMeta?(totals) => node,
  *           cellClassName?: extra classes for the total cells (to match the page's data cells) }
@@ -49,7 +51,9 @@ function Toggle({ node, config, isOpen, onToggle, ariaLabel, children, className
 export function GroupRowTable({ node, columns, config, isOpen, onToggle, ariaLabel, isToday = false, sticky = '' }) {
   const totalIds = Object.keys(config.columnTotals ?? {});
   const firstTotal = columns.findIndex((column) => totalIds.includes(column.id));
-  const span = firstTotal < 0 ? columns.length : Math.max(firstTotal, 1);
+  const firstFolding = columns.findIndex((column) => VISIBLE_FROM[column.visibleFrom]);
+  const spanEnd = [firstTotal, firstFolding].filter((index) => index >= 0);
+  const span = firstTotal < 0 ? columns.length : Math.max(Math.min(...spanEnd), 1);
   const cell = `!py-0 ${sticky} ${levelStyle(config, node.level)}`;
 
   return (

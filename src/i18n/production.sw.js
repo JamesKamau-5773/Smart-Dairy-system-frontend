@@ -19,31 +19,29 @@ export const productionCopy = {
     lead: '',
     session: 'Kipindi',
     cow: 'Ng’ombe',
-    morning: 'Asubuhi',
-    midday: 'Mchana',
-    evening: 'Jioni',
     milker: 'Mkamuaji',
-    litres: 'Lita',
     total: 'Jumla (L)',
     status: 'Hali',
     vsAvg: 'Dhidi ya siku 7', // REVIEW: alternative "Tofauti (siku 7)"
-    recordedBy: 'Imerekodiwa na',
     actions: 'Vitendo',
   },
   recordedVia: { app: 'Programu', whatsapp: 'WhatsApp', import: 'Iliyoingizwa', system: 'Mfumo' }, // REVIEW
   showing: (shown, total) => (total == null
-    ? `Rekodi ${shown}`
-    : `Inaonyesha ${shown} kati ya ${total}`), // REVIEW
+    ? `Safu ${shown} (moja kwa kila ng’ombe kwa siku)`
+    : `Inaonyesha safu ${shown} kati ya ${total} (moja kwa kila ng’ombe kwa siku)`), // REVIEW
   sessions: { morning: 'Asubuhi', afternoon: 'Mchana', evening: 'Jioni', unknown: 'Haijulikani' },
   allSessions: 'Vipindi vyote', // REVIEW
   filtersTitle: 'Tafuta na uchuje rekodi za maziwa', // REVIEW
   statuses: { Verified: 'Imethibitishwa', Pending: 'Inasubiri', Flagged: 'Imealamishwa', Isolated: 'Yametengwa' }, // REVIEW: "Flagged", "Isolated" (milk kept apart)
 
-  milker: 'Mkamuaji',
-  verify: 'Thibitisha',
-  edit: 'Badilisha',
   delete: 'Futa',
-  actionsFor: (cow) => `Vitendo vya rekodi ya maziwa ya ${cow}`,
+  actionsFor: (cow) => `Vitendo vya maziwa ya ${cow}`, // REVIEW
+  verifySession: (session) => `Thibitisha ${session}`, // REVIEW
+  editSession: (session) => `Hariri ${session}`, // REVIEW
+  deleteSession: (session) => `Futa ${session}`, // REVIEW
+  sessionMilkedBy: (session) => `${session}: amekamua`, // REVIEW
+  sessionRecordedBy: (session) => `${session}: ameandika`, // REVIEW
+  duplicates: (count) => `Rekodi ${count} kwenye kipindi hiki: ya mwisho inaonyeshwa, jumla inazihesabu zote`, // REVIEW
   detailsFor: (cow) => `Maelezo zaidi ya ${cow}`, // REVIEW
 
   emptyFirst: 'Bado hakuna maziwa yaliyorekodiwa. Ukamuaji utakaorekodiwa utaonekana hapa.',
@@ -94,21 +92,19 @@ export const productionCopy = {
     drop: 'kushuka', // REVIEW
     higher: 'juu',
     lower: 'chini',
-    rowLabel: ({ cow, litres, session, time, status }) => [cow, `lita ${litres}`, session, time, status].filter(Boolean).join(', '),
+    rowLabel: ({ cow, litres, sessions, status }) => [cow, `lita ${litres}`, sessions, status].filter(Boolean).join(', '),
+    sheetSessionTitle: (session, time) => [session, time].filter(Boolean).join(' · '),
+    dayTotal: 'Jumla ya siku', // REVIEW
+    litres: 'Lita',
     sheetLabel: 'Maelezo ya rekodi ya maziwa', // REVIEW
     close: 'Funga',
-    yield: 'Mavuno', // REVIEW
     vsAvg: (avg) => `dhidi ya wastani wa siku 7: ${avg}`, // REVIEW
     status: 'Hali',
-    sessionLabel: 'Kipindi',
     milkedBy: 'Amekamua', // REVIEW
     recordedBy: 'Ameandika', // REVIEW
     sameAsMilker: 'Aliyekamua', // REVIEW
     recordedAt: 'Iliandikwa', // REVIEW
-    editRecord: 'Hariri rekodi',
-    verify: 'Thibitisha rekodi',
     history: 'Historia ya maziwa',
-    deleteRecord: 'Futa rekodi',
   },
 
   calves: {

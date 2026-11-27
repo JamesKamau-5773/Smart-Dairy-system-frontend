@@ -13,7 +13,7 @@ const api = vi.hoisted(() => ({
   listLedgerEntries: vi.fn(),
   ledgerSummary: vi.fn(),
   ledgerGroupTotals: vi.fn(),
-  listYield: vi.fn(),
+  listDailyYield: vi.fn(),
   productionSummary: vi.fn(),
   productionGroupTotals: vi.fn(),
 }));
@@ -22,7 +22,7 @@ vi.mock('../useTenant', () => ({ useTenant: () => ({ tenantId: 'tenant-1', farmI
 vi.mock('../../lib/backendApi', () => ({
   financeApi: { listLedgerEntries: api.listLedgerEntries },
   ledgerApi: { getSummary: api.ledgerSummary, getGroupTotals: api.ledgerGroupTotals },
-  productionApi: { listYield: api.listYield, getPeriodSummary: api.productionSummary, getGroupTotals: api.productionGroupTotals },
+  productionApi: { listDailyYield: api.listDailyYield, getPeriodSummary: api.productionSummary, getGroupTotals: api.productionGroupTotals },
 }));
 
 const wrapper = ({ children }) => (
@@ -34,7 +34,7 @@ beforeEach(() => {
   api.listLedgerEntries.mockResolvedValue({ items: [{ id: 1 }], meta: { total: 563 } });
   api.ledgerSummary.mockResolvedValue({ label: 'Nov 2026', current: { income: '1740000', expenses: '0', net: '1740000', unpaid: '0', count: 3 } });
   api.ledgerGroupTotals.mockResolvedValue({ groups: [{ level: 'day', key: '2026-11-06', count: 2, income: '100', expenses: '50', net: '50' }] });
-  api.listYield.mockResolvedValue([{ id: 'y1' }]);
+  api.listDailyYield.mockResolvedValue({ items: [{ key: 'k1' }], farmToday: '2026-11-16', total: 1 });
   api.productionSummary.mockResolvedValue({ label: 'Nov 2026', current: { litres: '246.0', entries: 36 } });
   api.productionGroupTotals.mockResolvedValue({ groups: [] });
 });
@@ -82,23 +82,26 @@ describe('useProductionData', () => {
 
     await waitFor(() => expect(result.current.rows.loadState).toBe('ready'));
     const shared = { search: 'Neema', session: 'Morning', date_from: '2026-11-07', date_to: '2026-11-07' };
-    expect(api.listYield).toHaveBeenCalledWith(shared);
+    expect(api.listDailyYield).toHaveBeenCalledWith(shared);
     expect(api.productionGroupTotals).toHaveBeenCalledWith({ ...shared, levels: 'year,month,day' });
     expect(api.productionSummary).toHaveBeenCalledWith({ ...shared, period: 'year', anchor: '2026-11-07' });
-    expect(result.current.rows.data).toEqual([{ id: 'y1' }]);
+    expect(result.current.rows.data).toEqual([{ key: 'k1' }]);
+    // The farm's day and the cow-day count come with the rows (BR-034, BR-035).
+    expect(result.current.rows.farmToday).toBe('2026-11-16');
+    expect(result.current.rows.total).toBe(1);
   });
 
   it('drops the "all" session and sends only the range', async () => {
     renderHook(() => useProductionData({ filters: { search: '', session: 'all' }, range: { from: '2026-11-01', to: '2026-11-16' } }), { wrapper });
-    await waitFor(() => expect(api.listYield).toHaveBeenCalled());
-    expect(api.listYield).toHaveBeenCalledWith({ date_from: '2026-11-01', date_to: '2026-11-16' });
+    await waitFor(() => expect(api.listDailyYield).toHaveBeenCalled());
+    expect(api.listDailyYield).toHaveBeenCalledWith({ date_from: '2026-11-01', date_to: '2026-11-16' });
     expect(api.productionSummary).toHaveBeenCalledWith({ period: 'year', anchor: '2026-11-01', date_from: '2026-11-01', date_to: '2026-11-16' });
   });
 
   it('asks for no summary when the range crosses a year, and says so (BR-021)', async () => {
     const { result } = renderHook(() => useProductionData({ filters: { search: '', session: 'all' }, range: { from: '2025-12-01', to: '2026-01-15' } }), { wrapper });
-    await waitFor(() => expect(api.listYield).toHaveBeenCalled());
-    expect(api.listYield).toHaveBeenCalledWith({ date_from: '2025-12-01', date_to: '2026-01-15' });
+    await waitFor(() => expect(api.listDailyYield).toHaveBeenCalled());
+    expect(api.listDailyYield).toHaveBeenCalledWith({ date_from: '2025-12-01', date_to: '2026-01-15' });
     expect(result.current.summary.unsupported).toBe(true);
     expect(api.productionSummary).not.toHaveBeenCalled();
   });
