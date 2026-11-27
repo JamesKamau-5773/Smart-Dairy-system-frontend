@@ -65,6 +65,11 @@ export const commonCopy = {
     signOut: 'Toka badala yake',
   },
 
+  person: {
+    teamMember: 'Mwanatimu', // REVIEW
+    notRecorded: 'Haijarekodiwa', // REVIEW
+  },
+
   farmUnavailable: {
     title: 'Shamba hili halipatikani tena kwako', // REVIEW
     message: 'Akaunti yako sasa inafungua shamba jingine. Endelea ili ulione.', // REVIEW

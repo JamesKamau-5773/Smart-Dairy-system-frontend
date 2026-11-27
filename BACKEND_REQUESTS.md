@@ -906,7 +906,7 @@ feed recipes, feeding groups, yield targets, routines.
 
 ## BR-033 — Names, never phone numbers, where people are shown to others
 
-**Status:** Open · **Raised:** 2026-11-25 · **Backend:** `app/utils/user_display.py` (`name_for_user`), `app/services/auth_service.py` (registration) · **Frontend:** `lib/phone.js` (`personNameText`), `components/operations/milkLog/milkLogColumns.jsx`, `pages/operations/productionLog.jsx` (record sheet)
+**Status:** Done (backend 3eb88dc, ef7807d on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: names shown through `lib/personName.js`, `personNameText` and its masking removed, every name form requires one, `NamePromptSheet` for `account_flags.name_required`) · **Raised:** 2026-11-25 · **Backend:** `app/utils/user_display.py` (`name_for_user`), `app/services/auth_service.py` (registration) · **Frontend:** `lib/phone.js` (`personNameText`), `components/operations/milkLog/milkLogColumns.jsx`, `pages/operations/productionLog.jsx` (record sheet)
 
 **What farmers see today.** The Production Log's Milker column showed `+254 722 263 584` on
 every row for one farm: the full phone number of the person who milked, shown to all staff, and

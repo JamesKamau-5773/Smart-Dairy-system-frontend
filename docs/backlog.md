@@ -3,20 +3,8 @@
 Small items noted while working on something else, so they aren't lost. Each says where it
 came from. Larger work and anything the backend must do first lives in BACKEND_REQUESTS.md.
 
-## Production Log
-
-- **Remove the phone-number masking when BR-033 lands.** `personNameText` in `src/lib/phone.js`
-  masks a person's name that is a phone number (`•••• 584`) on the Production Log (Milker,
-  Recorded by) and its record sheet. Once the backend sends display names only (BR-033 items 1
-  and 4), drop the masking: show the backend's name as sent, with "—" when there is none.
-  (From `ui/production-log-fit`, 2026-11-25.)
-
 ## Phase 1 follow-ups
 
-- **Register form must require a real name (BR-033 follow-up).** `src/lib/authValidation.js`
-  requires `full_name` only for the super-admin owner setup; every farm sign-up should require
-  it, and show the backend's reason codes for a missing name or a name that is a phone number
-  once BR-033 item 2 lands.
 - **Wholesale buyers list + edit** (needs a placement decision; depends on the buyer-archive BR,
   BR-039). The backend has `GET`/`PATCH /api/buyers/<id>` (B1); `financeApi.getBuyer` reads one.
   No screen lists `/api/buyers` yet: the Buyers page lists customers.

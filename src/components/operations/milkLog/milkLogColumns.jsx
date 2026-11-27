@@ -7,7 +7,7 @@ import { productionCopy as copy, sessionLabel } from '../../../i18n/production';
 import { formatCowIdentity } from '../../../lib/cowIdentity';
 import { needsAction } from '../../../lib/milkRecords';
 import { formatLitres, formatSignedLitres } from '../../../lib/numberFormat';
-import { personNameText } from '../../../lib/phone';
+import { milkerName, personName } from '../../../lib/personName';
 
 // The Production Log table's columns: one definition per column for its header, its cells, the
 // group totals under it and the row's details (ExpandableRow). Every value is the backend's,
@@ -35,8 +35,11 @@ export const cowLabel = (row) => formatCowIdentity({ cowName: row.cowName, cowTa
 export const cowLabelText = (row) => <CowIdentityText cow={{ cowName: row.cowName, cowTag: row.cowId }} />;
 export const milkHistoryPath = (row) => `/operations/animal/${row.animalRefId ?? row.cowId}/milk-history`;
 
-/** Who entered the record: their name, else how it arrived (`recorded_via`, BR-019), else "—". */
-const recordedByText = (row) => personNameText(row.recordedBy, '')
+/**
+ * Who entered the record: their name, else "Team member" for a person with no name to show
+ * (BR-033), else how it arrived (`recorded_via`, BR-019), else "—".
+ */
+const recordedByText = (row) => (row.recordedBy || row.recordedById != null ? personName(row.recordedBy) : '')
   || copy.recordedVia[String(row.recordedVia ?? '').toLowerCase()]
   || row.recordedVia
   || '—';
@@ -48,7 +51,7 @@ const recordedByText = (row) => personNameText(row.recordedBy, '')
  */
 export function milkLogDetails() {
   return [
-    { id: 'milker', label: copy.phone.milkedBy, render: (row) => personNameText(row.milker) },
+    { id: 'milker', label: copy.phone.milkedBy, render: (row) => milkerName(row.milker) },
     { id: 'recordedBy', label: copy.phone.recordedBy, render: (row) => (row.recordedByIsMilker === true ? copy.phone.sameAsMilker : recordedByText(row)) },
   ];
 }

@@ -54,6 +54,8 @@ export const errorsCopy = {
     EMAIL_REQUIRED: 'Add your email address to continue.',
     PHONE_IN_USE: 'Another account already uses this phone number.',
     EMAIL_IN_USE: 'Another account already uses this email.',
+    NAME_REQUIRED: 'Enter a name.',
+    NAME_IS_PHONE: 'Enter a name, not a phone number.',
     DUPLICATE_ACCOUNT: 'An account with these details already exists. Log in instead.',
     DUPLICATE_FIELD: 'Another account already uses this phone number or email.',
     PHONE_ALREADY_VERIFIED: 'This phone number is already verified.',
@@ -143,6 +145,7 @@ export const errorsCopy = {
     required: 'This is required.',
     invalid: 'Check this value.',
     too_long: 'This is too long.',
+    is_phone: 'Enter a name, not a phone number.',
     too_short: 'This is too short.',
     too_large: 'This is too large.',
     too_small: 'This is too small.',
@@ -152,6 +155,7 @@ export const errorsCopy = {
     not_found: 'This no longer exists. Choose another.',
   },
   checkField: 'Check this field.',
+  checkRow: 'Check this row.',
 
   // Form checks done on the phone before anything is sent (lib/validation.js).
   rules: {

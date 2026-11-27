@@ -13,6 +13,7 @@ import { todayLocalIso } from './localDate';
 import { getApiErrorMessage } from './apiErrors';
 import { notifyDemoRefusal } from './demoRefusal';
 import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
+import { personName } from './personName';
 // The one error reader lives in apiErrors.js; pages import it from here as well.
 export { getApiErrorMessage };
 
@@ -213,7 +214,10 @@ export function normalizeStaffRecord(record = {}) {
   return {
     ...record,
     id: record.id ?? record.staffId ?? record.employee_id ?? record.employeeId ?? null,
-    name: record.name ?? '',
+    // `name` is for showing: the backend's (null without a real name, BR-033), else the role in
+    // words. `fullName` is the stored value the staff form edits.
+    name: personName(record.name, record.role),
+    fullName: record.full_name ?? record.fullName ?? '',
     role: record.role ?? '',
     phoneNumber: record.phoneNumber ?? record.phone_number ?? '',
     userId: record.userId ?? record.user_id ?? null,
@@ -247,7 +251,8 @@ export function normalizePayrollRow(row = {}) {
   return {
     ...row,
     staffId: row.staffId ?? row.staff_id ?? row.id ?? null,
-    name: row.name ?? row.staffName ?? row.staff_name ?? '',
+    // For showing: the backend's name (null without a real one, BR-033), else the role in words.
+    name: personName(row.name ?? row.staffName ?? row.staff_name, row.role),
     role: row.role ?? '',
     base,
     approvedLeaveDays: Number(row.approvedLeaveDays ?? row.approved_leave_days ?? 0),
@@ -939,7 +944,8 @@ export const productionApi = {
   listMilkers() {
     return apiClient.get('/production/milkers').then((response) => toArray(response.data?.items ?? response.data).map((row) => ({
       id: row.id,
-      name: row.name ?? '',
+      // A milker with no real name (BR-033) is still someone to pick: shown by their job.
+      name: personName(row.name, row.job_title),
       jobTitle: row.job_title ?? null,
       status: row.status ?? null,
       isMe: row.is_me === true,

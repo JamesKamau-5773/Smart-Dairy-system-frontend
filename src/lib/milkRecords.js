@@ -64,7 +64,8 @@ export function normalizeYieldRow(row) {
     date: row?.date ?? row?.milkingDate ?? row?.milking_date ?? row?.entry_date ?? (timestamp ? toLocalIsoDate(timestamp) : null),
     time: timestamp ? new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (row?.time ?? null),
     timestamp,
-    milker: row?.milker_name ?? row?.milker ?? row?.created_by ?? null,
+    // Who milked; null when no milker was recorded (BR-033: never the person who entered it).
+    milker: row?.milker_name ?? null,
     // The employee chosen as milker, or null when the person who entered it milked.
     milkerId: row?.milker_id ?? null,
     animalRefId: row?.cow_tag ?? row?.cowTag ?? row?.animal_id ?? row?.animalId ?? row?.cow_id ?? row?.cowId ?? row?.cow ?? null,
@@ -80,6 +81,7 @@ export function normalizeYieldRow(row) {
     significantDrop: row?.significant_drop === true,
     // Who entered the record (a person) or how (`recorded_via`) (BR-019).
     recordedBy: row?.recorded_by_name ?? null,
+    recordedById: row?.recorded_by ?? null,
     recordedVia: row?.recorded_via ?? null,
     // TODO(BR-029): whether the person who entered it is the milker, and when it was entered.
     // Null until sent: the page shows the recorder, and no "Recorded at" line.

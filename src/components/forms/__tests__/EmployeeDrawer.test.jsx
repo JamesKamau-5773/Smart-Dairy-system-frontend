@@ -10,6 +10,7 @@ afterEach(cleanup);
 const staff = {
   id: 7,
   name: 'Dominic Kamau',
+  fullName: 'Dominic Kamau',
   role: 'Farm Hand',
   phoneNumber: '0712345678',
   status: 'ACTIVE',

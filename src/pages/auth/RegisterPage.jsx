@@ -110,6 +110,7 @@ export default function RegisterPage() {
         }
       : {
           farm_name: formData.farm_name.trim(),
+          full_name: formData.full_name.trim(),
           phone_number: phoneNumber,
           password: formData.password,
           ...(formData.email.trim() ? { email: formData.email.trim() } : {}),
@@ -158,9 +159,8 @@ export default function RegisterPage() {
       </header>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
-        {isOwnerSetup ? (
-          <TextField id="register-full-name" label={fields.fullName} autoComplete="name" {...fieldProps('full_name')} />
-        ) : (
+        <TextField id="register-full-name" label={fields.fullName} autoComplete="name" {...fieldProps('full_name')} />
+        {!isOwnerSetup && (
           <TextField
             id="register-farm-name"
             label={fields.farmName}

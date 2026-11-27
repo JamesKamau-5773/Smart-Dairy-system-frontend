@@ -1,3 +1,4 @@
+import { milkerName } from './personName';
 /**
  * @file Utility functions for processing and normalizing milk history data.
  */
@@ -81,7 +82,8 @@ export function normalizeMilkHistorySession(entry = {}) {
   return {
     date: entry.date ?? entry.milkingDate ?? entry.created_at ?? entry.createdAt ?? '',
     session,
-    milker: entry.milker ?? entry.created_by ?? entry.createdBy ?? 'SYSTEM',
+    // Who milked (BR-033): the backend's milker_name, "Not recorded" when none was recorded.
+    milker: milkerName(entry.milker_name),
     liters: Number.isFinite(parsedLiters) ? parsedLiters.toFixed(1) : '0.0',
     status: entry.status ?? 'Pending',
   };

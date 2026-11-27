@@ -36,7 +36,7 @@ vi.mock('../../../lib/backendApi', async (importOriginal) => {
   };
 });
 
-const row = (id, day, cow, extra = {}) => ({ id, cow_tag: cow, cow_name: cow, amount: '5.0', session: 'Evening', status: 'VERIFIED', milker: '254722263584', bucket: { year: '2026', month: day.slice(0, 7), day }, ...extra });
+const row = (id, day, cow, extra = {}) => ({ id, cow_tag: cow, cow_name: cow, amount: '5.0', session: 'Evening', status: 'VERIFIED', milker_name: null, created_by: 'Wanjiru', bucket: { year: '2026', month: day.slice(0, 7), day }, ...extra });
 const novemberRows = [
   row('y1', '2026-11-15', 'Joyce'),
   row('y2', '2026-11-15', 'Sofia', { session: 'Midday', amount: '6.5', status: 'FLAGGED', vs_avg_litres: '-2.1', significant_drop: true, recorded_via: 'whatsapp' }),
@@ -169,7 +169,7 @@ describe('Production Log', () => {
     // Who milked and recorded at every width; each column's detail hides once the column
     // shows; the full name hides once every column fits (1120 px), where it wraps instead.
     expect(shown).toEqual([
-      ['Milked by', '•••• 584', 'min-w-0'],
+      ['Milked by', 'Not recorded', 'min-w-0'],
       ['Recorded by', 'WhatsApp', 'min-w-0'],
       ['Status', 'Flagged', 'min-w-0 lg:hidden'],
       ['vs 7-day Avg', '−2.1 L', 'min-w-0 min-[1120px]:hidden'],
@@ -180,14 +180,13 @@ describe('Production Log', () => {
     expect(details.hidden).toBe(true);
   });
 
-  it('shows the milker’s name, and masks a phone number sent in its place', async () => {
+  it('shows the milker’s name, and "Not recorded" without one, never who entered it (BR-033)', async () => {
     api.listYield.mockResolvedValue([row('n', '2026-11-15', 'Joyce', { milker_name: 'Wanjiru Kamau' })]);
     renderLog();
     const table = await screen.findByRole('table');
     const toggle = within((await cellsOf(table, 'Joyce'))[0]).getByRole('button');
     fireEvent.click(toggle);
     expect(within(document.getElementById(toggle.getAttribute('aria-controls'))).getByText('Milked by').nextElementSibling.textContent).toBe('Wanjiru Kamau');
-    expect(table.textContent).not.toContain('722');
   });
 
   it('cuts a long cow name short below 1120 px, with the full name on hover and in the row’s details', async () => {
@@ -302,7 +301,7 @@ describe('Production Log', () => {
     expect(within(sheet).getByText('Sun 15 Nov 2026 · Afternoon')).toBeTruthy();
     expect(within(sheet).getByText('6.5 L')).toBeTruthy();
     const details = Object.fromEntries(within(sheet).getAllByRole('term').map((term) => [term.textContent, term.nextElementSibling.textContent]));
-    expect(details).toEqual({ Cow: 'Sofia · Sofia', Status: 'Flagged', Session: 'Afternoon', 'Milked by': '•••• 584', 'Recorded by': 'WhatsApp' });
+    expect(details).toEqual({ Cow: 'Sofia · Sofia', Status: 'Flagged', Session: 'Afternoon', 'Milked by': 'Not recorded', 'Recorded by': 'WhatsApp' });
     expect(within(sheet).getByRole('button', { name: 'Edit record' })).toBeTruthy();
     expect(within(sheet).getByRole('link', { name: 'Milk history' }).getAttribute('href')).toBe('/operations/animal/Sofia/milk-history');
     expect(within(sheet).getByRole('button', { name: 'Delete record' })).toBeTruthy();

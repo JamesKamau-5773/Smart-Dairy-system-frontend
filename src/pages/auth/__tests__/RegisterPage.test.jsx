@@ -39,8 +39,9 @@ describe('RegisterPage', () => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
   });
 
-  it('asks for farm name, phone and password, with email optional', () => {
+  it('asks for the person’s name, farm name, phone and password, with email optional', () => {
     renderRegister();
+    expect(screen.getByLabelText('Full name').getAttribute('autocomplete')).toBe('name');
     expect(screen.getByLabelText('Farm name')).toBeTruthy();
     expect(screen.getByLabelText('Phone number').getAttribute('inputmode')).toBe('tel');
     expect(screen.getByText(/07… or \+254… both work/)).toBeTruthy();
@@ -62,10 +63,11 @@ describe('RegisterPage', () => {
     fill('Password', 'short');
     submit();
 
+    expect(screen.getByText('Enter your full name.')).toBeTruthy();
     expect(screen.getByText('Enter your farm’s name.')).toBeTruthy();
     expect(screen.getByText(/Enter a Kenyan mobile number/)).toBeTruthy();
     expect(screen.getByText('Use at least 8 characters.')).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByLabelText('Farm name'));
+    expect(document.activeElement).toBe(screen.getByLabelText('Full name'));
     expect(auth.register).not.toHaveBeenCalled();
   });
 
@@ -86,6 +88,7 @@ describe('RegisterPage', () => {
     auth.register.mockResolvedValue({ success: true });
     renderRegister();
 
+    fill('Full name', ' Wanjiru Kamau ');
     fill('Farm name', '  Bahati Dairies ');
     fill('Phone number', '0712345678');
     fill('Password', 'secret123');
@@ -93,6 +96,7 @@ describe('RegisterPage', () => {
 
     await waitFor(() => expect(auth.register).toHaveBeenCalledWith({
       farm_name: 'Bahati Dairies',
+      full_name: 'Wanjiru Kamau',
       phone_number: '254712345678',
       password: 'secret123',
     }));
@@ -105,6 +109,7 @@ describe('RegisterPage', () => {
     auth.register.mockResolvedValue({ success: false, error: 'This phone number is already registered.' });
     renderRegister();
 
+    fill('Full name', 'Wanjiru Kamau');
     fill('Farm name', 'Bahati Dairies');
     fill('Phone number', '0712345678');
     fill('Password', 'secret123');
@@ -118,6 +123,7 @@ describe('RegisterPage', () => {
     auth.register.mockResolvedValue({ success: true });
     renderRegister();
 
+    fill('Full name', 'Wanjiru Kamau');
     fill('Farm name', 'Bahati Dairies');
     fill('Phone number', '+254 712 345 678');
     fill('Email (optional)', ' Jane@Example.com ');
@@ -126,6 +132,7 @@ describe('RegisterPage', () => {
 
     await waitFor(() => expect(auth.register).toHaveBeenCalledWith({
       farm_name: 'Bahati Dairies',
+      full_name: 'Wanjiru Kamau',
       phone_number: '254712345678',
       password: 'Maziwa2026',
       email: 'Jane@Example.com',
@@ -161,6 +168,7 @@ describe('RegisterPage', () => {
     });
     renderRegister();
 
+    fill('Full name', 'Wanjiru Kamau');
     fill('Farm name', 'Bahati Dairies');
     fill('Phone number', '0712345678');
     fill('Password', 'Maziwa2026');
@@ -169,6 +177,24 @@ describe('RegisterPage', () => {
     expect(await screen.findByText('Another account already uses this phone number.')).toBeTruthy();
     expect(screen.getByLabelText('Phone number').getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(screen.getByLabelText('Phone number'));
+  });
+
+  it('shows the backend’s refusal of a phone number as a name under the name (BR-033)', async () => {
+    auth.register.mockResolvedValue({
+      success: false,
+      error: 'Enter a name, not a phone number.',
+      details: { fieldErrors: { full_name: 'Enter a name, not a phone number.' }, passwordViolations: [] },
+    });
+    renderRegister();
+
+    fill('Full name', '0712345678');
+    fill('Farm name', 'Bahati Dairies');
+    fill('Phone number', '0712345678');
+    fill('Password', 'Maziwa2026');
+    submit();
+
+    expect(await screen.findByText('Enter a name, not a phone number.')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText('Full name'));
   });
 
   it('offers Google sign-up', () => {

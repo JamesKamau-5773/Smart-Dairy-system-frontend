@@ -24,7 +24,8 @@ function toDateInput(value) {
 
 function createProfileData(staff) {
   return {
-    name: staff.name ?? '',
+    // The stored name (the backend's `full_name`), not the shown one.
+    name: staff.fullName ?? '',
     role: normalizeEmployeeRole(staff.role),
     phoneNumber: formatKenyanPhoneInput(staff.phoneNumber ?? ''),
     status: staff.status ?? 'ACTIVE',

@@ -11,7 +11,6 @@ export const shellCopy = {
     openMenu: 'Fungua menyu',
     activeWorkspace: 'Shamba linalotumika',
     farmFallback: 'Shamba',
-    userFallback: 'Mtumiaji',
     roleUnknown: 'Haijulikani',
     noRole: 'Hana jukumu',
     language: 'Lugha',

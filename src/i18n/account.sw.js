@@ -8,6 +8,16 @@ export const accountCopy = {
   memberSince: (date) => `Mwanachama tangu ${date}`, // REVIEW
   demoNotice: 'Hili ni shamba la majaribio. Fungua akaunti bure ili ubadilishe wasifu au nenosiri.', // REVIEW
 
+  namePrompt: {
+    title: 'Ongeza jina lako', // REVIEW
+    body: 'Timu yako huliona kwenye rekodi unazoandika. Hadi utakapoliongeza, wanaona nafasi yako kazini.', // REVIEW
+    label: 'Jina lako', // REVIEW
+    save: 'Hifadhi jina', // REVIEW
+    saving: 'Inahifadhi…', // REVIEW
+    later: 'Baadaye', // REVIEW
+    saved: 'Jina limehifadhiwa.', // REVIEW
+  },
+
   details: {
     title: 'Taarifa zako', // REVIEW
     edit: 'Hariri', // REVIEW

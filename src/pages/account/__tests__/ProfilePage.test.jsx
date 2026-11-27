@@ -73,6 +73,20 @@ describe('ProfilePage', () => {
     expect(within(staff).getByText('01 Feb 2024')).toBeTruthy();
   });
 
+  it('keeps a name from being emptied, and shows the backend’s refusal of a phone number (BR-033)', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: '  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Enter your full name.')).toBeTruthy();
+    expect(api.updateProfile).not.toHaveBeenCalled();
+
+    api.updateProfile.mockRejectedValue(apiError(400, { code: 'NAME_IS_PHONE', error: 'Enter a name.', fields: { name: 'is_phone' } }));
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: '0712345678' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Enter a name, not a phone number.')).toBeTruthy();
+  });
+
   it('sends only what changed, then reads the account again', async () => {
     api.updateProfile.mockResolvedValue({ message: 'Profile updated' });
     renderPage();

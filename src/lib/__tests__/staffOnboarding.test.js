@@ -22,6 +22,13 @@ describe('invite roles (BR-037)', () => {
 });
 
 describe('staff account normalization', () => {
+  it('shows a staff member with no real name by role, and keeps the stored name for the form (BR-033)', () => {
+    const staff = normalizeStaffRecord({ id: 4, name: null, full_name: '0712345678', role: 'FARM_HAND' });
+    expect(staff.name).toBe('Farmhand');
+    expect(staff.fullName).toBe('0712345678');
+    expect(normalizeStaffRecord({ id: 5, name: 'Achieng', full_name: 'Achieng', role: 'FARM_HAND' }).name).toBe('Achieng');
+  });
+
   it('preserves backend-owned account linkage fields', () => {
     expect(normalizeStaffRecord({
       id: 'staff_7',

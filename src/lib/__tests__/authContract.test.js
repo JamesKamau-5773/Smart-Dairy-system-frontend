@@ -71,8 +71,10 @@ describe('password policy (contract §1.4)', () => {
   });
 
   it('treats email as optional on registration', () => {
-    const form = { farm_name: 'Bahati', full_name: '', phone_number: '0712345678', email: '', password: 'Maziwa2026', bootstrap_key: '' };
+    const form = { farm_name: 'Bahati', full_name: 'Wanjiru Kamau', phone_number: '0712345678', email: '', password: 'Maziwa2026', bootstrap_key: '' };
     expect(validateRegistration(form)).toEqual({});
+    // Every sign-up names a person (BR-033).
+    expect(validateRegistration({ ...form, full_name: ' ' }).full_name).toBe('Enter your full name.');
     expect(validateRegistration({ ...form, email: 'nope' }).email).toMatch(/valid email/);
   });
 });

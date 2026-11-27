@@ -11,7 +11,6 @@ export const shellCopy = {
     openMenu: 'Open navigation menu',
     activeWorkspace: 'Active workspace',
     farmFallback: 'Farm',
-    userFallback: 'User',
     roleUnknown: 'N/A',
     noRole: 'No role assigned',
     language: 'Language',
