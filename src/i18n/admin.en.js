@@ -33,7 +33,6 @@ export const adminCopy = {
     bulkBadge: 'Bulk import',
     csvTitle: 'CSV onboarding',
     csvText: 'Import many members in one pass. Keep headers predictable: full_name,email,phone_number,role.',
-    defaultRole: 'Default role',
     csvFile: 'CSV file',
     noFile: 'No file selected',
     accepted: 'Accepted format: .csv',

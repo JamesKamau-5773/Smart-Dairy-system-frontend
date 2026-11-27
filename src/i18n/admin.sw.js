@@ -29,7 +29,6 @@ export const adminCopy = {
     bulkBadge: 'Kuingiza wengi',
     csvTitle: 'Usajili kwa CSV',
     csvText: 'Ingiza wanachama wengi kwa mara moja. Tumia vichwa hivi: full_name,email,phone_number,role.',
-    defaultRole: 'Jukumu la kawaida',
     csvFile: 'Faili la CSV',
     noFile: 'Hakuna faili lililochaguliwa',
     accepted: 'Muundo unaokubalika: .csv',

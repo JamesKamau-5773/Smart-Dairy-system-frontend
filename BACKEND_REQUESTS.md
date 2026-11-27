@@ -1207,3 +1207,31 @@ beside it: the list of page keys with their order (`PAGE_ACCESS`) and `feed` inc
 
 The frontend would then pre-fill from `role_defaults` and drop its three copies. Until then they
 stay, marked `TODO(BR-041)`.
+
+---
+
+## BR-042 — `fields.base_salary` on staff create and edit
+
+**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/hr_service.py` (`register_employee`, `update_employee`: "base_salary must be numeric.") · **Frontend:** `components/forms/AddEmployeeModal.jsx` (already maps `base_salary`), the staff drawer's pay tab
+
+An unreadable `base_salary` on `POST /api/hr/staff` and `PATCH /api/hr/staff/<id>` is
+`400 VALIDATION_ERROR` with a message only, so the form can't mark the field. `POST /api/hr/payroll`
+already sends `fields: {"base_salary": "invalid"}` (C6), but the app never calls that route.
+
+**Request:** send `fields: {"base_salary": "invalid"}` on staff create and edit, keyed by the
+request's field name (`base_salary` or `baseSalary`), as for the leave dates.
+
+---
+
+## BR-043 — CSV member import: no silent FARMER for a row without a role
+
+**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/cooperative_service.py` (`import_members_from_csv`: `role = row role or Role.FARMER`) · **Frontend:** `pages/auth/CooperativeAdminOnboardingPage.jsx` (the "Default role" control is removed; `default_role` is not sent)
+
+CSV member import: a row with no role is refused with a row error, unless `default_role` is sent
+and is in the inviter's `assignable_roles`. Never fall back to FARMER silently: in a cooperative,
+FARMER counts as a farm administrator.
+
+Today the import ignores `default_role` and gives a row without a role FARMER. The frontend
+offered a "Default role" that did nothing, so it was removed. Once the backend reads
+`default_role` as above, the frontend can offer it again, from `assignable_roles`.
+

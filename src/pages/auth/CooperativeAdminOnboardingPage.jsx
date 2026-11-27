@@ -25,7 +25,6 @@ export default function CooperativeAdminOnboardingPage() {
     phone_number: '',
     role: initialRole,
   });
-  const [csvDefaultRole, setCsvDefaultRole] = useState(initialRole);
   const [csvFile, setCsvFile] = useState(null);
   const [createdInvite, setCreatedInvite] = useState(null);
   const [isInviting, setIsInviting] = useState(false);
@@ -87,7 +86,8 @@ export default function CooperativeAdminOnboardingPage() {
     const form = event.currentTarget;
 
     try {
-      const result = await onboardingApi.importMembersCsv(csvFile, { default_role: csvDefaultRole });
+      // Each row's role comes from the file; there is no default role (BR-043).
+      const result = await onboardingApi.importMembersCsv(csvFile);
       setCsvFile(null);
       form.reset();
       const rowErrors = Array.isArray(result?.errors) ? result.errors : [];
@@ -208,19 +208,6 @@ export default function CooperativeAdminOnboardingPage() {
           </header>
 
           <form onSubmit={handleCsvUpload} className="space-y-4">
-            <label className="block text-field-label text-ink-muted">
-              {copy.defaultRole}
-              <select
-                className="input-machined w-full text-control mt-2"
-                value={csvDefaultRole}
-                onChange={(event) => setCsvDefaultRole(event.target.value)}
-              >
-                {roleOptions.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </label>
-
             <label className="block text-field-label text-ink-muted">
               {copy.csvFile}
               <div className="mt-2 flex w-full items-center justify-between rounded-lg border border-dashed border-[#224f87]/35 bg-[#f8fbff] px-4 py-4">

@@ -49,6 +49,9 @@ describe('Member onboarding', () => {
     fireEvent.change(document.querySelector('input[type="file"]'), { target: { files: [file] } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Import CSV members' })); });
 
+    // Each row's role comes from the file: no default role is offered or sent (BR-043).
+    expect(onboarding.importMembersCsv).toHaveBeenCalledWith(file);
+    expect(screen.queryByLabelText(/Default role/)).toBeNull();
     expect(screen.getByText('Added 2 members. 2 rows weren’t added:')).toBeTruthy();
     expect(screen.getByText('Row 3: Enter a name, not a phone number.')).toBeTruthy();
     expect(screen.getByText('Row 5: phone_number must be a valid phone number.')).toBeTruthy();
