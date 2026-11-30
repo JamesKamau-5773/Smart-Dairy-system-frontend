@@ -18,10 +18,14 @@ import { LOCALES, PUBLISHED_LOCALES, SITE } from './config.js';
  */
 export const PAGES = Object.freeze([
   { id: 'home', path: '/', template: 'landing', status: 'published' },
-  { id: 'milkRecords', path: '/features/milk-records', template: 'content', status: 'draft' },
-  { id: 'heatAndBreeding', path: '/features/heat-and-breeding', template: 'content', status: 'draft' },
+  // The outcome pages, in the order of the home page's outcome strip.
+  { id: 'milkRecords', path: '/features/milk-records', template: 'content', status: 'published', lastmod: '2026-11-30' },
+  { id: 'milkDropAlerts', path: '/features/milk-drop-alerts', template: 'content', status: 'published', lastmod: '2026-11-30' },
+  { id: 'milkSafety', path: '/features/milk-safety', template: 'content', status: 'published', lastmod: '2026-11-30' },
+  { id: 'milkSales', path: '/features/milk-sales', template: 'content', status: 'published', lastmod: '2026-11-30' },
+  { id: 'breedingRecords', path: '/features/breeding-records', template: 'content', status: 'published', lastmod: '2026-11-30' },
+  { id: 'farmWorkers', path: '/features/farm-workers', template: 'content', status: 'published', lastmod: '2026-11-30' },
   { id: 'feedPlanning', path: '/features/feed-planning', template: 'content', status: 'draft' },
-  { id: 'buyerPayments', path: '/features/buyer-payments', template: 'content', status: 'draft' },
   { id: 'worksOffline', path: '/features/works-offline', template: 'content', status: 'draft' },
   { id: 'about', path: '/about', template: 'content', status: 'draft' },
 ]);

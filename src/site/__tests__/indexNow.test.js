@@ -11,7 +11,10 @@ describe('IndexNow', () => {
       host: 'www.maziwasmart.co.ke',
       key: INDEXNOW_KEY,
       keyLocation: `https://www.maziwasmart.co.ke/${INDEXNOW_KEY}.txt`,
-      urlList: ['https://www.maziwasmart.co.ke/'],
+      urlList: [
+        '/', '/features/milk-records', '/features/milk-drop-alerts', '/features/milk-safety',
+        '/features/milk-sales', '/features/breeding-records', '/features/farm-workers',
+      ].map((pathname) => `https://www.maziwasmart.co.ke${pathname}`),
     });
   });
 
@@ -22,7 +25,7 @@ describe('IndexNow', () => {
 
   it('POSTs JSON to the IndexNow endpoint and reports what was accepted', async () => {
     const send = respond(202);
-    await expect(submitIndexNow({ fetch: send })).resolves.toEqual({ status: 202, submitted: 1 });
+    await expect(submitIndexNow({ fetch: send })).resolves.toEqual({ status: 202, submitted: 7 });
     const [url, request] = send.mock.calls[0];
     expect(url).toBe(INDEXNOW_ENDPOINT);
     expect(request.method).toBe('POST');

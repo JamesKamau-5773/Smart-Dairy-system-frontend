@@ -91,12 +91,44 @@
       "destination": "/sw/features/milk-records.html"
     },
     {
-      "source": "/features/heat-and-breeding",
-      "destination": "/features/heat-and-breeding.html"
+      "source": "/features/milk-drop-alerts",
+      "destination": "/features/milk-drop-alerts.html"
     },
     {
-      "source": "/sw/features/heat-and-breeding",
-      "destination": "/sw/features/heat-and-breeding.html"
+      "source": "/sw/features/milk-drop-alerts",
+      "destination": "/sw/features/milk-drop-alerts.html"
+    },
+    {
+      "source": "/features/milk-safety",
+      "destination": "/features/milk-safety.html"
+    },
+    {
+      "source": "/sw/features/milk-safety",
+      "destination": "/sw/features/milk-safety.html"
+    },
+    {
+      "source": "/features/milk-sales",
+      "destination": "/features/milk-sales.html"
+    },
+    {
+      "source": "/sw/features/milk-sales",
+      "destination": "/sw/features/milk-sales.html"
+    },
+    {
+      "source": "/features/breeding-records",
+      "destination": "/features/breeding-records.html"
+    },
+    {
+      "source": "/sw/features/breeding-records",
+      "destination": "/sw/features/breeding-records.html"
+    },
+    {
+      "source": "/features/farm-workers",
+      "destination": "/features/farm-workers.html"
+    },
+    {
+      "source": "/sw/features/farm-workers",
+      "destination": "/sw/features/farm-workers.html"
     },
     {
       "source": "/features/feed-planning",
@@ -105,14 +137,6 @@
     {
       "source": "/sw/features/feed-planning",
       "destination": "/sw/features/feed-planning.html"
-    },
-    {
-      "source": "/features/buyer-payments",
-      "destination": "/features/buyer-payments.html"
-    },
-    {
-      "source": "/sw/features/buyer-payments",
-      "destination": "/sw/features/buyer-payments.html"
     },
     {
       "source": "/features/works-offline",

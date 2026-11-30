@@ -11,30 +11,80 @@ export const pagesCopy = {
   },
 
   milkRecords: {
-    title: 'Rekodi za Maziwa kwa Mashamba ya Kenya | Maziwa Smart', // REVIEW
-    description: 'Rekodi maziwa ya kila ng’ombe kila ukamuaji, ona jumla na mwenendo wa kila siku, na ugundue maziwa yakipungua mapema. Hata bila mtandao.', // REVIEW
+    title: 'Rekodi za Maziwa kwa Kila Ng’ombe | Maziwa Smart', // REVIEW
+    description: 'Rekodi maziwa ya kila ng’ombe kila ukamuaji, na uone wanaokuletea faida na wanaokugharimu. Bila mtandao, kwa Kiingereza na Kiswahili.', // REVIEW
     navLabel: 'Rekodi za maziwa', // REVIEW
-    h1: 'Rekodi za maziwa kwa kila ng’ombe', // REVIEW
-    lead: '',
-    sections: [
-      { heading: 'Rekodi kila ukamuaji', body: [] }, // REVIEW
-      { heading: 'Jumla na mwenendo wa kila siku', body: [] }, // REVIEW
-      { heading: 'Gundua maziwa yakipungua mapema', body: [] }, // REVIEW
-      { heading: 'Nani anaweza kurekodi maziwa', body: [] }, // REVIEW
+    h1: 'Jua ng’ombe wanaokulipa, na wale wanaokugharimu.', // REVIEW
+    lead: 'Ng’ombe anayeonekana mzima anaweza kukupa maziwa kidogo zaidi kila wiki bila wewe kujua. Kila ukamuaji ukirekodiwa, unaacha kubahatisha na kuanza kuamua: yupi wa kubaki naye, yupi wa kulisha vizuri zaidi, yupi wa kuuza.', // REVIEW
+    points: [
+      { title: 'Kila ng’ombe, kila ukamuaji.', text: 'Lita za asubuhi, mchana na jioni kwa kila ng’ombe, pamoja na jumla ya siku.' }, // REVIEW
+      { title: 'Leo dhidi ya kawaida yake.', text: 'Maziwa ya kila ng’ombe yanalinganishwa na ya siku zake 7 zilizopita, ili mabadiliko yaonekane wazi.' }, // REVIEW
+      { title: 'Rekodi za kuaminika.', text: 'Rekodi zinaweza kuthibitishwa, na kila moja inaonyesha aliyeiingiza, na aliyekamua ukimchagua mkamuaji.' }, // REVIEW
     ],
   },
 
-  heatAndBreeding: {
-    title: 'Rekodi za Joto na Uzazi wa Ng’ombe | Maziwa Smart', // REVIEW
-    description: 'Pata arifa za ng’ombe walio kwenye joto, rekodi kila huduma ya AI na fahali aliyetumika, na fuatilia vipimo vya daktari na tarehe za kuzaa.', // REVIEW
-    navLabel: 'Joto na uzazi', // REVIEW
-    h1: 'Usikose joto tena', // REVIEW
-    lead: '',
-    sections: [
-      { heading: 'Arifa za joto na muda wa kuangalia', body: [] }, // REVIEW
-      { heading: 'Huduma za AI na fahali', body: [] }, // REVIEW
-      { heading: 'Vipimo vya mimba', body: [] }, // REVIEW
-      { heading: 'Tarehe za kuzaa zinazotarajiwa', body: [] }, // REVIEW
+  milkDropAlerts: {
+    title: 'Tahadhari za Maziwa Kupungua | Maziwa Smart', // REVIEW
+    description: 'Gundua mapema maziwa ya ng’ombe yakipungua ghafla, ili uchukue hatua kabla tatizo dogo halijakugharimu msimu mzima wa kukamua.', // REVIEW
+    navLabel: 'Maziwa kupungua', // REVIEW
+    h1: 'Mgundue ng’ombe mgonjwa kabla maziwa hayajapungua kabisa.', // REVIEW
+    lead: 'Maziwa kupungua ghafla mara nyingi ndiyo dalili ya kwanza kwamba kuna tatizo. Maziwa Smart inaonyesha hilo siku hiyohiyo, wakati bado kuna muda wa kuchukua hatua.', // REVIEW
+    points: [
+      { title: 'Maziwa yakipungua, unaonyeshwa.', text: 'Ng’ombe akitoa maziwa kidogo sana kuliko wastani wake wa karibuni, rekodi hiyo inawekewa alama.' }, // REVIEW
+      { title: 'Historia yake yote mahali pamoja.', text: 'Matibabu na ziara za daktari wa mifugo viko kando ya rekodi zake za maziwa.' }, // REVIEW
+      { title: 'Amua kwa ukweli.', text: 'Mwonyeshe daktari wa mifugo siku hasa maziwa yalipoanza kupungua.' }, // REVIEW
+    ],
+  },
+
+  milkSafety: {
+    title: 'Usalama wa Maziwa na Kipindi cha Kusubiri | Maziwa Smart', // REVIEW
+    description: 'Zuia maziwa ya ng’ombe aliyezuiliwa yasiuzwe hadi yaruhusiwe, ili uwalinde wanunuzi wako na jina lako.', // REVIEW
+    navLabel: 'Usalama wa maziwa', // REVIEW
+    h1: 'Usiuze kamwe maziwa yanayopaswa kuzuiliwa.', // REVIEW
+    lead: 'Mtungi mmoja wa maziwa ya ng’ombe aliyetibiwa unaweza kukupotezea mnunuzi. Maziwa Smart inaweka kando maziwa ya ng’ombe aliyezuiliwa hadi yaruhusiwe, ili asubuhi yenye shughuli nyingi isigeuke kuwa kosa la gharama.', // REVIEW
+    points: [
+      { title: 'Maziwa yaliyozuiliwa yanabaki yamefungwa.', text: 'Maziwa ya ng’ombe aliyezuiliwa yanawekwa kando na maziwa ya kuuza.' }, // REVIEW
+      { title: 'Watu sahihi tu ndio wanaoyaruhusu.', text: 'Mmiliki, msimamizi wa shamba au daktari wa mifugo pekee ndio wanaoweza kuruhusu maziwa ya ng’ombe.' }, // REVIEW
+      { title: 'Vipimo vimerekodiwa.', text: 'Vipimo vya maziwa vinarekodiwa kwa kila ng’ombe, ili uweze kuwaonyesha wanunuzi wako.' }, // REVIEW
+    ],
+  },
+
+  milkSales: {
+    title: 'Mauzo ya Maziwa na Salio la Wanunuzi | Maziwa Smart', // REVIEW
+    description: 'Fuatilia maziwa uliyomuuzia kila mnunuzi, malipo uliyopokea na kiasi kinachodaiwa bado, pamoja na taarifa unazoweza kutuma.', // REVIEW
+    navLabel: 'Mauzo ya maziwa', // REVIEW
+    h1: 'Kila lita imehesabiwa. Kila shilingi inajulikana.', // REVIEW
+    lead: 'Kiasi kidogo kinachodaiwa na wanunuzi wengi huwa pesa nyingi. Maziwa Smart inaweka salio la kila mnunuzi likiwa la sasa, ili ujue nani wa kufuatilia na kiasi gani cha kudai.', // REVIEW
+    points: [
+      { title: 'Salio la sasa kila wakati.', text: 'Mauzo, malipo na deni lililobaki la kila mnunuzi.' }, // REVIEW
+      { title: 'Malipo yanalinganishwa na mauzo.', text: 'Pesa unazorekodi zinalipia mauzo ya mnunuzi huyo.' }, // REVIEW
+      { title: 'Taarifa za kutuma.', text: 'Mtumie mnunuzi taarifa yake badala ya kubishana kuhusu hesabu.' }, // REVIEW
+    ],
+  },
+
+  breedingRecords: {
+    title: 'Rekodi za Uzazi wa Ng’ombe wa Maziwa | Maziwa Smart', // REVIEW
+    description: 'Rekodi joto, upandishaji, vipimo vya mimba na kuzaa kwa kila ng’ombe, na umweke kila ng’ombe kwenye muda mfupi kati ya kuzaa.', // REVIEW
+    navLabel: 'Rekodi za uzazi', // REVIEW
+    h1: 'Usikose joto, kipimo cha mimba wala kuzaa.', // REVIEW
+    lead: 'Kila joto linalokosekana ni wiki bila ndama na bila maziwa. Historia ya uzazi ya kila ng’ombe ikiwa mahali pamoja, unajua yuko wapi kwenye mzunguko wake na nini kinafuata.', // REVIEW
+    points: [
+      { title: 'Mzunguko mzima kwa kila ng’ombe.', text: 'Joto lililoonekana, upandishaji au AI, kipimo cha mimba na kuzaa.' }, // REVIEW
+      { title: 'Ndama wanaunganishwa na mama zao.', text: 'Rekodi ya ndama inaanza na mama yake, ili ukoo ubaki wazi.' }, // REVIEW
+      { title: 'Historia inayomfuata ng’ombe.', text: 'Uzazi, matibabu na maziwa pamoja, kwa maamuzi bora ya nani wa kubaki naye.' }, // REVIEW
+    ],
+  },
+
+  farmWorkers: {
+    title: 'Wafanyakazi wa Shamba na Rekodi | Maziwa Smart', // REVIEW
+    description: 'Ona nani alikamua, nani alirekodi na kila mfanyakazi anaweza kufungua nini, ili shamba liende vizuri ukiwa haupo.', // REVIEW
+    navLabel: 'Wafanyakazi wa shamba', // REVIEW
+    h1: 'Shamba lako linaenda vizuri, hata ukiwa haupo.', // REVIEW
+    lead: 'Huwezi kusimama bandani kila wakati wa kukamua. Maziwa Smart inakuonyesha kilichotokea na nani alikifanya, popote ulipo.', // REVIEW
+    points: [
+      { title: 'Nani alifanya nini.', text: 'Kila rekodi ya maziwa inaonyesha aliyeiingiza, na aliyekamua ukimchagua mkamuaji.' }, // REVIEW
+      { title: 'Kila mfanyakazi anaona sehemu yake tu.', text: 'Wape wakamuaji, mameneja na daktari wa mifugo ruhusa ya kurasa wanazohitaji tu.' }, // REVIEW
+      { title: 'Inafanya kazi pasipo mtandao.', text: 'Rekodi zilizohifadhiwa bila mtandao zinatumwa simu ikiunganishwa tena.' }, // REVIEW
     ],
   },
 
@@ -49,20 +99,6 @@ export const pagesCopy = {
       { heading: 'Malengo ya maziwa kwa kila ng’ombe', body: [] }, // REVIEW
       { heading: 'Mgawo wa lishe na akiba ya chakula', body: [] }, // REVIEW
       { heading: 'Gharama ya lishe kwa lita', body: [] }, // REVIEW
-    ],
-  },
-
-  buyerPayments: {
-    title: 'Malipo ya Wanunuzi wa Maziwa na Taarifa | Maziwa Smart', // REVIEW
-    description: 'Ona salio la kila mnunuzi, weka bei iliyokubaliwa kwa kila mnunuzi, rekodi malipo pamoja na risiti na utume taarifa za maziwa kwenye WhatsApp.', // REVIEW
-    navLabel: 'Malipo ya wanunuzi', // REVIEW
-    h1: 'Jua nani anadaiwa', // REVIEW
-    lead: '',
-    sections: [
-      { heading: 'Wanunuzi na bei zilizokubaliwa', body: [] }, // REVIEW
-      { heading: 'Salio kwa haraka', body: [] }, // REVIEW
-      { heading: 'Malipo na risiti', body: [] }, // REVIEW
-      { heading: 'Taarifa kwenye WhatsApp', body: [] }, // REVIEW
     ],
   },
 

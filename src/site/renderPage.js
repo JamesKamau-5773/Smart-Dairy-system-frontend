@@ -27,7 +27,7 @@ const landingMain = (content) => [
 
 /** A content page: its heading and sections, then the closing call to action. */
 const contentMain = (content) => [
-  contentPage(content.meta),
+  contentPage(content.meta, { start: content.header.start }),
   closingCta({ copy: content.closingCta, photo: content.ctaPhoto }),
 ];
 

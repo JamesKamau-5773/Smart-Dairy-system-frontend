@@ -58,9 +58,11 @@ describe('every public page', () => {
     expect(tag('name', 'twitter:image')).toBe(tag('property', 'og:image'));
   });
 
-  it('indexes the English home page only, until more pages and languages are published', () => {
-    expect(render('home', 'en')).toContain('<meta name="robots" content="index, follow, max-image-preview:large" />');
-    for (const [id, locale] of [['home', 'sw'], ['milkRecords', 'en'], ['about', 'sw']]) {
+  it('indexes published English pages only, until more pages and languages are published', () => {
+    for (const id of ['home', 'milkRecords', 'farmWorkers']) {
+      expect(render(id, 'en'), id).toContain('<meta name="robots" content="index, follow, max-image-preview:large" />');
+    }
+    for (const [id, locale] of [['home', 'sw'], ['milkRecords', 'sw'], ['feedPlanning', 'en'], ['about', 'sw']]) {
       expect(render(id, locale), `${id} ${locale}`).toContain('<meta name="robots" content="noindex, nofollow" />');
     }
   });
@@ -80,7 +82,8 @@ describe('every public page', () => {
   it('links a page to its other language only when that version is published or the page is a draft', () => {
     expect(render('home', 'en')).not.toContain('data-locale-switch');
     expect(render('home', 'sw')).toContain('<a href="/" hreflang="en-KE" lang="en" data-locale-switch="en"');
-    expect(render('milkRecords', 'en')).toContain('<a href="/sw/features/milk-records" hreflang="sw-KE" lang="sw" data-locale-switch="sw"');
+    expect(render('milkRecords', 'en')).not.toContain('data-locale-switch');
+    expect(render('feedPlanning', 'en')).toContain('<a href="/sw/features/feed-planning" hreflang="sw-KE" lang="sw" data-locale-switch="sw"');
     expect(render('home', 'en', BOTH)).toMatch(/<a href="\/sw" hreflang="sw-KE" lang="sw" data-locale-switch="sw" class="[^"]+">Kiswahili<\/a>/);
   });
 
@@ -131,9 +134,21 @@ describe('home page', () => {
 });
 
 describe('content pages', () => {
-  it('render their heading and section outline, and nothing for empty text', () => {
-    const html = render('milkRecords');
-    const { meta } = content('milkRecords');
+  it('render an outcome page\'s headline, promise, call to action and three proof points', () => {
+    const html = render('milkSafety');
+    const { meta, header } = content('milkSafety');
+    expect(html).toMatch(new RegExp(`<h1 id="page-title"[^>]*>${meta.h1}</h1>`));
+    expect(html).toContain(`>${meta.lead}</p>`);
+    expect(html).toContain(`>${header.start.label}</a></div>`);
+    meta.points.forEach((point) => {
+      expect(html).toMatch(new RegExp(`<h2 class="[^"]+">${point.title}</h2>`));
+      expect(html).toContain(`>${point.text}</p>`);
+    });
+  });
+
+  it('render a draft\'s heading and section outline, and nothing for empty text', () => {
+    const html = render('feedPlanning');
+    const { meta } = content('feedPlanning');
     expect(html).toMatch(new RegExp(`<h1 id="page-title"[^>]*>${meta.h1}</h1>`));
     meta.sections.forEach((section) => expect(html).toContain(`>${section.heading}</h2>`));
     expect(html).not.toMatch(/<p class="mt-4 text-\[17px\] leading-relaxed text-ink-700"><\/p>/);
@@ -149,10 +164,13 @@ describe('content pages', () => {
   });
 
   it('appear in the footer once published, and not while they are drafts', () => {
-    expect(render()).not.toContain('href="/features/milk-records"');
-    const pages = PAGES.map((item) => (item.id === 'milkRecords' ? { ...item, status: 'published' } : item));
-    const html = siteFooter({ name: SITE.name, year: 2026, footer: pageContent(page('home'), 'en', { pages }).footer });
-    expect(html).toContain('<a href="/features/milk-records" class="inline-flex min-h-11 items-center py-1 text-mist-300 hover:text-white">Milk records</a>');
+    const footer = (options) => siteFooter({ name: SITE.name, year: 2026, footer: pageContent(page('home'), 'en', options).footer });
+    expect(footer()).toContain('<a href="/features/milk-records" class="inline-flex min-h-11 items-center py-1 text-mist-300 hover:text-white">Milk records</a>');
+    expect(footer()).toContain('href="/features/farm-workers"');
+    expect(footer()).not.toContain('href="/features/feed-planning"');
+    const pages = PAGES.map((item) => (item.id === 'feedPlanning' ? { ...item, status: 'published' } : item));
+    expect(footer({ pages })).toContain('href="/features/feed-planning"');
+    expect(footer()).not.toContain('href="/sw/features/');
   });
 });
 
