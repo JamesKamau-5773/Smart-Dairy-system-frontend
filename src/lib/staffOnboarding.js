@@ -30,13 +30,16 @@ export function defaultPageAccess(user, role) {
 }
 
 /**
- * The roles this user may give a staff login (Add employee, Invite to app): the staff roles the
- * backend lists in the session's `role_page_defaults` (BR-043), never one it would refuse. None
- * when it sends no defaults.
+ * The roles this user may give a staff login (Add employee, Invite to app): the session's
+ * `assignable_staff_roles` (BR-044), the list the backend checks at those routes. `[]` from the
+ * backend, or no list, offers none. Known roles keep the HR forms' order; a role the app has no
+ * option for yet follows, with its humanised label.
  */
 export function staffLoginRoleOptions(user) {
-  const assignable = user?.role_page_defaults ?? {};
-  return FARM_STAFF_ROLE_OPTIONS.filter((option) => Object.hasOwn(assignable, option.value));
+  const assignable = Array.isArray(user?.assignable_staff_roles) ? user.assignable_staff_roles : [];
+  const known = FARM_STAFF_ROLE_OPTIONS.filter((option) => assignable.includes(option.value));
+  const unknown = assignable.filter((role) => !known.some((option) => option.value === role));
+  return [...known, ...unknown.map(roleOption)];
 }
 
 /** The role a staff login form starts from: a farm hand when it may be given, else the first offered. */

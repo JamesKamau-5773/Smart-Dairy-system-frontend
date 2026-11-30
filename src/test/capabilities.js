@@ -53,6 +53,15 @@ export const STAFF_ROLE_PAGE_DEFAULTS = Object.freeze({
 });
 /** A single-farm owner's: also FARMER and FARM_ADMIN, with every page. */
 export const OWNER_ROLE_PAGE_DEFAULTS = Object.freeze({ ...STAFF_ROLE_PAGE_DEFAULTS, FARMER: [...PAGE_KEYS], FARM_ADMIN: [...PAGE_KEYS] });
+/** The roles a FARM_ADMIN may give a staff login (`assignable_staff_roles`, backend B3), sorted. */
+export const STAFF_ASSIGNABLE_STAFF_ROLES = Object.freeze(['FARM_HAND', 'FARM_MANAGER', 'FARM_SUPERVISOR', 'VETERINARY_DOCTOR']);
+/** A single-farm owner's: FARM_ADMIN too. */
+export const OWNER_ASSIGNABLE_STAFF_ROLES = Object.freeze(['FARM_ADMIN', ...STAFF_ASSIGNABLE_STAFF_ROLES]);
 /** The page fields of an owner's session, to spread into a test user. */
-export const OWNER_PAGE_FIELDS = Object.freeze({ page_keys: PAGE_KEYS, page_implies: PAGE_IMPLIES, role_page_defaults: OWNER_ROLE_PAGE_DEFAULTS });
+export const OWNER_PAGE_FIELDS = Object.freeze({
+  page_keys: PAGE_KEYS,
+  page_implies: PAGE_IMPLIES,
+  role_page_defaults: OWNER_ROLE_PAGE_DEFAULTS,
+  assignable_staff_roles: OWNER_ASSIGNABLE_STAFF_ROLES,
+});
 

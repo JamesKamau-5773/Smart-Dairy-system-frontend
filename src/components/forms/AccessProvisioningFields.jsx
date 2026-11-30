@@ -23,7 +23,7 @@ export default function AccessProvisioningFields({
   allowNoAccess = false,
 }) {
   const copy = staffCopy.accessFields;
-  // Only roles the backend lets this user give a staff login (BR-043).
+  // Only roles the backend lets this user give a staff login (assignable_staff_roles, BR-044).
   const roleOptions = staffLoginRoleOptions(useAuth().currentUser);
   const [showPassword, setShowPassword] = useState(false);
   const availableModes = allowNoAccess ? MODE_OPTIONS : MODE_OPTIONS.slice(1);
