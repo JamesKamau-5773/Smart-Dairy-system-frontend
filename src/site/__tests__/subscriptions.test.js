@@ -74,3 +74,20 @@ describe('founding offer', () => {
     expect(farmToday(new Date('2026-11-30T20:59:00Z'))).toBe('2026-11-30');
   });
 });
+
+describe('home page by the flag', () => {
+  it('shows the note under the hero buttons and the price line in the closing section only while live', () => {
+    const off = render(false);
+    const on = render(true);
+    expect(off).not.toContain('No card or M-Pesa needed to start.');
+    expect(on).toContain('>No card or M-Pesa needed to start. English and Kiswahili.</p>');
+    expect(off).not.toContain('price of a litre');
+    expect(region(on, 'id="cta-title"', '</section>')).toContain('Run your dairy like a business, from about the price of a litre of milk a day.');
+  });
+
+  it('keeps the price line off the other pages', () => {
+    const milkRecords = PAGES.find((page) => page.id === 'milkRecords');
+    const html = renderDocument(template, pageContent(milkRecords, 'en', { subscriptionsLive: true }), { year: 2026 });
+    expect(html).not.toContain('price of a litre');
+  });
+});

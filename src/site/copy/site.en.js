@@ -17,7 +17,6 @@ export const siteCopy = {
   nav: {
     label: 'Main',
     features: 'Features',
-    stories: 'Farmers',
     pricing: 'Pricing',
     faq: 'FAQ',
   },
@@ -43,7 +42,6 @@ export const siteCopy = {
       title: 'Product',
       features: 'Features',
       dashboard: 'Dashboard',
-      stories: 'Farmer stories',
       pricing: 'Pricing',
       faq: 'FAQ',
     },
@@ -59,7 +57,6 @@ export const siteCopy = {
   },
   photos: {
     hero: 'A black and white dairy calf standing on straw in a farm shed',
-    testimonials: 'Dairy cows looking out through the feed rail of a farm shed',
     cta: 'Dairy cows feeding side by side at a trough',
   },
   ogImageAlt: 'Maziwa Smart dairy farm management software',

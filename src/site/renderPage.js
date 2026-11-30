@@ -3,25 +3,21 @@ import { contentPage } from './sections/contentPage.js';
 import { dashboardPreview } from './sections/dashboardPreview.js';
 import { faq } from './sections/faq.js';
 import { hero } from './sections/hero.js';
-import { moreFeatures } from './sections/moreFeatures.js';
-import { problems } from './sections/problems.js';
+import { outcomes } from './sections/outcomes.js';
 import { showcase } from './sections/showcase.js';
 import { siteFooter } from './sections/siteFooter.js';
 import { siteHeader } from './sections/siteHeader.js';
 import { steps } from './sections/steps.js';
-import { testimonials } from './sections/testimonials.js';
 import { topBar } from './sections/topBar.js';
 
 /** The home page's sections, top to bottom. */
 const landingMain = (content) => [
   hero({ copy: content.hero, photo: content.heroPhoto, demo: content.demo }),
+  outcomes(content.outcomes),
   dashboardPreview(content.dashboardPreview),
-  problems(content.problems),
   showcase(content.showcase),
-  moreFeatures(content.moreFeatures),
   steps(content.steps),
   faq(content.faq),
-  testimonials({ copy: content.testimonials, photo: content.testimonialsPhoto }),
   closingCta({ copy: content.closingCta, photo: content.ctaPhoto }),
 ];
 

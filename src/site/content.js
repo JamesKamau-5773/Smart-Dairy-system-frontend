@@ -10,7 +10,7 @@
 import { APP_PATHS, LOCALES, SITE } from './config.js';
 import { copyFor } from './copy/index.js';
 import { LOCALE_CODES, PAGES, homePath, isIndexable, localePath } from './pages.js';
-import { ctaLabel } from './subscriptions.js';
+import { ctaLabel, subscriptionsLive as subscriptionsLiveFor } from './subscriptions.js';
 
 /**
  * @typedef {{ label: string, href: string }} Link
@@ -24,8 +24,7 @@ import { ctaLabel } from './subscriptions.js';
  *   position?: string,
  *   source?: string,
  * }} Photo  A photo in public/ (`source`, default images/<name>.jpg). `npm run images` writes its `widths` variants to public/images/landing/.
- * @typedef {{ quote: string, name: string, location: string, herd: string }} Testimonial
- * @typedef {{ title: string, text: string, icon: string, tone?: 'danger' }} FeatureCard
+ * @typedef {{ title: string, text: string, icon?: string, tone?: 'danger', href?: string }} FeatureCard
  */
 
 /** Pairs structure entries with their text entries by position. */
@@ -39,7 +38,6 @@ const zip = (name, structure, texts, join = (item, text) => ({ ...item, ...text 
 /** The full-bleed photos. Alt text is per language (copy/site.*.js `photos`). */
 export const PHOTOS = {
   hero: { name: 'calf', width: 1200, height: 1600, widths: [640, 960, 1200], position: 'center 58%' },
-  testimonials: { name: 'testimonials-cows', width: 1600, height: 939, widths: [640, 1024, 1600], position: 'center 40%' },
   cta: { name: 'cta-cows-feeding', width: 1600, height: 843, widths: [640, 1024, 1600], position: 'center 45%' },
 };
 
@@ -54,7 +52,7 @@ export const SHOWCASE_SCREENS = ['milklog', 'trend', 'buyers', 'herd', 'feed', '
 const screens = (...files) => files.map((file) => SHOWCASE_SCREENS.find((item) => item.name === `showcase-${file}`));
 
 // The landing page's section anchors, used by the header and footer links.
-const SECTION = { features: 'features', product: 'product', stories: 'stories', faq: 'faq' };
+const SECTION = { features: 'features', product: 'product', faq: 'faq' };
 
 // "Your whole farm on one screen": fixed sample figures, never farm data.
 const DASHBOARD_SAMPLE = {
@@ -87,15 +85,14 @@ const DASHBOARD_SAMPLE = {
   ],
 };
 
-const HERO_ICONS = ['devices', 'wifi-off', 'users'];
-const PROBLEM_CARDS = [{ icon: 'notebook-pen' }, { icon: 'hand-coins' }, { icon: 'flame', tone: 'danger' }];
+/** The outcome pages the home page's outcome strip links to, card by card. */
+export const OUTCOME_PAGES = ['milkRecords', 'milkDropAlerts', 'milkSafety', 'milkSales', 'breedingRecords', 'farmWorkers'];
 const SHOWCASE_TABS = [
   { id: 'milk', icon: 'milk', screens: screens('milklog', 'trend') },
   { id: 'money', icon: 'wallet', screens: screens('buyers') },
   { id: 'herd', icon: 'flame', screens: screens('herd') },
   { id: 'feed', icon: 'wheat', screens: screens('feed', 'goals') },
 ];
-const MORE_FEATURE_CARDS = [{ icon: 'wifi-off' }, { icon: 'shield-check' }, { icon: 'calculator' }, { icon: 'users' }];
 const STEP_CARDS = [{ icon: 'user-plus' }, { icon: 'clipboard-list' }, { icon: 'milk' }];
 
 /** Contact links, built once from SITE. `email` is null while SITE.email is empty. */
@@ -134,6 +131,7 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
   const login = { label: site.header.login, href: APP_PATHS.login };
   const demo = { label: site.demo, action: 'demo' };
   const photo = (key) => ({ ...PHOTOS[key], alt: site.photos[key] });
+  const live = subscriptionsLiveFor(subscriptionsLive);
   const publishedContentPages = allPages.filter((other) => other.template === 'content' && isIndexable(other, locale, publishedLocales));
 
   return {
@@ -153,7 +151,6 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
       navLabel: site.nav.label,
       links: [
         { label: site.nav.features, href: anchor(SECTION.features) },
-        { label: site.nav.stories, href: anchor(SECTION.stories) },
         { label: site.nav.faq, href: anchor(SECTION.faq) },
       ],
       languages: languageLinks(page, locale, publishedLocales),
@@ -162,10 +159,16 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
     },
 
     hero: {
-      ...landing.hero,
+      title: landing.hero.title,
+      intro: landing.hero.intro,
+      note: live ? landing.hero.liveNote : null,
       start,
-      highlights: zip('landing.hero.highlights', HERO_ICONS, landing.hero.highlights, (icon, text) => ({ icon, text })),
     },
+
+    outcomes: zip('landing.outcomes', OUTCOME_PAGES, landing.outcomes, (id, text) => ({
+      ...text,
+      href: localePath(allPages.find((other) => other.id === id), locale),
+    })),
     heroPhoto: photo('hero'),
 
     dashboardPreview: {
@@ -203,11 +206,6 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
       },
     },
 
-    problems: {
-      title: landing.problems.title,
-      items: zip('landing.problems.items', PROBLEM_CARDS, landing.problems.items, (card, text) => ({ icon: card.icon, ...text, ...(card.tone && { tone: card.tone }) })),
-    },
-
     showcase: {
       title: landing.showcase.title,
       intro: landing.showcase.intro,
@@ -223,11 +221,6 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
       })),
     },
 
-    moreFeatures: {
-      title: landing.moreFeatures.title,
-      items: zip('landing.moreFeatures.items', MORE_FEATURE_CARDS, landing.moreFeatures.items, (card, text) => ({ icon: card.icon, ...text })),
-    },
-
     steps: {
       title: landing.steps.title,
       items: zip('landing.steps.items', STEP_CARDS, landing.steps.items, (card, text) => ({ icon: card.icon, ...text })),
@@ -235,18 +228,10 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
 
     faq: landing.faq,
 
-    testimonials: {
-      eyebrow: landing.testimonials.eyebrow,
-      title: landing.testimonials.title,
-      intro: landing.testimonials.intro,
-      quoteLang: landing.testimonials.quotesLang === locale ? null : landing.testimonials.quotesLang,
-      items: landing.testimonials.items,
-    },
-    testimonialsPhoto: photo('testimonials'),
-
     closingCta: {
       title: site.closingCta.title,
-      intro: site.closingCta.intro,
+      // The home page closes on the price line once subscriptions are live.
+      intro: onHome && live ? landing.liveClosing : site.closingCta.intro,
       start,
       chat: { label: site.closingCta.chat, href: contact.whatsapp.href },
     },
@@ -261,7 +246,6 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
           links: [
             { label: site.footer.product.features, href: anchor(SECTION.features) },
             { label: site.footer.product.dashboard, href: anchor(SECTION.product) },
-            { label: site.footer.product.stories, href: anchor(SECTION.stories) },
             { label: site.footer.product.faq, href: anchor(SECTION.faq) },
             ...publishedContentPages.map((other) => ({ label: pages[other.id].navLabel, href: localePath(other, locale) })),
           ],

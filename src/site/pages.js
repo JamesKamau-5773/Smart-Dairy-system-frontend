@@ -17,7 +17,7 @@ import { LOCALES, PUBLISHED_LOCALES, SITE } from './config.js';
  * @type {readonly Page[]}
  */
 export const PAGES = Object.freeze([
-  { id: 'home', path: '/', template: 'landing', status: 'published' },
+  { id: 'home', path: '/', template: 'landing', status: 'published', lastmod: '2026-11-30' },
   // The outcome pages, in the order of the home page's outcome strip.
   { id: 'milkRecords', path: '/features/milk-records', template: 'content', status: 'published', lastmod: '2026-11-30' },
   { id: 'milkDropAlerts', path: '/features/milk-drop-alerts', template: 'content', status: 'published', lastmod: '2026-11-30' },

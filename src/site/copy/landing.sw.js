@@ -6,16 +6,21 @@
  */
 export const landingCopy = {
   hero: {
-    eyebrow: 'Usimamizi wa shamba la maziwa kwa Kenya', // REVIEW
-    title: 'Kila lita. Kila ng’ombe.', // REVIEW
-    titleHighlight: 'Kila shilingi.', // REVIEW
-    intro: 'Maziwa Smart inachukua nafasi ya daftari la maziwa. Rekodi maziwa ya kila ng’ombe, usikose joto lolote, panga lishe na ujue mnunuzi gani anadaiwa, kupitia akaunti moja ambayo shamba lote linatumia.', // REVIEW
-    highlights: [
-      'Simu, tableti au kompyuta', // REVIEW
-      'Inaendelea kufanya kazi bila mtandao', // REVIEW
-      'Akaunti moja kwa timu nzima', // REVIEW
-    ],
+    title: 'Jua kila ng’ombe anakuletea kiasi gani.', // REVIEW: "Know what every cow earns you."
+    intro: 'Maziwa Smart inageuza rekodi zako za kila siku za maziwa, uzazi na mauzo kuwa majibu wazi: ng’ombe gani wanalipa, gani wanakugharimu, na nani bado anakudai pesa. Kwenye simu yako, hata bila mtandao.', // REVIEW
+    liveNote: 'Huhitaji kadi wala M-Pesa kuanza. Kiingereza na Kiswahili.', // REVIEW
   },
+
+  outcomes: [
+    { title: 'Jua ng’ombe wanaokulipa', text: 'Ona lita za kila ng’ombe na jinsi leo inavyolinganishwa na siku zake 7 zilizopita.' }, // REVIEW
+    { title: 'Mgundue ng’ombe mgonjwa mapema', text: 'Maziwa yakipungua ghafla unaonyeshwa, ili umwite daktari wa mifugo mapema.' }, // REVIEW
+    { title: 'Usiuze kamwe maziwa yaliyozuiliwa', text: 'Maziwa ya ng’ombe aliyezuiliwa yanabaki yamefungwa hadi yaruhusiwe.' }, // REVIEW
+    { title: 'Lipwa kila shilingi', text: 'Salio la kila mnunuzi, la sasa, pamoja na taarifa za kutuma.' }, // REVIEW
+    { title: 'Usikose joto wala kuzaa', text: 'Joto, upandishaji, vipimo vya mimba na kuzaa mahali pamoja.' }, // REVIEW
+    { title: 'Shamba lako linaenda vizuri ukiwa haupo', text: 'Ona nani alikamua, nani alirekodi, na kila mfanyakazi anaweza kufungua nini.' }, // REVIEW
+  ],
+
+  liveClosing: 'Endesha shamba lako la maziwa kama biashara, kuanzia takriban bei ya lita moja ya maziwa kwa siku.', // REVIEW
 
   // A drawing of the app with fixed sample figures; it never calls the API.
   dashboardPreview: {
@@ -58,15 +63,6 @@ export const landingCopy = {
       button: 'Hifadhi ukamuaji', // REVIEW
       status: 'Nje ya mtandao · itatumwa baadaye', // REVIEW
     },
-  },
-
-  problems: {
-    title: 'Je, hili linakutokea?', // REVIEW: "Sound familiar?"
-    items: [
-      { title: 'Daftari linapotea', text: 'Linalowa, linachanika au linapotea, na hakuna anayeweza kusema kila ng’ombe alitoa kiasi gani mwezi uliopita.' }, // REVIEW
-      { title: 'Malipo yanasahaulika', text: 'Majirani, hoteli na kituo cha kukusanya maziwa wote wanachukua maziwa. Nani amelipa, na nani bado anadaiwa?' }, // REVIEW
-      { title: 'Joto linapitwa', text: 'Joto moja likipitwa linamaanisha wiki za maziwa yaliyopotea na kusubiri zaidi ndama anayefuata.' }, // REVIEW
-    ],
   },
 
   showcase: {
@@ -127,16 +123,6 @@ export const landingCopy = {
     ],
   },
 
-  moreFeatures: {
-    title: 'Imejengwa kwa kazi halisi ya shamba', // REVIEW
-    items: [
-      { title: 'Inafanya kazi bila mtandao', text: 'Hakuna mtandao bandani? Endelea kurekodi. Kila kitu kinatumwa ukiunganishwa tena.' }, // REVIEW
-      { title: 'Usalama wa maziwa', text: 'Hifadhi rekodi za matibabu na uone ng’ombe gani maziwa yao hayapaswi kuuzwa bado.' }, // REVIEW
-      { title: 'Gharama kwa lita', text: 'Rekodi mapato na matumizi, ujue ng’ombe gani wanakuletea faida.' }, // REVIEW
-      { title: 'Wafanyakazi na mishahara', text: 'Mpe kila mkamuaji na mchungaji ruhusa sahihi, panga kazi za kila siku na ulipe mishahara.' }, // REVIEW
-    ],
-  },
-
   steps: {
     title: 'Anza kwa hatua tatu', // REVIEW
     items: [
@@ -192,28 +178,6 @@ export const landingCopy = {
       {
         q: 'Ninaanzaje?', // REVIEW
         a: 'Fungua akaunti, ongeza ng’ombe wako, na uanze kurekodi maziwa siku hiyohiyo. Ukihitaji msaada wa kuanza, tupigie au tutumie ujumbe WhatsApp.', // REVIEW
-      },
-    ],
-  },
-
-  // The quotes are the farms' own words, so they stay in English (marked lang="en" on the page).
-  testimonials: {
-    eyebrow: 'Hadithi za wakulima', // REVIEW
-    title: 'Kutoka kwa wakulima wanaotumia Maziwa Smart', // REVIEW
-    intro: 'Hadithi zaidi za wakulima zinakuja.', // REVIEW
-    quotesLang: 'en', // REVIEW: translate the quotes only with the farms' permission
-    items: [
-      {
-        quote: 'Before Maziwa Smart, our production averaged 11 litres. Three months later, we average 18. Heat cycles are much clearer, and running the farm is no longer stressful. It is more efficient and saves us time.',
-        name: 'Kamau’s Farm', // REVIEW: the farm's name, kept
-        location: 'Kaunti ya Nakuru', // REVIEW
-        herd: 'Ng’ombe 15', // REVIEW
-      },
-      {
-        quote: 'Before Maziwa Smart, we were guessing at our feed ratios and hoping for a good milk yield at the end of the month. Now we track our finances alongside the breeding records, so we know where every shilling goes and how it affects our output. It is the control centre our farm was missing.',
-        name: 'Unaitas Farm', // REVIEW: the farm's name, kept
-        location: 'Kaunti ya Kiambu', // REVIEW
-        herd: 'Ng’ombe 25', // REVIEW
       },
     ],
   },

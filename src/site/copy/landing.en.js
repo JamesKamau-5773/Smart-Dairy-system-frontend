@@ -5,16 +5,25 @@
  */
 export const landingCopy = {
   hero: {
-    eyebrow: 'Dairy farm management for Kenya',
-    title: 'Every litre. Every cow.',
-    titleHighlight: 'Every shilling.',
-    intro: 'Maziwa Smart replaces the milk notebook. Record milk per cow, catch every heat, plan feed and know which buyer owes you, from one account your whole farm shares.',
-    highlights: [
-      'Phone, tablet or computer',
-      'Keeps working without network',
-      'One account for the whole team',
-    ],
+    title: 'Know what every cow earns you.',
+    intro: 'Maziwa Smart turns your daily milk, breeding and sales records into clear answers: which cows pay, which cost you, and who still owes you money. On your phone, even without network.',
+    // Under the call to action, only while subscriptions are live (SUBSCRIPTIONS_LIVE).
+    liveNote: 'No card or M-Pesa needed to start. English and Kiswahili.',
   },
+
+  // The outcome strip under the hero (#features): one card per outcome page, in the order of
+  // OUTCOME_PAGES in src/site/content.js.
+  outcomes: [
+    { title: 'Know which cows pay you', text: 'See every cow’s litres and how today compares with her last 7 days.' },
+    { title: 'Catch a sick cow early', text: 'A sudden drop in milk is flagged so you can call the vet sooner.' },
+    { title: 'Never sell held-back milk', text: 'Milk from a cow on hold stays locked until it’s released.' },
+    { title: 'Get paid every shilling', text: 'Every buyer’s balance, up to date, with statements to share.' },
+    { title: 'Never miss a heat or calving', text: 'Heat, service, pregnancy checks and calving in one place.' },
+    { title: 'Your farm runs right when you’re away', text: 'See who milked, who recorded, and what each worker can open.' },
+  ],
+
+  // The closing section's line on the home page, only while subscriptions are live.
+  liveClosing: 'Run your dairy like a business, from about the price of a litre of milk a day.',
 
   // A drawing of the app with fixed sample figures; it never calls the API.
   dashboardPreview: {
@@ -57,15 +66,6 @@ export const landingCopy = {
       button: 'Save milking',
       status: 'Offline · will send later',
     },
-  },
-
-  problems: {
-    title: 'Sound familiar?',
-    items: [
-      { title: 'The notebook goes missing', text: 'It gets wet, torn or misplaced, and nobody can say how much each cow gave last month.' },
-      { title: 'Payments slip through', text: 'Neighbours, hotels and the collection centre all take milk. Who has paid, and who still owes?' },
-      { title: 'A heat is missed', text: 'One missed heat means weeks of lost milk and a longer wait for the next calf.' },
-    ],
   },
 
   showcase: {
@@ -126,16 +126,6 @@ export const landingCopy = {
     ],
   },
 
-  moreFeatures: {
-    title: 'Built for the real work of a farm',
-    items: [
-      { title: 'Works offline', text: 'No network in the shed? Keep recording. Everything sends when you reconnect.' },
-      { title: 'Milk safety', text: 'Keep treatment records and see which cows’ milk must not be sold yet.' },
-      { title: 'Cost per litre', text: 'Record income and expenses and find out which cows make you money.' },
-      { title: 'Staff and payroll', text: 'Give each milker and herdsman the right access, plan daily tasks and run payroll.' },
-    ],
-  },
-
   steps: {
     title: 'Start in three steps',
     items: [
@@ -191,28 +181,6 @@ export const landingCopy = {
       {
         q: 'How do I get started?',
         a: 'Create an account, add your cows, and start recording milk the same day. If you need help setting up, call or WhatsApp us.',
-      },
-    ],
-  },
-
-  // Farmer stories: real quotes only, published with the farm's permission. One card per entry.
-  testimonials: {
-    eyebrow: 'Farmer stories',
-    title: 'From farmers using Maziwa Smart',
-    intro: 'More farmer stories are on the way.',
-    quotesLang: 'en', // the language the quotes were given in; marked on pages in another language
-    items: [
-      {
-        quote: 'Before Maziwa Smart, our production averaged 11 litres. Three months later, we average 18. Heat cycles are much clearer, and running the farm is no longer stressful. It is more efficient and saves us time.',
-        name: 'Kamau’s Farm',
-        location: 'Nakuru County',
-        herd: '15 cows',
-      },
-      {
-        quote: 'Before Maziwa Smart, we were guessing at our feed ratios and hoping for a good milk yield at the end of the month. Now we track our finances alongside the breeding records, so we know where every shilling goes and how it affects our output. It is the control centre our farm was missing.',
-        name: 'Unaitas Farm',
-        location: 'Kiambu County',
-        herd: '25 cows',
       },
     ],
   },

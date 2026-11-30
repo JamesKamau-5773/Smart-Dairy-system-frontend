@@ -116,7 +116,7 @@ export function llmsTxt({ pages = PAGES, publishedLocales = PUBLISHED_LOCALES, s
     '',
     '## On the home page',
     '',
-    link(en.landing.showcase.title, `${homeUrl}#features`, en.landing.showcase.intro),
+    link(en.landing.showcase.title, `${homeUrl}#app`, en.landing.showcase.intro),
     link(en.landing.faq.title, `${homeUrl}#faq`, `${en.landing.faq.items.length} questions and answers about ${SITE.name}.`),
     ...otherLanguages.flatMap((locale) => ['', `## ${LOCALES[locale].name}`, '', ...pageLinks(locale)]),
     '',
