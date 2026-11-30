@@ -2,6 +2,8 @@
 // (backend docs/contracts/frontend-impact-phase-2.md S1, Phase 2b B1). The backend decides every
 // status and date, live on each request; this file only reads them. No date maths here.
 
+import { getAccountFlags } from './authState';
+
 export const SUBSCRIPTION_STATUS = Object.freeze({
   TRIAL: 'TRIAL',
   ACTIVE: 'ACTIVE',
@@ -40,3 +42,14 @@ export function getSubscriptionState(user) {
 
 /** True unless the session's subscription says the farm is view-only. */
 export const isFarmWritable = (user) => !getSubscriptionState(user).viewOnly;
+
+/**
+ * What the NOT_STARTED banner asks of this user, or null when the farm is not NOT_STARTED:
+ * 'verify_phone' for the farm's owner (the backend's `account_flags.is_farm_owner`, BR-045), whose
+ * phone verification starts the trial; 'ask_owner' for everyone else, and whenever the backend did
+ * not say who the owner is.
+ */
+export function notStartedPrompt(user) {
+  if (getSubscriptionState(user).status !== SUBSCRIPTION_STATUS.NOT_STARTED) return null;
+  return getAccountFlags(user).is_farm_owner === true ? 'verify_phone' : 'ask_owner';
+}

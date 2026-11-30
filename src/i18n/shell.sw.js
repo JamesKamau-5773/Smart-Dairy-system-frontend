@@ -136,6 +136,12 @@ export const shellCopy = {
     home: 'Ukurasa wa mwanzo wa Maziwa Smart', // REVIEW
   },
 
+  subscription: {
+    notStartedOwner: 'Thibitisha namba yako ya simu ili uanze kutumia shamba lako.', // REVIEW
+    notStartedOwnerAction: 'Thibitisha namba ya simu', // REVIEW
+    notStartedMember: 'Muombe mmiliki wa shamba athibitishe namba yake ya simu.', // REVIEW
+  },
+
   demo: {
     banner: 'Unatazama shamba la majaribio lenye data za mfano. Mabadiliko hayahifadhiwi.', // REVIEW
     endsIn: (time) => `Majaribio yanaisha baada ya ${time}`, // REVIEW

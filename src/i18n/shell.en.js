@@ -138,6 +138,13 @@ export const shellCopy = {
     home: 'Maziwa Smart home',
   },
 
+  // The farm's subscription (backend Phase 2b): the NOT_STARTED banner. Neutral words, no prices.
+  subscription: {
+    notStartedOwner: 'Verify your phone number to start using your farm.',
+    notStartedOwnerAction: 'Verify phone number',
+    notStartedMember: 'Ask the farm owner to verify their phone number.',
+  },
+
   // The public demo: banner, the sign-up prompt after a refused change, and the ended-session sheet.
   demo: {
     banner: 'You are exploring a demo farm with sample data. Changes are not saved.',

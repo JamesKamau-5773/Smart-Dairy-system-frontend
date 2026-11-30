@@ -42,6 +42,9 @@ const DEFAULT_FLAGS = Object.freeze({
   linked_providers: [],
   // The account has no real name (BR-033): ask for one (NamePromptSheet).
   name_required: false,
+  // The farm's owner (BR-045): the account whose phone verification starts the trial. Missing
+  // (an older backend) is not the owner: nothing here guesses it from the role.
+  is_farm_owner: false,
 });
 
 export function getAccountFlags(user) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getSubscriptionState, isFarmWritable, SUBSCRIPTION_REFUSALS } from '../subscription';
+import { getSubscriptionState, isFarmWritable, notStartedPrompt, SUBSCRIPTION_REFUSALS } from '../subscription';
 
 const withStatus = (status) => ({ id: 1, subscription: { status, tier: 'SMALL', days_left: null } });
 
@@ -34,5 +34,24 @@ describe('SUBSCRIPTION_REFUSALS', () => {
       SUBSCRIPTION_READ_ONLY: { httpStatus: 402, status: 'READ_ONLY' },
       SUBSCRIPTION_NOT_STARTED: { httpStatus: 403, status: 'NOT_STARTED' },
     });
+  });
+});
+
+describe('notStartedPrompt', () => {
+  const notStarted = (flags) => ({ subscription: { status: 'NOT_STARTED' }, account_flags: flags });
+
+  it('is verify_phone for the owner the backend names, ask_owner for everyone else', () => {
+    expect(notStartedPrompt(notStarted({ is_farm_owner: true }))).toBe('verify_phone');
+    expect(notStartedPrompt(notStarted({ is_farm_owner: false }))).toBe('ask_owner');
+  });
+
+  it('is ask_owner when the backend sends no owner flag, whatever the role', () => {
+    expect(notStartedPrompt({ ...notStarted({}), role: 'FARMER' })).toBe('ask_owner');
+    expect(notStartedPrompt({ subscription: { status: 'NOT_STARTED' }, role: 'FARMER' })).toBe('ask_owner');
+  });
+
+  it('is null unless the farm is NOT_STARTED', () => {
+    expect(notStartedPrompt({ subscription: { status: 'TRIAL' }, account_flags: { is_farm_owner: true } })).toBeNull();
+    expect(notStartedPrompt({ subscription: null })).toBeNull();
   });
 });

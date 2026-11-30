@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import AlertBanner from '../ui/AlertBanner';
 import { getPhonePrompt } from '../../lib/authState';
+import { notStartedPrompt } from '../../lib/subscription';
 import { authCopy } from '../../i18n/auth';
 
 const { phoneBanner: copy } = authCopy;
@@ -24,7 +25,8 @@ function wasDismissed() {
 /**
  * Nudges signed-in users whose account has no verified phone (account_flags,
  * AUTH_API_CONTRACT §2.2). Dismissing hides it until the next app session, so
- * it reminds without nagging on every page.
+ * it reminds without nagging on every page. While the farm is NOT_STARTED the owner is sent to
+ * verify by SubscriptionBanner instead, so this one stays hidden for them.
  */
 export default function PhoneVerificationBanner() {
   const { currentUser } = useAuth();
@@ -32,7 +34,7 @@ export default function PhoneVerificationBanner() {
   const [dismissed, setDismissed] = useState(wasDismissed);
   const prompt = getPhonePrompt(currentUser);
 
-  if (!prompt || dismissed) return null;
+  if (!prompt || dismissed || notStartedPrompt(currentUser) === 'verify_phone') return null;
   const content = CONTENT[prompt];
 
   const dismiss = () => {

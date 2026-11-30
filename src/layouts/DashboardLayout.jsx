@@ -6,6 +6,7 @@ import DebugBar from './DebugBar';
 import OfflineBanner from '../components/ui/OfflineBanner';
 import PhoneVerificationBanner from '../components/auth/PhoneVerificationBanner';
 import DemoBanner from '../components/plan/DemoBanner';
+import SubscriptionBanner from '../components/plan/SubscriptionBanner';
 import DemoRefusalNotice from '../components/plan/DemoRefusalNotice';
 import ErrorBoundary from '../components/errors/ErrorBoundary';
 import SessionExpiredSheet from '../components/ui/SessionExpiredSheet';
@@ -81,6 +82,7 @@ export default function DashboardLayout({ children = null }) {
         
         <Header onMenuClick={() => setMobileMenuOpen((open) => !open)} />
         <DemoBanner />
+        <SubscriptionBanner />
         <OfflineBanner />
         <PhoneVerificationBanner />
         
