@@ -101,6 +101,13 @@ describe('auth_state routing (contract §2)', () => {
     expect(getPhonePrompt({ phone_number: '+254712345678', account_flags: { phone_verified: true } })).toBeNull();
   });
 
+  it('never asks the demo for a phone: it has none, and the backend says needs_phone false (B2)', () => {
+    const demo = { is_demo: true, auth_state: 'ACTIVE', phone_number: null, account_flags: { needs_phone: false, phone_verified: null } };
+    expect(getPhonePrompt(demo)).toBeNull();
+    // The flags decide, not the empty number: any account the backend does not flag is not asked.
+    expect(getPhonePrompt({ phone_number: null, account_flags: { needs_phone: false } })).toBeNull();
+  });
+
   it.each([
     ['/dashboard', '/dashboard'],
     ['https://evil.example', '/app'],

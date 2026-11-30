@@ -53,12 +53,15 @@ export function getAccountFlags(user) {
 
 /**
  * 'add' | 'verify' | null — whether to nudge an otherwise active user about
- * their phone. Missing flags (older backend) never trigger the nudge.
+ * their phone, from the backend's flags only: `needs_phone` asks to add one,
+ * `phone_verified: false` to verify it. An empty `phone_number` alone never
+ * asks (the demo has none and `needs_phone: false`, backend B2). Missing flags
+ * (older backend) never trigger the nudge.
  */
 export function getPhonePrompt(user) {
   if (!user?.account_flags) return null;
   const flags = getAccountFlags(user);
-  if (flags.needs_phone || !user.phone_number) return 'add';
+  if (flags.needs_phone === true) return 'add';
   if (flags.phone_verified === false) return 'verify';
   return null;
 }

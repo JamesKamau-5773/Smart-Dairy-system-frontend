@@ -50,6 +50,12 @@ describe('PhoneVerificationBanner', () => {
     expect(screen.queryByRole('button', { name: /Add phone/ })).toBeNull();
   });
 
+  it('shows nothing on the demo (needs_phone false, phone_verified null, no phone number)', () => {
+    auth.currentUser = { id: 1, is_demo: true, phone_number: null, account_flags: { needs_phone: false, phone_verified: null } };
+    const { container } = renderBanner();
+    expect(container.textContent).toBe('');
+  });
+
   it('stays dismissed for the rest of the session', async () => {
     vi.useFakeTimers();
     auth.currentUser = { id: 1, phone_number: null, account_flags: { needs_phone: true } };
