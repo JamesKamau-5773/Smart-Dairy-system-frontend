@@ -165,6 +165,7 @@ export const landingCopy = {
       },
     ],
   },
+  // Consent: quotes and photo used with the farmers' permission, confirmed by Mau, 2026-11-30.
   testimonials: {
     eyebrow: 'Hadithi za wakulima', // REVIEW
     title: 'Kutoka kwa wakulima wanaotumia Maziwa Smart', // REVIEW

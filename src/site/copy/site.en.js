@@ -17,6 +17,7 @@ export const siteCopy = {
   nav: {
     label: 'Main',
     features: 'Features',
+    stories: 'Farmers',
     pricing: 'Pricing',
     faq: 'FAQ',
   },
@@ -42,6 +43,7 @@ export const siteCopy = {
       title: 'Product',
       features: 'Features',
       dashboard: 'Dashboard',
+      stories: 'Farmer stories',
       faq: 'FAQ',
     },
     getStarted: {

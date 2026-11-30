@@ -56,7 +56,7 @@ export const SHOWCASE_SCREENS = ['milklog', 'trend', 'buyers', 'herd', 'feed', '
 const screens = (...files) => files.map((file) => SHOWCASE_SCREENS.find((item) => item.name === `showcase-${file}`));
 
 // The landing page's section anchors, used by the header and footer links.
-const SECTION = { features: 'features', product: 'product', faq: 'faq' };
+const SECTION = { features: 'features', product: 'product', stories: 'stories', faq: 'faq' };
 
 // "Your whole farm on one screen": fixed sample figures, never farm data.
 const DASHBOARD_SAMPLE = {
@@ -197,6 +197,7 @@ export function pageContent(page, locale, {
       navLabel: site.nav.label,
       links: [
         { label: site.nav.features, href: anchor(SECTION.features) },
+        { label: site.nav.stories, href: anchor(SECTION.stories) },
         ...pricingLink,
         { label: site.nav.faq, href: anchor(SECTION.faq) },
       ],
@@ -304,6 +305,7 @@ export function pageContent(page, locale, {
           links: [
             { label: site.footer.product.features, href: anchor(SECTION.features) },
             { label: site.footer.product.dashboard, href: anchor(SECTION.product) },
+            { label: site.footer.product.stories, href: anchor(SECTION.stories) },
             ...pricingLink,
             { label: site.footer.product.faq, href: anchor(SECTION.faq) },
             ...publishedContentPages.map((other) => ({ label: pages[other.id].navLabel, href: localePath(other, locale) })),

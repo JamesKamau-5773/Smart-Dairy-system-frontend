@@ -17,6 +17,7 @@ export const siteCopy = {
   nav: {
     label: 'Menyu kuu', // REVIEW: accessible name of the main navigation
     features: 'Vipengele', // REVIEW
+    stories: 'Wakulima', // REVIEW
     pricing: 'Bei', // REVIEW
     faq: 'Maswali', // REVIEW
   },
@@ -41,6 +42,7 @@ export const siteCopy = {
       title: 'Bidhaa', // REVIEW: "Product"
       features: 'Vipengele', // REVIEW
       dashboard: 'Dashibodi', // REVIEW: as in the app
+      stories: 'Hadithi za wakulima', // REVIEW
       faq: 'Maswali', // REVIEW
     },
     getStarted: {

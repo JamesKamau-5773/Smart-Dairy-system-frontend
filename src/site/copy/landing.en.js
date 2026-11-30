@@ -171,6 +171,7 @@ export const landingCopy = {
       },
     ],
   },
+  // Consent: quotes and photo used with the farmers' permission, confirmed by Mau, 2026-11-30.
   testimonials: {
     eyebrow: 'Farmer stories',
     title: 'From farmers using Maziwa Smart',
