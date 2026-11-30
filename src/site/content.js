@@ -26,6 +26,7 @@ import {
  *   position?: string,
  *   source?: string,
  * }} Photo  A photo in public/ (`source`, default images/<name>.jpg). `npm run images` writes its `widths` variants to public/images/landing/.
+ * @typedef {{ quote: string, name: string, location: string, herd: string }} Testimonial
  * @typedef {{ title: string, text: string, icon?: string, tone?: 'danger', href?: string }} FeatureCard
  */
 
@@ -40,6 +41,7 @@ const zip = (name, structure, texts, join = (item, text) => ({ ...item, ...text 
 /** The full-bleed photos. Alt text is per language (copy/site.*.js `photos`). */
 export const PHOTOS = {
   hero: { name: 'calf', width: 1200, height: 1600, widths: [640, 960, 1200], position: 'center 58%' },
+  testimonials: { name: 'testimonials-cows', width: 1600, height: 939, widths: [640, 1024, 1600], position: 'center 40%' },
   cta: { name: 'cta-cows-feeding', width: 1600, height: 843, widths: [640, 1024, 1600], position: 'center 45%' },
 };
 
@@ -274,6 +276,15 @@ export function pageContent(page, locale, {
     faq: { title: landing.faq.title, items: faqItems(landing.faq, live, prices) },
 
     pricing: page.template === 'pricing' ? pricingContent(pages.pricing, start, today, prices) : null,
+
+    testimonials: {
+      eyebrow: landing.testimonials.eyebrow,
+      title: landing.testimonials.title,
+      intro: landing.testimonials.intro,
+      quoteLang: landing.testimonials.quotesLang === locale ? null : landing.testimonials.quotesLang,
+      items: landing.testimonials.items,
+    },
+    testimonialsPhoto: photo('testimonials'),
 
     closingCta: {
       title: site.closingCta.title,

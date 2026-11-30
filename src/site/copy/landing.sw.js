@@ -165,4 +165,24 @@ export const landingCopy = {
       },
     ],
   },
+  testimonials: {
+    eyebrow: 'Hadithi za wakulima', // REVIEW
+    title: 'Kutoka kwa wakulima wanaotumia Maziwa Smart', // REVIEW
+    intro: 'Hadithi zaidi za wakulima zinakuja.', // REVIEW
+    quotesLang: 'en', // REVIEW: translate the quotes only with the farms' permission
+    items: [
+      {
+        quote: 'Before Maziwa Smart, our production averaged 11 litres. Three months later, we average 18. Heat cycles are much clearer, and running the farm is no longer stressful. It is more efficient and saves us time.',
+        name: 'Kamau’s Farm', // REVIEW: the farm's name, kept
+        location: 'Kaunti ya Nakuru', // REVIEW
+        herd: 'Ng’ombe 15', // REVIEW
+      },
+      {
+        quote: 'Before Maziwa Smart, we were guessing at our feed ratios and hoping for a good milk yield at the end of the month. Now we track our finances alongside the breeding records, so we know where every shilling goes and how it affects our output. It is the control centre our farm was missing.',
+        name: 'Unaitas Farm', // REVIEW: the farm's name, kept
+        location: 'Kaunti ya Kiambu', // REVIEW
+        herd: 'Ng’ombe 25', // REVIEW
+      },
+    ],
+  },
 };

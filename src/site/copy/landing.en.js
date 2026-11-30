@@ -171,4 +171,24 @@ export const landingCopy = {
       },
     ],
   },
+  testimonials: {
+    eyebrow: 'Farmer stories',
+    title: 'From farmers using Maziwa Smart',
+    intro: 'More farmer stories are on the way.',
+    quotesLang: 'en', // the language the quotes were given in; marked on pages in another language
+    items: [
+      {
+        quote: 'Before Maziwa Smart, our production averaged 11 litres. Three months later, we average 18. Heat cycles are much clearer, and running the farm is no longer stressful. It is more efficient and saves us time.',
+        name: 'Kamau’s Farm',
+        location: 'Nakuru County',
+        herd: '15 cows',
+      },
+      {
+        quote: 'Before Maziwa Smart, we were guessing at our feed ratios and hoping for a good milk yield at the end of the month. Now we track our finances alongside the breeding records, so we know where every shilling goes and how it affects our output. It is the control centre our farm was missing.',
+        name: 'Unaitas Farm',
+        location: 'Kiambu County',
+        herd: '25 cows',
+      },
+    ],
+  },
 };

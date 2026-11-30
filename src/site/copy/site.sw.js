@@ -55,6 +55,7 @@ export const siteCopy = {
   },
   photos: {
     hero: 'Ndama wa maziwa mweusi na mweupe amesimama juu ya nyasi kavu ndani ya banda la shamba', // REVIEW
+    testimonials: 'Ng’ombe wa maziwa wakichungulia kupitia reli ya kulishia ndani ya banda', // REVIEW
     cta: 'Ng’ombe wa maziwa wakila pamoja kwenye hori', // REVIEW
   },
   ogImageAlt: 'Programu ya Maziwa Smart ya kusimamia shamba la maziwa', // REVIEW

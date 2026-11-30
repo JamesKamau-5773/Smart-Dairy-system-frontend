@@ -9,6 +9,7 @@ import { photoVariants } from '../parts/picture.js';
 import { renderDocument } from '../renderDocument.js';
 import { faq } from '../sections/faq.js';
 import { siteFooter } from '../sections/siteFooter.js';
+import { testimonials } from '../sections/testimonials.js';
 import { fontPreloads, inlineStylesheets, sitePlugin } from '../sitePlugin.js';
 
 const root = path.resolve(import.meta.dirname, '../../..');
@@ -114,7 +115,7 @@ describe('every public page', () => {
 describe('home page', () => {
   it('has the sections in the approved order', () => {
     const html = render();
-    const order = ['id="top"', 'id="features"', 'id="product"', 'id="app"', 'steps-title', 'id="faq"', 'cta-title'];
+    const order = ['id="top"', 'id="features"', 'id="product"', 'id="app"', 'steps-title', 'id="faq"', 'id="stories"', 'cta-title'];
     const positions = order.map((marker) => html.indexOf(marker));
     expect(positions.every((position) => position > -1)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -137,9 +138,9 @@ describe('home page', () => {
     }
   });
 
-  it('has no farmer stories until real ones are given with consent', () => {
-    expect(render()).not.toContain('id="stories"');
-    expect(render()).not.toContain('<blockquote');
+  it('marks the farmers\' English quotes on the Kiswahili page', () => {
+    expect(render()).not.toContain('<blockquote lang=');
+    expect(count(render('home', 'sw'), /<blockquote lang="en"/g)).toBe(content().testimonials.items.length);
   });
 });
 
@@ -237,6 +238,25 @@ describe('dashboard preview', () => {
     expect(section).toContain('Sample data');
   });
 });
+
+describe('farmer stories', () => {
+  const { testimonials: copy, testimonialsPhoto: photo } = content();
+
+  it('renders one card per testimonial', () => {
+    const html = testimonials({ copy, photo });
+    expect(count(html, /<figure/g)).toBe(copy.items.length);
+    copy.items.forEach(({ name }) => expect(html).toContain(escapeQuote(name)));
+  });
+
+  it('adds a card when an entry is added to the copy', () => {
+    const more = { ...copy, items: [...copy.items, { quote: 'Real quote', name: 'Wanjiru Farm', location: 'Nyeri County', herd: '8 cows' }] };
+    expect(count(testimonials({ copy: more, photo }), /<figure/g)).toBe(copy.items.length + 1);
+  });
+});
+
+function escapeQuote(text) {
+  return text.replace(/"/g, '&quot;');
+}
 
 describe('contact details and actions', () => {
   it('builds every phone and WhatsApp link from SITE', () => {
