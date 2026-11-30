@@ -8,6 +8,7 @@ import {
 } from '../pages.js';
 
 const page = (id) => PAGES.find((item) => item.id === id);
+const OUTCOME_PAGES = ['milkRecords', 'milkDropAlerts', 'milkSafety', 'milkSales', 'breedingRecords', 'farmWorkers'];
 
 describe('route list', () => {
   it('has unique ids and paths, a home page, and the planned pages', () => {
@@ -16,17 +17,23 @@ describe('route list', () => {
     expect(PAGES.map((item) => item.path)).toEqual([
       '/',
       '/features/milk-records',
-      '/features/heat-and-breeding',
+      '/features/milk-drop-alerts',
+      '/features/milk-safety',
+      '/features/milk-sales',
+      '/features/breeding-records',
+      '/features/farm-workers',
       '/features/feed-planning',
-      '/features/buyer-payments',
       '/features/works-offline',
       '/about',
+      '/pricing',
     ]);
   });
 
-  it('keeps every new page a draft until its text is written', () => {
-    PAGES.filter((item) => item.id !== 'home').forEach((item) => expect(item.status, item.id).toBe('draft'));
-    expect(page('home').status).toBe('published');
+  it('publishes the home page and the six outcome pages, and keeps the rest drafts until their text is written', () => {
+    expect(PAGES.filter((item) => item.status === 'published').map((item) => item.id)).toEqual([
+      'home', ...OUTCOME_PAGES,
+    ]);
+    ['feedPlanning', 'worksOffline', 'about', 'pricing'].forEach((id) => expect(page(id).status, id).toBe('draft'));
   });
 
   it('keeps Kiswahili out of the index until it is reviewed', () => {
@@ -59,9 +66,13 @@ describe('route list', () => {
   it('indexes published pages in published languages only', () => {
     expect(isIndexable(page('home'), 'en')).toBe(true);
     expect(isIndexable(page('home'), 'sw')).toBe(false);
-    expect(isIndexable(page('milkRecords'), 'en')).toBe(false);
+    expect(isIndexable(page('milkRecords'), 'en')).toBe(true);
+    expect(isIndexable(page('milkRecords'), 'sw')).toBe(false);
+    expect(isIndexable(page('feedPlanning'), 'en')).toBe(false);
     expect(isIndexable(page('home'), 'sw', ['en', 'sw'])).toBe(true);
-    expect(indexableVersions()).toEqual([{ page: page('home'), locale: 'en' }]);
+    expect(indexableVersions().map((version) => [version.page.id, version.locale])).toEqual(
+      ['home', ...OUTCOME_PAGES].map((id) => [id, 'en']),
+    );
   });
 
   it('lists hreflang alternates once a second language is published', () => {
@@ -96,7 +107,12 @@ describe('page text', () => {
         if (item.template === 'content') {
           expect(text.h1).toBeTruthy();
           expect(text.navLabel).toBeTruthy();
-          text.sections.forEach((section) => expect(section.heading).toBeTruthy());
+          (text.sections ?? []).forEach((section) => expect(section.heading).toBeTruthy());
+        }
+        if (OUTCOME_PAGES.includes(item.id)) {
+          expect(text.lead, `${locale} ${item.id}`).toBeTruthy();
+          expect(text.points, `${locale} ${item.id}`).toHaveLength(3);
+          text.points.forEach((point) => expect(point.title && point.text).toBeTruthy());
         }
       }
     }
@@ -119,9 +135,7 @@ describe('page text', () => {
     for (const file of fs.readdirSync(dir).filter((name) => name.endsWith('.sw.js'))) {
       fs.readFileSync(path.join(dir, file), 'utf8').split('\n').forEach((line, index) => {
         const strings = line.replace(/\/\/.*$/, '').match(/'[^']+'|`[^`]+`/g) ?? [];
-        // The farmers' quotes stay in their own words (English), so they are not translations.
-        const quote = /^\s*quote: '/.test(line);
-        if (strings.length > 0 && !quote) expect(line, `${file}:${index + 1}`).toContain('// REVIEW');
+        if (strings.length > 0) expect(line, `${file}:${index + 1}`).toContain('// REVIEW');
       });
     }
   });

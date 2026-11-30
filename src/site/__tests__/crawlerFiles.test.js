@@ -49,7 +49,7 @@ describe('robots.txt', () => {
   });
 
   it('blocks every app route, including ones it does not list, and draft pages', () => {
-    for (const pathname of ['/app', '/dashboard', '/operations/herd', '/finance/ledger', '/platform', '/shared/statement/abc', '/profile', '/feeding', '/features/milk-records', '/sw']) {
+    for (const pathname of ['/app', '/dashboard', '/operations/herd', '/finance/ledger', '/platform', '/shared/statement/abc', '/profile', '/feeding', '/features/feed-planning', '/sw/features/milk-records', '/sw']) {
       expect(allowed(robots, pathname), pathname).toBe(false);
     }
   });
@@ -92,13 +92,19 @@ describe('robots.txt for link previews', () => {
 describe('sitemap.xml', () => {
   it('lists the indexable pages only', () => {
     const xml = sitemapXml();
-    expect(xml.match(/<loc>[^<]+<\/loc>/g)).toEqual(['<loc>https://www.maziwasmart.co.ke/</loc>']);
+    expect(xml.match(/<loc>[^<]+<\/loc>/g)).toEqual([
+      '/', '/features/milk-records', '/features/milk-drop-alerts', '/features/milk-safety',
+      '/features/milk-sales', '/features/breeding-records', '/features/farm-workers',
+    ].map((pathname) => `<loc>https://www.maziwasmart.co.ke${pathname}</loc>`));
     expect(xml).not.toContain('hreflang');
+    expect(xml).not.toContain('feed-planning');
   });
 
   it('adds hreflang alternates for each language once published', () => {
     const xml = sitemapXml(BOTH);
-    expect(xml.match(/<loc>[^<]+<\/loc>/g)).toEqual(['<loc>https://www.maziwasmart.co.ke/</loc>', '<loc>https://www.maziwasmart.co.ke/sw</loc>']);
+    const locs = xml.match(/<loc>[^<]+<\/loc>/g);
+    expect(locs).toContain('<loc>https://www.maziwasmart.co.ke/sw</loc>');
+    expect(locs).toContain('<loc>https://www.maziwasmart.co.ke/sw/features/milk-safety</loc>');
     expect(xml.match(/hreflang="sw-KE" href="https:\/\/www\.maziwasmart\.co\.ke\/sw"/g)).toHaveLength(2);
   });
 

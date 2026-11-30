@@ -17,20 +17,22 @@ export const siteCopy = {
   nav: {
     label: 'Main',
     features: 'Features',
-    stories: 'Farmers',
     pricing: 'Pricing',
     faq: 'FAQ',
+  },
+  // The primary call to action (header, hero, closing section, footer), by SUBSCRIPTIONS_LIVE.
+  cta: {
+    create: 'Create your farm',
+    trial: (days) => `Start your ${days}-day free trial`,
   },
   header: {
     homeLabel: (name) => `${name} home`,
     login: 'Log in',
-    start: 'Unlock free trial',
   },
   demo: 'Launch live demo',
   closingCta: {
     title: 'Put away the notebook',
     intro: 'Record tomorrow morning’s milking in Maziwa Smart and see every litre, cow and shilling in one place.',
-    start: 'Unlock free trial',
     chat: 'Chat on WhatsApp',
   },
   footer: {
@@ -40,13 +42,10 @@ export const siteCopy = {
       title: 'Product',
       features: 'Features',
       dashboard: 'Dashboard',
-      stories: 'Farmer stories',
-      pricing: 'Pricing',
       faq: 'FAQ',
     },
     getStarted: {
       title: 'Get started',
-      start: 'Unlock free trial',
       login: 'Log in',
     },
     rights: 'All rights reserved.',
@@ -57,7 +56,6 @@ export const siteCopy = {
   },
   photos: {
     hero: 'A black and white dairy calf standing on straw in a farm shed',
-    testimonials: 'Dairy cows looking out through the feed rail of a farm shed',
     cta: 'Dairy cows feeding side by side at a trough',
   },
   ogImageAlt: 'Maziwa Smart dairy farm management software',

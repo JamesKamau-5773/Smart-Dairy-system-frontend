@@ -11,7 +11,7 @@ const SCRIMS = {
 
 /**
  * A full-bleed photo section: photo, dark scrim, then the children on top.
- * Shared by the hero, the farmer stories and the closing call to action.
+ * Shared by the hero and the closing call to action.
  * @param {{
  *   photo: import('../content.js').Photo,
  *   scrim: keyof typeof SCRIMS,

@@ -11,6 +11,15 @@ came from. Larger work and anything the backend must do first lives in BACKEND_R
 - **Demo banner "Create your free farm" joins the trial-wording change.** Reword it together
   with the other trial wording.
 
+## Public site
+
+- **Real farmer stories (with consent).** The landing page's farmer stories section was removed
+  because nothing recorded that its two quotes ("Kamau’s Farm", "Unaitas Farm") came from real
+  farms that agreed to be quoted; they arrived with the design mock. Bring the section back
+  from git history (`src/site/sections/testimonials.js`, `parts/testimonialCard.js`) with
+  real quotes, each with the farm's written consent kept on file. (From `site-outcome-copy`,
+  2026-11-30.)
+
 ## Infrastructure
 
 - **Staging API (Render + separate seeded database, never production data).** Until it exists,

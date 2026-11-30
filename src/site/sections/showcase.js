@@ -38,9 +38,9 @@ export const showcaseTabs = ({ tabsLabel, tabs, start }) => `
     <div data-showcase-tabs role="tablist" aria-label="${escapeHtml(tabsLabel)}" class="flex overflow-x-auto border-b border-ink-200">${each(tabs, tab)}
     </div>${each(tabs, (item, index) => panel(item, index, start))}`;
 
-/** "Your whole dairy farm, in one app" (#features). */
+/** "Your whole dairy farm, in one app" (#app). */
 export const showcase = (props) => `
-<section id="features" aria-labelledby="showcase-title" class="border-b border-ink-200 bg-white">
+<section id="app" aria-labelledby="showcase-title" class="border-b border-ink-200 bg-white">
   <div class="mx-auto max-w-[1200px] px-6 py-[72px] md:py-24">
     ${sectionHeading({ id: 'showcase-title', title: props.title, intro: props.intro })}
     <div class="mt-10">${showcaseTabs(props)}
