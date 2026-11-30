@@ -21,16 +21,18 @@ export const siteCopy = {
     pricing: 'Bei', // REVIEW
     faq: 'Maswali', // REVIEW
   },
+  cta: {
+    create: 'Fungua shamba lako', // REVIEW: "Create your farm"
+    trial: (days) => `Anza majaribio ya bure ya siku ${days}`, // REVIEW: "Start your 30-day free trial"
+  },
   header: {
     homeLabel: (name) => `Ukurasa wa mwanzo wa ${name}`, // REVIEW
     login: 'Ingia', // REVIEW: as in the app
-    start: 'Anza bure', // REVIEW
   },
   demo: 'Jaribu shamba la majaribio', // REVIEW: the app calls the demo "shamba la majaribio"
   closingCta: {
     title: 'Weka daftari kando', // REVIEW: "Put away the notebook"
     intro: 'Rekodi ukamuaji wa kesho asubuhi kwenye Maziwa Smart, uone kila lita, kila ng’ombe na kila shilingi mahali pamoja.', // REVIEW
-    start: 'Anza bure', // REVIEW
     chat: 'Ongea nasi kwenye WhatsApp', // REVIEW
   },
   footer: {
@@ -41,12 +43,10 @@ export const siteCopy = {
       features: 'Vipengele', // REVIEW
       dashboard: 'Dashibodi', // REVIEW: as in the app
       stories: 'Hadithi za wakulima', // REVIEW
-      pricing: 'Bei', // REVIEW
       faq: 'Maswali', // REVIEW
     },
     getStarted: {
       title: 'Anza', // REVIEW
-      start: 'Anza bure', // REVIEW
       login: 'Ingia', // REVIEW
     },
     rights: 'Haki zote zimehifadhiwa.', // REVIEW

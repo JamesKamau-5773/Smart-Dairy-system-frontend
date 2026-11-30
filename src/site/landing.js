@@ -94,8 +94,8 @@ export function rememberLocale(locale, storage = globalThis.localStorage) {
 
 /**
  * Keeps the app's language in step with the public pages: reading a page in another language
- * than the default remembers it, and so does choosing a language in the header, so "Unlock free trial"
- * opens the app in the language the visitor was reading. An English page alone changes nothing,
+ * than the default remembers it, and so does choosing a language in the header, so the header's call
+ * to action opens the app in the language the visitor was reading. An English page alone changes nothing,
  * so an app user who chose Kiswahili keeps it.
  */
 export function initLocaleMemory(root = document, storage = globalThis.localStorage) {

@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { ACCESS_MODES, generateSecurePassword } from '../../lib/staffAccessForm';
-import { FARM_STAFF_ROLE_OPTIONS } from '../../lib/staffOnboarding';
+import { staffLoginRoleOptions } from '../../lib/staffOnboarding';
+import { useAuth } from '../../contexts/AuthContext';
+import { fieldErrorProps } from '../ui/fieldErrorProps';
+import FieldError from '../ui/FieldError';
 import { staffCopy } from '../../i18n/staff';
 
 // Labels are read when shown, so they follow the chosen language.
@@ -20,6 +23,8 @@ export default function AccessProvisioningFields({
   allowNoAccess = false,
 }) {
   const copy = staffCopy.accessFields;
+  // Only roles the backend lets this user give a staff login (BR-043).
+  const roleOptions = staffLoginRoleOptions(useAuth().currentUser);
   const [showPassword, setShowPassword] = useState(false);
   const availableModes = allowNoAccess ? MODE_OPTIONS : MODE_OPTIONS.slice(1);
 
@@ -55,13 +60,14 @@ export default function AccessProvisioningFields({
         <>
           <label className="block text-field-label text-ink-muted">
             {copy.role}
-            <select value={role} onChange={(event) => onRoleChange(event.target.value)} className="input-machined mt-2 w-full">
-              {FARM_STAFF_ROLE_OPTIONS.map((option) => (
+            <select id="access-role" value={role} onChange={(event) => onRoleChange(event.target.value)} className="input-machined mt-2 w-full" {...fieldErrorProps('access-role', errors.role)}>
+              {roleOptions.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
+            <FieldError id="access-role" message={errors.role} />
             <span className="mt-2 block text-ink-500">
-              {FARM_STAFF_ROLE_OPTIONS.find((option) => option.value === role)?.description}
+              {roleOptions.find((option) => option.value === role)?.description}
             </span>
           </label>
 

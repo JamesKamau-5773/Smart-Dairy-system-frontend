@@ -2,13 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INDEXNOW_KEY, SITE } from '../config.js';
-import { PHOTOS, PLANS, SHOWCASE_SCREENS, pageContent } from '../content.js';
+import { OUTCOME_PAGES, PHOTOS, SHOWCASE_SCREENS, pageContent } from '../content.js';
 import { buildJsonLd } from '../jsonLd.js';
-import { PAGES, allVersions, outputFile, pageUrl } from '../pages.js';
+import { PAGES, allVersions, localePath, outputFile, pageUrl } from '../pages.js';
 import { photoVariants } from '../parts/picture.js';
 import { renderDocument } from '../renderDocument.js';
 import { faq } from '../sections/faq.js';
-import { pricing } from '../sections/pricing.js';
 import { siteFooter } from '../sections/siteFooter.js';
 import { testimonials } from '../sections/testimonials.js';
 import { fontPreloads, inlineStylesheets, sitePlugin } from '../sitePlugin.js';
@@ -27,7 +26,6 @@ const types = (html) => jsonLdOf(html)['@graph'].map((node) => node['@type']);
 const BOTH = { publishedLocales: ['en', 'sw'] };
 
 afterEach(() => {
-  PLANS.forEach((plan) => { delete plan.price; });
   SITE.email = '';
 });
 
@@ -60,9 +58,11 @@ describe('every public page', () => {
     expect(tag('name', 'twitter:image')).toBe(tag('property', 'og:image'));
   });
 
-  it('indexes the English home page only, until more pages and languages are published', () => {
-    expect(render('home', 'en')).toContain('<meta name="robots" content="index, follow, max-image-preview:large" />');
-    for (const [id, locale] of [['home', 'sw'], ['milkRecords', 'en'], ['about', 'sw']]) {
+  it('indexes published English pages only, until more pages and languages are published', () => {
+    for (const id of ['home', 'milkRecords', 'farmWorkers']) {
+      expect(render(id, 'en'), id).toContain('<meta name="robots" content="index, follow, max-image-preview:large" />');
+    }
+    for (const [id, locale] of [['home', 'sw'], ['milkRecords', 'sw'], ['feedPlanning', 'en'], ['about', 'sw']]) {
       expect(render(id, locale), `${id} ${locale}`).toContain('<meta name="robots" content="noindex, nofollow" />');
     }
   });
@@ -82,7 +82,8 @@ describe('every public page', () => {
   it('links a page to its other language only when that version is published or the page is a draft', () => {
     expect(render('home', 'en')).not.toContain('data-locale-switch');
     expect(render('home', 'sw')).toContain('<a href="/" hreflang="en-KE" lang="en" data-locale-switch="en"');
-    expect(render('milkRecords', 'en')).toContain('<a href="/sw/features/milk-records" hreflang="sw-KE" lang="sw" data-locale-switch="sw"');
+    expect(render('milkRecords', 'en')).not.toContain('data-locale-switch');
+    expect(render('feedPlanning', 'en')).toContain('<a href="/sw/features/feed-planning" hreflang="sw-KE" lang="sw" data-locale-switch="sw"');
     expect(render('home', 'en', BOTH)).toMatch(/<a href="\/sw" hreflang="sw-KE" lang="sw" data-locale-switch="sw" class="[^"]+">Kiswahili<\/a>/);
   });
 
@@ -114,7 +115,7 @@ describe('every public page', () => {
 describe('home page', () => {
   it('has the sections in the approved order', () => {
     const html = render();
-    const order = ['id="top"', 'id="product"', 'problems-title', 'id="features"', 'more-features-title', 'steps-title', 'id="faq"', 'id="stories"', 'id="pricing"', 'cta-title'];
+    const order = ['id="top"', 'id="features"', 'id="product"', 'id="app"', 'steps-title', 'id="faq"', 'id="stories"', 'cta-title'];
     const positions = order.map((marker) => html.indexOf(marker));
     expect(positions.every((position) => position > -1)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -126,6 +127,17 @@ describe('home page', () => {
     expect(render('about', 'sw')).toContain('<a href="/sw#features"');
   });
 
+  it('links each outcome card to its page, in its language', () => {
+    for (const locale of ['en', 'sw']) {
+      const html = render('home', locale);
+      const strip = html.slice(html.indexOf('id="features"'), html.indexOf('id="product"'));
+      const hrefs = [...strip.matchAll(/<a href="([^"]+)"/g)].map((match) => match[1]);
+      expect(hrefs, locale).toEqual(OUTCOME_PAGES.map((id) => localePath(page(id), locale)));
+      expect(count(strip, /<h2 /g), locale).toBe(6);
+      expect(strip, locale).not.toContain('<svg');
+    }
+  });
+
   it('marks the farmers\' English quotes on the Kiswahili page', () => {
     expect(render()).not.toContain('<blockquote lang=');
     expect(count(render('home', 'sw'), /<blockquote lang="en"/g)).toBe(content().testimonials.items.length);
@@ -133,9 +145,21 @@ describe('home page', () => {
 });
 
 describe('content pages', () => {
-  it('render their heading and section outline, and nothing for empty text', () => {
-    const html = render('milkRecords');
-    const { meta } = content('milkRecords');
+  it('render an outcome page\'s headline, promise, call to action and three proof points', () => {
+    const html = render('milkSafety');
+    const { meta, header } = content('milkSafety');
+    expect(html).toMatch(new RegExp(`<h1 id="page-title"[^>]*>${meta.h1}</h1>`));
+    expect(html).toContain(`>${meta.lead}</p>`);
+    expect(html).toContain(`>${header.start.label}</a></div>`);
+    meta.points.forEach((point) => {
+      expect(html).toMatch(new RegExp(`<h2 class="[^"]+">${point.title}</h2>`));
+      expect(html).toContain(`>${point.text}</p>`);
+    });
+  });
+
+  it('render a draft\'s heading and section outline, and nothing for empty text', () => {
+    const html = render('feedPlanning');
+    const { meta } = content('feedPlanning');
     expect(html).toMatch(new RegExp(`<h1 id="page-title"[^>]*>${meta.h1}</h1>`));
     meta.sections.forEach((section) => expect(html).toContain(`>${section.heading}</h2>`));
     expect(html).not.toMatch(/<p class="mt-4 text-\[17px\] leading-relaxed text-ink-700"><\/p>/);
@@ -151,10 +175,13 @@ describe('content pages', () => {
   });
 
   it('appear in the footer once published, and not while they are drafts', () => {
-    expect(render()).not.toContain('href="/features/milk-records"');
-    const pages = PAGES.map((item) => (item.id === 'milkRecords' ? { ...item, status: 'published' } : item));
-    const html = siteFooter({ name: SITE.name, year: 2026, footer: pageContent(page('home'), 'en', { pages }).footer });
-    expect(html).toContain('<a href="/features/milk-records" class="inline-flex min-h-11 items-center py-1 text-mist-300 hover:text-white">Milk records</a>');
+    const footer = (options) => siteFooter({ name: SITE.name, year: 2026, footer: pageContent(page('home'), 'en', options).footer });
+    expect(footer()).toContain('<a href="/features/milk-records" class="inline-flex min-h-11 items-center py-1 text-mist-300 hover:text-white">Milk records</a>');
+    expect(footer()).toContain('href="/features/farm-workers"');
+    expect(footer()).not.toContain('href="/features/feed-planning"');
+    const pages = PAGES.map((item) => (item.id === 'feedPlanning' ? { ...item, status: 'published' } : item));
+    expect(footer({ pages })).toContain('href="/features/feed-planning"');
+    expect(footer()).not.toContain('href="/sw/features/');
   });
 });
 
@@ -204,7 +231,7 @@ describe('photos', () => {
 describe('dashboard preview', () => {
   it('is one labelled image whose mock is hidden from screen readers and marked as sample data', () => {
     const html = render();
-    const section = html.slice(html.indexOf('id="product"'), html.indexOf('problems-title'));
+    const section = html.slice(html.indexOf('id="product"'), html.indexOf('id="app"'));
     expect(count(section, /role="img"/g)).toBe(1);
     expect(section).toMatch(/role="img" aria-label="[^"]*sample data"/);
     expect(section).toContain('aria-hidden="true" class="landing-tilt');
@@ -231,31 +258,13 @@ function escapeQuote(text) {
   return text.replace(/"/g, '&quot;');
 }
 
-describe('pricing', () => {
-  it('shows "Price coming soon" and no amount while plans have no price', () => {
-    const { pricing: copy, plans } = content();
-    const html = pricing({ copy, plans });
-    expect(count(html, /<article/g)).toBe(PLANS.length);
-    expect(count(html, new RegExp(copy.comingSoon, 'g'))).toBe(PLANS.length);
-    expect(html).not.toContain('KSh');
-  });
-
-  it('shows a KSh amount once a plan has a price', () => {
-    PLANS[1].price = 1500;
-    const { pricing: copy, plans } = content();
-    const html = pricing({ copy, plans });
-    expect(html).toContain('KSh 1,500');
-    expect(count(html, new RegExp(copy.comingSoon, 'g'))).toBe(PLANS.length - 1);
-  });
-});
-
 describe('contact details and actions', () => {
   it('builds every phone and WhatsApp link from SITE', () => {
     const html = render();
     const { contact } = content();
     expect(occurrences(html, 'href="tel:')).toBe(occurrences(html, `href="${contact.phone.href}"`));
     expect(occurrences(html, 'href="https://wa.me/')).toBe(occurrences(html, `href="${contact.whatsapp.href}"`));
-    expect(occurrences(html, `href="${contact.whatsapp.href}"`)).toBe(4); // top bar, pricing, closing CTA, footer
+    expect(occurrences(html, `href="${contact.whatsapp.href}"`)).toBe(3); // top bar, closing CTA, footer
   });
 
   it('shows no email anywhere while SITE.email is empty', () => {
@@ -334,12 +343,8 @@ describe('schema.org JSON-LD', () => {
     expect(JSON.stringify(buildJsonLd(content()))).not.toMatch(/aggregateRating|"review"/i);
   });
 
-  it('omits offers until plans have prices, then lists only priced plans in KES', () => {
+  it('claims no offers while subscriptions are not live', () => {
     expect(graphNode('SoftwareApplication')).not.toHaveProperty('offers');
-    PLANS[1].price = 1500;
-    expect(graphNode('SoftwareApplication').offers).toEqual([
-      expect.objectContaining({ '@type': 'Offer', name: 'Farm', price: 1500, priceCurrency: 'KES', url: 'https://www.maziwasmart.co.ke/#pricing' }),
-    ]);
   });
 
   it('is valid JSON inside the rendered page and cannot close its script tag', () => {

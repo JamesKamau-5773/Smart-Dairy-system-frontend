@@ -14,6 +14,13 @@ import { adminCopy } from '../../i18n/admin';
 
 const copy = adminCopy.members;
 
+// The CSV columns a row error can name, in the words of this form's own fields.
+const csvFieldLabels = {
+  get full_name() { return copy.fullName; },
+  get phone_number() { return copy.phone; },
+  get role() { return copy.role; },
+};
+
 export default function CooperativeAdminOnboardingPage() {
   const { currentUser } = useAuth();
   const roleOptions = assignableRoleOptions(currentUser);
@@ -32,6 +39,10 @@ export default function CooperativeAdminOnboardingPage() {
   const [message, setMessage] = useState({ type: '', text: '' });
   const [phoneError, setPhoneError] = useState('');
   const [nameError, setNameError] = useState('');
+  const [roleError, setRoleError] = useState('');
+  // Fills CSV rows with no role; '' sends none, so such rows are refused (BR-043).
+  const [csvDefaultRole, setCsvDefaultRole] = useState('');
+  const [defaultRoleError, setDefaultRoleError] = useState('');
   // Rows of the last CSV import the backend didn't add, in its words (`errors`).
   const [csvRowErrors, setCsvRowErrors] = useState([]);
 
@@ -39,6 +50,7 @@ export default function CooperativeAdminOnboardingPage() {
     event.preventDefault();
     setMessage({ type: '', text: '' });
     setNameError('');
+    setRoleError('');
     if (!manualInvite.full_name.trim()) {
       setNameError(authCopy.fields.fullNameRequired);
       return;
@@ -63,10 +75,14 @@ export default function CooperativeAdminOnboardingPage() {
       setManualInvite({ full_name: '', email: '', phone_number: '', role: initialRole });
       setMessage({ type: 'success', text: copy.inviteCreated });
     } catch (error) {
-      // A missing name or a phone number as the name (BR-033) is shown under the name.
+      // Each field the backend names is marked: the name (BR-033), the phone, the role (BR-043).
       const fieldErrors = getServerFieldErrors(error);
       if (fieldErrors.full_name) setNameError(fieldErrors.full_name);
-      else setMessage({ type: 'danger', text: getApiErrorMessage(error, copy.inviteFailed) });
+      if (fieldErrors.phone_number) setPhoneError(fieldErrors.phone_number);
+      if (fieldErrors.role) setRoleError(fieldErrors.role);
+      if (!fieldErrors.full_name && !fieldErrors.phone_number && !fieldErrors.role) {
+        setMessage({ type: 'danger', text: getApiErrorMessage(error, copy.inviteFailed) });
+      }
     } finally {
       setIsInviting(false);
     }
@@ -82,12 +98,13 @@ export default function CooperativeAdminOnboardingPage() {
 
     setMessage({ type: '', text: '' });
     setCsvRowErrors([]);
+    setDefaultRoleError('');
     setIsUploadingCsv(true);
     const form = event.currentTarget;
 
     try {
-      // Each row's role comes from the file; there is no default role (BR-043).
-      const result = await onboardingApi.importMembersCsv(csvFile);
+      // A row's own role wins; the default role (when chosen) fills rows without one (BR-043).
+      const result = await onboardingApi.importMembersCsv(csvFile, csvDefaultRole ? { default_role: csvDefaultRole } : {});
       setCsvFile(null);
       form.reset();
       const rowErrors = Array.isArray(result?.errors) ? result.errors : [];
@@ -96,7 +113,10 @@ export default function CooperativeAdminOnboardingPage() {
         ? { type: 'warning', text: copy.csvPartly(result?.created_count ?? 0, rowErrors.length) }
         : { type: 'success', text: copy.csvDone(result?.created_count ?? 0) });
     } catch (error) {
-      setMessage({ type: 'danger', text: getApiErrorMessage(error, copy.csvFailed) });
+      // A default role this user may not give refuses the whole file, marked on the control.
+      const fieldErrors = getServerFieldErrors(error);
+      if (fieldErrors.default_role) setDefaultRoleError(fieldErrors.default_role);
+      else setMessage({ type: 'danger', text: getApiErrorMessage(error, copy.csvFailed) });
     } finally {
       setIsUploadingCsv(false);
     }
@@ -172,14 +192,20 @@ export default function CooperativeAdminOnboardingPage() {
             <label className="block text-field-label text-ink-muted">
               {copy.role}
               <select
+                id="member-invite-role"
                 className="input-machined w-full text-control mt-2"
                 value={manualInvite.role}
-                onChange={(event) => setManualInvite((prev) => ({ ...prev, role: event.target.value }))}
+                onChange={(event) => {
+                  setRoleError('');
+                  setManualInvite((prev) => ({ ...prev, role: event.target.value }));
+                }}
+                {...fieldErrorProps('member-invite-role', roleError)}
               >
                 {roleOptions.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>
                 ))}
               </select>
+              <FieldError id="member-invite-role" message={roleError} />
               <span className="mt-2 block text-meta normal-case text-[#79513c]">
                 {roleOptions.find((option) => option.value === manualInvite.role)?.description}
               </span>
@@ -208,6 +234,25 @@ export default function CooperativeAdminOnboardingPage() {
           </header>
 
           <form onSubmit={handleCsvUpload} className="space-y-4">
+            <label className="block text-field-label text-ink-muted">
+              {copy.defaultRole}
+              <select
+                id="csv-default-role"
+                className="input-machined w-full text-control mt-2"
+                value={csvDefaultRole}
+                onChange={(event) => { setDefaultRoleError(''); setCsvDefaultRole(event.target.value); }}
+                aria-describedby={defaultRoleError ? 'csv-default-role-error' : 'csv-default-role-hint'}
+                aria-invalid={defaultRoleError ? true : undefined}
+              >
+                <option value="">{copy.noDefaultRole}</option>
+                {roleOptions.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+              <FieldError id="csv-default-role" message={defaultRoleError} />
+              <span id="csv-default-role-hint" className="mt-2 block text-meta normal-case text-ink-muted">{copy.defaultRoleHint}</span>
+            </label>
+
             <label className="block text-field-label text-ink-muted">
               {copy.csvFile}
               <div className="mt-2 flex w-full items-center justify-between rounded-lg border border-dashed border-[#224f87]/35 bg-[#f8fbff] px-4 py-4">
@@ -240,7 +285,7 @@ export default function CooperativeAdminOnboardingPage() {
           {csvRowErrors.length > 0 && (
             <ul className="mt-3 space-y-1 text-body text-ink" aria-label={copy.csvRowErrorsLabel}>
               {csvRowErrors.map((rowError) => (
-                <li key={`${rowError.row}-${rowError.code ?? rowError.error}`}>{copy.csvRow(rowError.row, describeImportRowError(rowError))}</li>
+                <li key={`${rowError.row}-${rowError.code ?? rowError.error}`}>{copy.csvRow(rowError.row, describeImportRowError(rowError, csvFieldLabels))}</li>
               ))}
             </ul>
           )}

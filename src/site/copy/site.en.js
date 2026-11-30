@@ -21,16 +21,19 @@ export const siteCopy = {
     pricing: 'Pricing',
     faq: 'FAQ',
   },
+  // The primary call to action (header, hero, closing section, footer), by SUBSCRIPTIONS_LIVE.
+  cta: {
+    create: 'Create your farm',
+    trial: (days) => `Start your ${days}-day free trial`,
+  },
   header: {
     homeLabel: (name) => `${name} home`,
     login: 'Log in',
-    start: 'Unlock free trial',
   },
   demo: 'Launch live demo',
   closingCta: {
     title: 'Put away the notebook',
     intro: 'Record tomorrow morning’s milking in Maziwa Smart and see every litre, cow and shilling in one place.',
-    start: 'Unlock free trial',
     chat: 'Chat on WhatsApp',
   },
   footer: {
@@ -41,12 +44,10 @@ export const siteCopy = {
       features: 'Features',
       dashboard: 'Dashboard',
       stories: 'Farmer stories',
-      pricing: 'Pricing',
       faq: 'FAQ',
     },
     getStarted: {
       title: 'Get started',
-      start: 'Unlock free trial',
       login: 'Log in',
     },
     rights: 'All rights reserved.',

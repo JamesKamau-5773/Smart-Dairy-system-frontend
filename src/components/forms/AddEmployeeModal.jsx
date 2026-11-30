@@ -2,7 +2,10 @@ import { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import AccessProvisioningFields from './AccessProvisioningFields';
 import BaseModal from '../ui/BaseModal';
-import { FARM_STAFF_ROLE_OPTIONS, getDefaultStaffPageAccess, STAFF_PAGE_ACCESS_OPTIONS } from '../../lib/staffOnboarding';
+import { FARM_STAFF_ROLE_OPTIONS, defaultPageAccess, initialStaffLoginRole } from '../../lib/staffOnboarding';
+import { getServerFieldErrors } from '../../lib/serverFieldErrors';
+import { useAuth } from '../../contexts/AuthContext';
+import PageAccessChecklist from './PageAccessChecklist';
 import {
   ACCESS_MODES,
   formatKenyanPhoneInput,
@@ -37,10 +40,11 @@ const INITIAL_STATE = {
 /** `canGiveAccess`: the backend lets this account give the new employee a login (`staff.onboard`). */
 export default function AddEmployeeModal({ isOpen, onClose, onSave, canGiveAccess = false }) {
   const copy = staffCopy.addForm;
+  const { currentUser } = useAuth();
   const [formData, setFormData] = useState(INITIAL_STATE);
   const [accessMode, setAccessMode] = useState(ACCESS_MODES.NONE);
-  const [accessRole, setAccessRole] = useState('FARM_HAND');
-  const [pageAccess, setPageAccess] = useState(getDefaultStaffPageAccess('FARM_HAND'));
+  const [accessRole, setAccessRole] = useState(() => initialStaffLoginRole(currentUser));
+  const [pageAccess, setPageAccess] = useState(() => defaultPageAccess(currentUser, initialStaffLoginRole(currentUser)));
   const [temporaryPassword, setTemporaryPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [partialFailureMessage, setPartialFailureMessage] = useState('');
@@ -100,6 +104,9 @@ export default function AddEmployeeModal({ isOpen, onClose, onSave, canGiveAcces
       // The profile wasn't saved: show the backend's field errors under the inputs.
       if (!error?.employeeCreated) setSaveError(error);
       if (error?.employeeCreated) {
+        // The login was refused: mark its role when the backend names it (MEMBER_ROLE_*, BR-043).
+        const accessErrors = getServerFieldErrors(error.cause);
+        if (accessErrors.role) setErrors((current) => ({ ...current, role: accessErrors.role }));
         setEmployeeCreated(true);
         setTemporaryPassword('');
         setPartialFailureMessage(copy.partialFailure);
@@ -190,7 +197,7 @@ export default function AddEmployeeModal({ isOpen, onClose, onSave, canGiveAcces
               mode={accessMode}
               onModeChange={(mode) => { setAccessMode(mode); setErrors({}); }}
               role={accessRole}
-              onRoleChange={(nextRole) => { setAccessRole(nextRole); setPageAccess(getDefaultStaffPageAccess(nextRole)); }}
+              onRoleChange={(nextRole) => { setAccessRole(nextRole); setPageAccess(defaultPageAccess(currentUser, nextRole)); }}
               phoneNumber={formData.phoneNumber}
               password={temporaryPassword}
               onPasswordChange={setTemporaryPassword}
@@ -200,14 +207,7 @@ export default function AddEmployeeModal({ isOpen, onClose, onSave, canGiveAcces
             {accessMode !== ACCESS_MODES.NONE && (
               <div className="mt-4 space-y-2 rounded-lg border border-slate-200 p-4">
                 <p className="text-body-strong text-slate-800">{copy.pages}</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {STAFF_PAGE_ACCESS_OPTIONS.map(({ key, label }) => (
-                    <label key={key} className="flex items-center gap-2 text-field-label text-ink-muted">
-                      <input type="checkbox" checked={pageAccess.includes(key)} onChange={(event) => setPageAccess((current) => event.target.checked ? [...current, key] : current.filter((entry) => entry !== key))} />
-                      {label}
-                    </label>
-                  ))}
-                </div>
+                <PageAccessChecklist value={pageAccess} onChange={setPageAccess} />
               </div>
             )}
           </section>

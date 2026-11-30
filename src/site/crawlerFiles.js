@@ -4,9 +4,11 @@
  * writes them to dist/, and the dev server serves the same output.
  */
 import { APP_PATHS, INDEXNOW_KEY, LOCALES, PUBLISHED_LOCALES, SITE } from './config.js';
+import { faqItems } from './content.js';
 import { copyFor } from './copy/index.js';
 import { escapeHtml } from './html.js';
 import { PAGES, allVersions, alternates, indexableVersions, localePath, pageUrl } from './pages.js';
+import { ctaLabel } from './subscriptions.js';
 
 /** Search and AI crawlers named in robots.txt. They share the same rules as `*`. */
 export const NAMED_CRAWLERS = ['Googlebot', 'Bingbot', 'GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended'];
@@ -92,7 +94,7 @@ const link = (label, url, note) => `- [${label}](${url})${note ? `: ${note}` : '
  * llms.txt (https://llmstxt.org): an H1 with the site name, a one-line summary, a short
  * description, then Markdown link lists. English, with a section per other published language.
  */
-export function llmsTxt({ pages = PAGES, publishedLocales = PUBLISHED_LOCALES } = {}) {
+export function llmsTxt({ pages = PAGES, publishedLocales = PUBLISHED_LOCALES, subscriptionsLive } = {}) {
   const en = copyFor('en');
   const versions = indexableVersions({ pages, publishedLocales });
   const home = pages.find((page) => page.path === '/');
@@ -115,14 +117,13 @@ export function llmsTxt({ pages = PAGES, publishedLocales = PUBLISHED_LOCALES } 
     '',
     '## On the home page',
     '',
-    link(en.landing.showcase.title, `${homeUrl}#features`, en.landing.showcase.intro),
-    link(en.landing.pricing.title, `${homeUrl}#pricing`, en.landing.pricing.intro),
-    link(en.landing.faq.title, `${homeUrl}#faq`, `${en.landing.faq.items.length} questions and answers about ${SITE.name}.`),
+    link(en.landing.showcase.title, `${homeUrl}#app`, en.landing.showcase.intro),
+    link(en.landing.faq.title, `${homeUrl}#faq`, `${faqItems(en.landing.faq, subscriptionsLive).length} questions and answers about ${SITE.name}.`),
     ...otherLanguages.flatMap((locale) => ['', `## ${LOCALES[locale].name}`, '', ...pageLinks(locale)]),
     '',
     '## Optional',
     '',
-    link(en.site.header.start, `${SITE.url}${APP_PATHS.register}`, en.site.llms.register),
+    link(ctaLabel(en.site, subscriptionsLive), `${SITE.url}${APP_PATHS.register}`, en.site.llms.register),
     link(en.site.header.login, `${SITE.url}${APP_PATHS.login}`, en.site.llms.login),
     link(en.site.demo, `${SITE.url}${APP_PATHS.demo}`, en.site.llms.demo),
     '',

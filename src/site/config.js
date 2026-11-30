@@ -106,6 +106,40 @@ export const APP_PATHS = Object.freeze({
  */
 export const INDEXNOW_KEY = 'b461eec5ca7c155b05cb341b51781483';
 
+/**
+ * Whether subscriptions have launched: the one switch for every public mention of the trial,
+ * prices and payment.
+ *
+ * - false: calls to action read "Create your farm"; the pricing page and the FAQ answers about
+ *   cost and payment are drafts (built, noindex, left out of navigation, the sitemap and
+ *   llms.txt); no trial or price wording appears on any other page.
+ * - true: calls to action offer the free trial; the pricing page and those answers go live.
+ *
+ * Set it to true only when the backend's SUBSCRIPTION_LAUNCH_DATE is set and payments work
+ * (docs/production-checklist.md), then run `npm run indexnow`.
+ */
+export const SUBSCRIPTIONS_LIVE = false;
+
+/**
+ * Subscription prices in KES and the trial, as the backend charges them
+ * (backend app/services/subscription_prices.py and subscription_status.py). Every tier has
+ * every feature; the backend picks the tier from the farm's active animals when payment is due.
+ * The public pages show only these values: no price is written in the copy.
+ *
+ * `founding.endsOn` (YYYY-MM-DD, the backend's launch day + 60 days): the founding offer shows on
+ * the pricing page while the build day is on or before it. Empty: the offer is not shown. The
+ * site is static, so redeploy after that day for the offer to disappear.
+ */
+export const PRICING = Object.freeze({
+  trialDays: 30,
+  tiers: Object.freeze([
+    Object.freeze({ id: 'small', minCows: 1, maxCows: 10, monthly: 1500, yearly: 15000 }),
+    Object.freeze({ id: 'growing', minCows: 11, maxCows: 30, monthly: 2500, yearly: 25000 }),
+    Object.freeze({ id: 'large', minCows: 31, maxCows: null, monthly: 4000, yearly: 40000 }),
+  ]),
+  founding: Object.freeze({ endsOn: '', farmCap: 100, joinWithinDays: 60, freeDays: 60, priceLockMonths: 12 }),
+});
+
 /** Values that still hold stand-ins. `vite build` warns until the list is empty. */
 export const placeholders = ({ site = SITE, environments = ENVIRONMENTS } = {}) => [
   !site.email && 'SITE.email (empty: no email is shown)',
@@ -113,6 +147,5 @@ export const placeholders = ({ site = SITE, environments = ENVIRONMENTS } = {}) 
   'SITE.legalName',
   sameAsUrls(site.sameAs).length === 0 && 'SITE.sameAs',
   !environments.preview.apiOrigin && 'ENVIRONMENTS.preview.apiOrigin (preview app routes show "No API" until it is set)',
-  'Plan prices',
   'Privacy and Terms pages',
 ].filter(Boolean);

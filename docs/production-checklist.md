@@ -12,6 +12,10 @@ The backend repo has its own docs/production-checklist.md. Complete both before 
 - [ ] Fill in the business email (`SITE.email`) and the other placeholders `npm run build` warns about.
 - [ ] In Vercel's project settings, remove any `VITE_API_BASE_URL` variable: Vercel builds take the API address from `ENVIRONMENTS` in src/site/config.js and ignore it.
 - [ ] After a production deploy that changes public pages, run `npm run indexnow`.
+- [ ] Set SUBSCRIPTIONS_LIVE=true only when subscriptions launch (backend SUBSCRIPTION_LAUNCH_DATE set and payments working); then run npm run indexnow.
+  The flag is `SUBSCRIPTIONS_LIVE` in [src/site/config.js](../src/site/config.js).
+- [ ] At launch, set `PRICING.founding.endsOn` in [src/site/config.js](../src/site/config.js) to the backend's launch day + 60 days, so the pricing page shows the founding offer until then.
+- [ ] Redeploy the site after the founding offer end date so the offer disappears.
 
 ## Phase 1 (frontend-phase-1)
 

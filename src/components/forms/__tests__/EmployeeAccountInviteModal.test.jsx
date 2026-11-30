@@ -2,7 +2,10 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import EmployeeAccountInviteModal from '../EmployeeAccountInviteModal';
-import { getDefaultStaffPageAccess } from '../../../lib/staffOnboarding';
+import { OWNER_PAGE_FIELDS } from '../../../test/capabilities';
+
+// The session's page keys and role defaults (BR-041) come from the signed-in account.
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'FARMER', ...OWNER_PAGE_FIELDS } }) }));
 
 void React;
 
@@ -32,7 +35,7 @@ describe('EmployeeAccountInviteModal', () => {
     // Changing the role resets page access to that role's defaults.
     await waitFor(() => expect(onInvite).toHaveBeenCalledWith(7, {
       role: 'FARM_SUPERVISOR',
-      page_access: getDefaultStaffPageAccess('FARM_SUPERVISOR'),
+      page_access: [...OWNER_PAGE_FIELDS.role_page_defaults.FARM_SUPERVISOR],
     }));
     expect(await screen.findByText(/server-issued-token/)).toBeTruthy();
     expect(screen.getByText(/expires in 48 hours and can be used once/i)).toBeTruthy();
@@ -72,10 +75,27 @@ describe('EmployeeAccountInviteModal', () => {
     await waitFor(() => expect(onProvision).toHaveBeenCalledWith(7, {
       role: 'FARM_HAND',
       password: 'SecurePass#2468',
-      page_access: getDefaultStaffPageAccess('FARM_HAND'),
+      page_access: [...OWNER_PAGE_FIELDS.role_page_defaults.FARM_HAND],
       requires_password_reset: true,
     }));
     expect(await screen.findByText(/app access is ready/i)).toBeTruthy();
     expect(screen.queryByDisplayValue('SecurePass#2468')).toBeNull();
   });
+
+  it('marks a system role the backend refuses (MEMBER_ROLE_NOT_ASSIGNABLE, BR-043)', async () => {
+    const refused = Object.assign(new Error('400'), { response: { status: 400, headers: {}, data: { code: 'MEMBER_ROLE_NOT_ASSIGNABLE', error: 'x', fields: { role: 'not_assignable' } } } });
+    render(
+      <EmployeeAccountInviteModal
+        isOpen
+        staff={{ id: 7, name: 'Mary Wanjiku', phoneNumber: '0712345678', accountStatus: 'NONE' }}
+        onClose={vi.fn()}
+        onInvite={vi.fn().mockRejectedValue(refused)}
+        onProvision={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /generate link/i }));
+    await waitFor(() => expect(screen.getByLabelText(/system role/i).getAttribute('aria-invalid')).toBe('true'));
+    expect(screen.getAllByText('You can’t give this role. Choose one of the roles offered.').length).toBeGreaterThan(0);
+  });
 });
+

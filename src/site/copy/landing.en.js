@@ -5,16 +5,25 @@
  */
 export const landingCopy = {
   hero: {
-    eyebrow: 'Dairy farm management for Kenya',
-    title: 'Every litre. Every cow.',
-    titleHighlight: 'Every shilling.',
-    intro: 'Maziwa Smart replaces the milk notebook. Record milk per cow, catch every heat, plan feed and know which buyer owes you, from one account your whole farm shares.',
-    highlights: [
-      'Phone, tablet or computer',
-      'Keeps working without network',
-      'One account for the whole team',
-    ],
+    title: 'Know what every cow earns you.',
+    intro: 'Maziwa Smart turns your daily milk, breeding and sales records into clear answers: which cows pay, which cost you, and who still owes you money. On your phone, even without network.',
+    // Under the call to action, only while subscriptions are live (SUBSCRIPTIONS_LIVE).
+    liveNote: 'No card or M-Pesa needed to start. English and Kiswahili.',
   },
+
+  // The outcome strip under the hero (#features): one card per outcome page, in the order of
+  // OUTCOME_PAGES in src/site/content.js.
+  outcomes: [
+    { title: 'Know which cows pay you', text: 'See every cow’s litres and how today compares with her last 7 days.' },
+    { title: 'Catch a sick cow early', text: 'A sudden drop in milk is flagged so you can call the vet sooner.' },
+    { title: 'Never sell held-back milk', text: 'Milk from a cow on hold stays locked until it’s released.' },
+    { title: 'Get paid every shilling', text: 'Every buyer’s balance, up to date, with statements to share.' },
+    { title: 'Never miss a heat or calving', text: 'Heat, service, pregnancy checks and calving in one place.' },
+    { title: 'Your farm runs right when you’re away', text: 'See who milked, who recorded, and what each worker can open.' },
+  ],
+
+  // The closing section's line on the home page, only while subscriptions are live.
+  liveClosing: 'Run your dairy like a business, from about the price of a litre of milk a day.',
 
   // A drawing of the app with fixed sample figures; it never calls the API.
   dashboardPreview: {
@@ -57,15 +66,6 @@ export const landingCopy = {
       button: 'Save milking',
       status: 'Offline · will send later',
     },
-  },
-
-  problems: {
-    title: 'Sound familiar?',
-    items: [
-      { title: 'The notebook goes missing', text: 'It gets wet, torn or misplaced, and nobody can say how much each cow gave last month.' },
-      { title: 'Payments slip through', text: 'Neighbours, hotels and the collection centre all take milk. Who has paid, and who still owes?' },
-      { title: 'A heat is missed', text: 'One missed heat means weeks of lost milk and a longer wait for the next calf.' },
-    ],
   },
 
   showcase: {
@@ -126,16 +126,6 @@ export const landingCopy = {
     ],
   },
 
-  moreFeatures: {
-    title: 'Built for the real work of a farm',
-    items: [
-      { title: 'Works offline', text: 'No network in the shed? Keep recording. Everything sends when you reconnect.' },
-      { title: 'Milk safety', text: 'Keep treatment records and see which cows’ milk must not be sold yet.' },
-      { title: 'Cost per litre', text: 'Record income and expenses and find out which cows make you money.' },
-      { title: 'Staff and payroll', text: 'Give each milker and herdsman the right access, plan daily tasks and run payroll.' },
-    ],
-  },
-
   steps: {
     title: 'Start in three steps',
     items: [
@@ -145,9 +135,24 @@ export const landingCopy = {
     ],
   },
 
+  // The FAQ: `items`, then `subscriptionItems` only while SUBSCRIPTIONS_LIVE (their answers
+  // receive the prices from PRICING, formatted), then `moreItems`. The FAQPage JSON-LD mirrors
+  // exactly what is shown.
   faq: {
     title: 'Frequently asked questions',
     items: [
+      { q: 'Does it work without network?', a: 'Yes. Record milk and other work offline; it saves to your account when your phone connects.' },
+      { q: 'Is it in Kiswahili?', a: 'Yes. Every screen works in English and Kiswahili.' },
+      { q: 'Can my workers use it?', a: 'Yes. Each worker gets their own login and sees only the pages you allow.' },
+      { q: 'Is my farm’s data private?', a: 'Your records are visible only to the people added to your farm’s account.' },
+    ],
+    subscriptionItems: [
+      { q: 'How much does it cost?', a: ({ monthly }) => `It depends on your herd: KES ${monthly[0]}, ${monthly[1]} or ${monthly[2]} a month for small, growing and large herds. Every feature is included.` },
+      { q: 'Do I need to pay to start?', a: ({ trialDays }) => `No. You get ${trialDays} days free, with no card or M-Pesa needed.` },
+      { q: 'What happens if I don’t renew?', a: () => 'Your farm becomes read-only. You can still see your records and download their PDFs; nothing is deleted. Paying unlocks everything at once.' },
+      { q: 'How do I pay?', a: () => 'With M-Pesa.' },
+    ],
+    moreItems: [
       {
         q: 'What is Maziwa Smart?',
         a: 'Maziwa Smart is dairy farm management software made for Kenyan farmers. It keeps your milk records, cow details, breeding dates, feed, buyers and money in one place, on your phone or computer.',
@@ -157,45 +162,16 @@ export const landingCopy = {
         a: 'Yes. Tap “Launch live demo” to look around a demo farm for a while, without creating an account.',
       },
       {
-        q: 'Does it work without internet?',
-        a: 'Yes. You can record milk and other daily work when the network is down. Maziwa Smart saves the entries on your phone and sends them automatically once you are back online.',
-      },
-      {
         q: 'Do I need a computer?',
         a: 'No. Maziwa Smart runs in the browser on any smartphone. You can add it to your home screen and open it like an app: on Android from the browser menu, on iPhone from Share, then Add to Home Screen.',
-      },
-      {
-        q: 'Can my workers use it too?',
-        a: 'Yes. Add your milkers, herdsmen and clerks as staff. Each person only sees the pages you give them access to.',
-      },
-      {
-        q: 'Is it suitable for a cooperative?',
-        a: 'Yes. A cooperative can onboard its member farmers, and each farm keeps its own private records.',
       },
       {
         q: 'Can I give buyers a receipt?',
         a: 'Yes. Every payment you record in the Ledger has a receipt you can preview, download as a PDF, or share from your phone, for example on WhatsApp.',
       },
-      {
-        q: 'Is my farm data safe?',
-        a: 'Every farm’s records are kept separate, and only the people you add to your farm can see them. Each person signs in with their own phone number or email and password, or with Google.',
-      },
-      {
-        q: 'Is it available in Kiswahili?',
-        a: 'Yes. Switch between English and Kiswahili on the sign-in screen or from your profile menu. Your phone remembers the choice.',
-      },
-      {
-        q: 'How much does it cost?',
-        a: 'You can start free today. We are finalising our paid plans, and we will tell you before any of them begins. Call or WhatsApp us if you want to ask about pricing.',
-      },
-      {
-        q: 'How do I get started?',
-        a: 'Create an account, add your cows, and start recording milk the same day. If you need help setting up, call or WhatsApp us.',
-      },
     ],
   },
-
-  // Farmer stories: real quotes only, published with the farm's permission. One card per entry.
+  // Consent: quotes and photo used with the farmers' permission, confirmed by Mau, 2026-11-30.
   testimonials: {
     eyebrow: 'Farmer stories',
     title: 'From farmers using Maziwa Smart',
@@ -215,51 +191,5 @@ export const landingCopy = {
         herd: '25 cows',
       },
     ],
-  },
-
-  plans: [
-    {
-      name: 'Starter',
-      period: 'month',
-      audience: 'Small family farms getting off the notebook',
-      features: [
-        'Milk records for every cow, morning, midday and evening',
-        'Herd register and cow history',
-        'Heat, service and calving dates',
-        'Works offline',
-      ],
-    },
-    {
-      name: 'Farm',
-      period: 'month',
-      audience: 'Commercial farms with workers and buyers',
-      features: [
-        'Everything in Starter',
-        'Feed rations and feed stock',
-        'Buyer accounts and statements you can share',
-        'Income, expenses and cost per litre',
-        'Staff records and payroll',
-      ],
-    },
-    {
-      name: 'Cooperative',
-      period: 'month',
-      audience: 'Dairy cooperatives and groups of farms',
-      features: [
-        'Everything in Farm',
-        'Onboard member farmers',
-        'Separate, private records per farm',
-        'Member dashboards',
-      ],
-    },
-  ],
-
-  pricing: {
-    eyebrow: 'Pricing',
-    title: 'Simple pricing in Kenya shillings',
-    intro: 'We are finalising our plans. Start free today, and we will tell you before any paid plan begins.',
-    comingSoon: 'Price coming soon',
-    start: 'Unlock free trial',
-    ask: 'Ask about pricing on WhatsApp',
   },
 };

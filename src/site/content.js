@@ -7,9 +7,12 @@
  *
  * Design: design-reference/landing-reference.dc.html
  */
-import { APP_PATHS, LOCALES, SITE } from './config.js';
+import { APP_PATHS, LOCALES, PRICING, SITE } from './config.js';
 import { copyFor } from './copy/index.js';
 import { LOCALE_CODES, PAGES, homePath, isIndexable, localePath } from './pages.js';
+import {
+  ctaLabel, farmToday, formatKes, foundingOfferOpen, subscriptionsLive as subscriptionsLiveFor, tierFigures,
+} from './subscriptions.js';
 
 /**
  * @typedef {{ label: string, href: string }} Link
@@ -24,15 +27,7 @@ import { LOCALE_CODES, PAGES, homePath, isIndexable, localePath } from './pages.
  *   source?: string,
  * }} Photo  A photo in public/ (`source`, default images/<name>.jpg). `npm run images` writes its `widths` variants to public/images/landing/.
  * @typedef {{ quote: string, name: string, location: string, herd: string }} Testimonial
- * @typedef {{
- *   name: string,
- *   audience: string,
- *   price?: number | null,
- *   period: string,
- *   features: string[],
- *   highlighted: boolean,
- * }} Plan  `price` is the monthly price in KES. Leave it out (or null) while undecided.
- * @typedef {{ title: string, text: string, icon: string, tone?: 'danger' }} FeatureCard
+ * @typedef {{ title: string, text: string, icon?: string, tone?: 'danger', href?: string }} FeatureCard
  */
 
 /** Pairs structure entries with their text entries by position. */
@@ -60,20 +55,8 @@ const screen = (file) => ({ name: `showcase-${file}`, source: `images/showcase/$
 export const SHOWCASE_SCREENS = ['milklog', 'trend', 'buyers', 'herd', 'feed', 'goals'].map(screen);
 const screens = (...files) => files.map((file) => SHOWCASE_SCREENS.find((item) => item.name === `showcase-${file}`));
 
-/**
- * Plans, in the order the copy lists them. Prices are not decided yet: a plan without a price
- * shows the "Price coming soon" tag and is left out of the JSON-LD offers. Adding `price: 1500`
- * to a plan is the only change needed to publish it.
- * @type {Array<{ highlighted: boolean, price?: number | null }>}
- */
-export const PLANS = [
-  { highlighted: false },
-  { highlighted: true },
-  { highlighted: false },
-];
-
 // The landing page's section anchors, used by the header and footer links.
-const SECTION = { features: 'features', product: 'product', stories: 'stories', pricing: 'pricing', faq: 'faq' };
+const SECTION = { features: 'features', product: 'product', stories: 'stories', faq: 'faq' };
 
 // "Your whole farm on one screen": fixed sample figures, never farm data.
 const DASHBOARD_SAMPLE = {
@@ -106,16 +89,49 @@ const DASHBOARD_SAMPLE = {
   ],
 };
 
-const HERO_ICONS = ['devices', 'wifi-off', 'users'];
-const PROBLEM_CARDS = [{ icon: 'notebook-pen' }, { icon: 'hand-coins' }, { icon: 'flame', tone: 'danger' }];
+/** The outcome pages the home page's outcome strip links to, card by card. */
+export const OUTCOME_PAGES = ['milkRecords', 'milkDropAlerts', 'milkSafety', 'milkSales', 'breedingRecords', 'farmWorkers'];
 const SHOWCASE_TABS = [
   { id: 'milk', icon: 'milk', screens: screens('milklog', 'trend') },
   { id: 'money', icon: 'wallet', screens: screens('buyers') },
   { id: 'herd', icon: 'flame', screens: screens('herd') },
   { id: 'feed', icon: 'wheat', screens: screens('feed', 'goals') },
 ];
-const MORE_FEATURE_CARDS = [{ icon: 'wifi-off' }, { icon: 'shield-check' }, { icon: 'calculator' }, { icon: 'users' }];
 const STEP_CARDS = [{ icon: 'user-plus' }, { icon: 'clipboard-list' }, { icon: 'milk' }];
+
+/**
+ * The pricing page: the tiers with their formatted figures, the terms under them, and the
+ * founding offer while it is open on `today`. Every amount comes from PRICING (config.js).
+ */
+const pricingContent = (text, start, today, prices) => ({
+  tiers: prices.tiers.map(tierFigures).map((tier) => ({
+    id: tier.id,
+    name: text.tiers[tier.id],
+    animals: text.animals(tier.minCows, tier.maxCows),
+    monthly: text.monthly(formatKes(tier.monthly)),
+    yearly: text.yearly(formatKes(tier.yearly), tier.monthsFree),
+    perDay: text.perDay(formatKes(tier.perDay)),
+    offer: { name: text.tiers[tier.id], price: tier.monthly },
+  })),
+  terms: text.terms(prices.trialDays),
+  founding: foundingOfferOpen(prices.founding, today) ? { title: text.founding.title, text: text.founding.text(prices.founding) } : null,
+  start,
+});
+
+/**
+ * The FAQ as shown: the general answers, then the ones about cost and payment while
+ * subscriptions are live (their figures from `prices`), then the rest. The FAQPage JSON-LD and
+ * llms.txt use this same list.
+ * @returns {Array<{ q: string, a: string }>}
+ */
+export const faqItems = (faqCopy, live, prices = PRICING) => {
+  const figures = { monthly: prices.tiers.map((tier) => formatKes(tier.monthly)), trialDays: prices.trialDays };
+  return [
+    ...faqCopy.items,
+    ...(subscriptionsLiveFor(live) ? faqCopy.subscriptionItems.map(({ q, a }) => ({ q, a: a(figures) })) : []),
+    ...faqCopy.moreItems,
+  ];
+};
 
 /** Contact links, built once from SITE. `email` is null while SITE.email is empty. */
 const contactLinks = (text) => ({
@@ -137,19 +153,32 @@ const languageLinks = (page, locale, publishedLocales) => LOCALE_CODES
  * The content of one page in one language.
  * @param {import('./pages.js').Page} page
  * @param {string} locale
- * @param {{ publishedLocales?: readonly string[], pages?: readonly import('./pages.js').Page[] }} [options]
+ * @param {{
+ *   publishedLocales?: readonly string[],
+ *   pages?: readonly import('./pages.js').Page[],
+ *   subscriptionsLive?: boolean,
+ *   today?: string,
+ *   prices?: typeof PRICING,
+ * }} [options]  For tests: `subscriptionsLive` overrides SUBSCRIPTIONS_LIVE, `prices` PRICING
+ *   (config.js), and `today` (YYYY-MM-DD) the build day the founding offer is checked against.
  */
-export function pageContent(page, locale, { publishedLocales, pages: allPages = PAGES } = {}) {
+export function pageContent(page, locale, {
+  publishedLocales, pages: allPages = PAGES, subscriptionsLive, today = farmToday(), prices = PRICING,
+} = {}) {
   const { site, landing, pages } = copyFor(locale);
   const onHome = page.path === '/';
   const home = homePath(locale);
   const anchor = (id) => (onHome ? `#${id}` : `${home}#${id}`);
   const contact = contactLinks(site.contact);
-  const start = { label: site.header.start, href: APP_PATHS.register };
+  const start = { label: ctaLabel(site, subscriptionsLive), href: APP_PATHS.register };
   const login = { label: site.header.login, href: APP_PATHS.login };
   const demo = { label: site.demo, action: 'demo' };
   const photo = (key) => ({ ...PHOTOS[key], alt: site.photos[key] });
+  const live = subscriptionsLiveFor(subscriptionsLive);
   const publishedContentPages = allPages.filter((other) => other.template === 'content' && isIndexable(other, locale, publishedLocales));
+  // The pricing page joins the header and footer once it is published (SUBSCRIPTIONS_LIVE).
+  const pricingPage = allPages.find((other) => other.template === 'pricing');
+  const pricingLink = pricingPage && isIndexable(pricingPage, locale, publishedLocales) ? [{ label: site.nav.pricing, href: localePath(pricingPage, locale) }] : [];
 
   return {
     page,
@@ -169,7 +198,7 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
       links: [
         { label: site.nav.features, href: anchor(SECTION.features) },
         { label: site.nav.stories, href: anchor(SECTION.stories) },
-        { label: site.nav.pricing, href: anchor(SECTION.pricing) },
+        ...pricingLink,
         { label: site.nav.faq, href: anchor(SECTION.faq) },
       ],
       languages: languageLinks(page, locale, publishedLocales),
@@ -178,10 +207,16 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
     },
 
     hero: {
-      ...landing.hero,
+      title: landing.hero.title,
+      intro: landing.hero.intro,
+      note: live ? landing.hero.liveNote : null,
       start,
-      highlights: zip('landing.hero.highlights', HERO_ICONS, landing.hero.highlights, (icon, text) => ({ icon, text })),
     },
+
+    outcomes: zip('landing.outcomes', OUTCOME_PAGES, landing.outcomes, (id, text) => ({
+      ...text,
+      href: localePath(allPages.find((other) => other.id === id), locale),
+    })),
     heroPhoto: photo('hero'),
 
     dashboardPreview: {
@@ -219,11 +254,6 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
       },
     },
 
-    problems: {
-      title: landing.problems.title,
-      items: zip('landing.problems.items', PROBLEM_CARDS, landing.problems.items, (card, text) => ({ icon: card.icon, ...text, ...(card.tone && { tone: card.tone }) })),
-    },
-
     showcase: {
       title: landing.showcase.title,
       intro: landing.showcase.intro,
@@ -239,17 +269,14 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
       })),
     },
 
-    moreFeatures: {
-      title: landing.moreFeatures.title,
-      items: zip('landing.moreFeatures.items', MORE_FEATURE_CARDS, landing.moreFeatures.items, (card, text) => ({ icon: card.icon, ...text })),
-    },
-
     steps: {
       title: landing.steps.title,
       items: zip('landing.steps.items', STEP_CARDS, landing.steps.items, (card, text) => ({ icon: card.icon, ...text })),
     },
 
-    faq: landing.faq,
+    faq: { title: landing.faq.title, items: faqItems(landing.faq, live, prices) },
+
+    pricing: page.template === 'pricing' ? pricingContent(pages.pricing, start, today, prices) : null,
 
     testimonials: {
       eyebrow: landing.testimonials.eyebrow,
@@ -260,17 +287,11 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
     },
     testimonialsPhoto: photo('testimonials'),
 
-    plans: zip('landing.plans', PLANS, landing.plans, (plan, text) => ({ ...text, ...plan })),
-    pricing: {
-      ...landing.pricing,
-      start: { label: landing.pricing.start, href: APP_PATHS.register },
-      ask: { label: landing.pricing.ask, href: contact.whatsapp.href },
-    },
-
     closingCta: {
       title: site.closingCta.title,
-      intro: site.closingCta.intro,
-      start: { label: site.closingCta.start, href: APP_PATHS.register },
+      // The home page closes on the price line once subscriptions are live.
+      intro: onHome && live ? landing.liveClosing : site.closingCta.intro,
+      start,
       chat: { label: site.closingCta.chat, href: contact.whatsapp.href },
     },
     ctaPhoto: photo('cta'),
@@ -285,7 +306,7 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
             { label: site.footer.product.features, href: anchor(SECTION.features) },
             { label: site.footer.product.dashboard, href: anchor(SECTION.product) },
             { label: site.footer.product.stories, href: anchor(SECTION.stories) },
-            { label: site.footer.product.pricing, href: anchor(SECTION.pricing) },
+            ...pricingLink,
             { label: site.footer.product.faq, href: anchor(SECTION.faq) },
             ...publishedContentPages.map((other) => ({ label: pages[other.id].navLabel, href: localePath(other, locale) })),
           ],
@@ -293,7 +314,7 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
         {
           title: site.footer.getStarted.title,
           links: [
-            { label: site.footer.getStarted.start, href: APP_PATHS.register },
+            start,
             demo,
             { label: site.footer.getStarted.login, href: APP_PATHS.login },
           ],
