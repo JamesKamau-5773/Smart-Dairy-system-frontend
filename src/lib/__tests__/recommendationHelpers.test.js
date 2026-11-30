@@ -42,14 +42,14 @@ describe('offline queue and expired sessions', () => {
 
     // The first refusal stops the run: the second change isn't sent into the same 401.
     expect(request).toHaveBeenCalledTimes(1);
-    expect(entries[0].status).toBe('AWAITING_SIGN_IN');
+    expect(entries[0]).toMatchObject({ status: 'HELD', heldFor: 'SIGN_IN' });
     expect(entries[0].nextAttemptAt).toBeNull();
     expect(entries.some((entry) => entry.status === 'NEEDS_ATTENTION')).toBe(false);
 
     // Not retried on a timer while signed out.
     await offlineQueue.flush();
     expect(request).toHaveBeenCalledTimes(2);
-    expect((await offlineQueue.getAll())[0].status).toBe('AWAITING_SIGN_IN');
+    expect((await offlineQueue.getAll())[0]).toMatchObject({ status: 'HELD', heldFor: 'SIGN_IN' });
 
     vi.restoreAllMocks();
     for (const entry of await offlineQueue.getAll()) await offlineQueue.remove(entry.id);
@@ -61,9 +61,9 @@ describe('offline queue and expired sessions', () => {
     await offlineQueue.enqueue({ cowId: 'C-1', volume: 4, session: 'morning', milkingDate: '2026-06-02' });
     const request = vi.spyOn(apiClient, 'request').mockRejectedValueOnce(sessionEnded()).mockResolvedValue({ data: {} });
     await offlineQueue.flush();
-    expect((await offlineQueue.getAll())[0].status).toBe('AWAITING_SIGN_IN');
+    expect((await offlineQueue.getAll())[0]).toMatchObject({ status: 'HELD', heldFor: 'SIGN_IN' });
 
-    await offlineQueue.resumeAfterSignIn();
+    await offlineQueue.resumeHeld({ id: 7, subscription: null });
 
     expect(request).toHaveBeenCalledTimes(2);
     expect(await offlineQueue.getAll()).toHaveLength(0);

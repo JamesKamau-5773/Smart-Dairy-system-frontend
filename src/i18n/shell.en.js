@@ -108,9 +108,18 @@ export const shellCopy = {
       : `${count} saved changes couldn’t be sent and need your attention.`),
     sending: (count) => `Back online. Sending ${count} saved ${count === 1 ? 'change' : 'changes'}…`,
     queued: (count) => `Waiting to send ${count} saved ${count === 1 ? 'change' : 'changes'}…`,
-    signInToSave: (count) => (count === 1
-      ? '1 saved change is waiting for you to sign in. Sign in to save it.'
-      : `${count} saved changes are waiting for you to sign in. Sign in to save them.`),
+    // Held changes by reason (HOLD_REASON); never "needs attention".
+    held: {
+      SIGN_IN: (count) => (count === 1
+        ? '1 saved change is waiting for you to sign in. Sign in to save it.'
+        : `${count} saved changes are waiting for you to sign in. Sign in to save them.`),
+      SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
+        ? '1 saved change is kept on this phone. Verify your phone to save it.'
+        : `${count} saved changes are kept on this phone. Verify your phone to save them.`),
+      SUBSCRIPTION_READ_ONLY: (count) => (count === 1
+        ? '1 saved change is kept on this phone until the farm’s subscription is renewed.'
+        : `${count} saved changes are kept on this phone until the farm’s subscription is renewed.`),
+    },
     review: 'Review',
   },
 

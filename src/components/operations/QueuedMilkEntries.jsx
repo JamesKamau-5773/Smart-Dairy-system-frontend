@@ -54,7 +54,7 @@ export default function QueuedMilkEntries() {
                 </span>
               ) : (
                 <span className="inline-flex items-center rounded-badge border border-warning-500/40 bg-warning-50 px-2 py-1 text-badge text-ink">
-                  {row.awaitingSignIn ? commonCopy.queue.signInToSave : copy.notSent}
+                  {row.heldFor ? commonCopy.queue.held[row.heldFor]?.badge ?? copy.notSent : copy.notSent}
                 </span>
               )}
             </div>

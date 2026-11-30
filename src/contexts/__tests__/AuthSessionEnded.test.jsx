@@ -20,7 +20,7 @@ vi.mock('../../lib/sessionStore', () => ({
   readActiveSession: vi.fn(() => null),
 }));
 
-const queue = vi.hoisted(() => ({ resumeAfterSignIn: vi.fn(async () => ({ synced: 0 })) }));
+const queue = vi.hoisted(() => ({ resumeHeld: vi.fn(async () => ({ synced: 0 })) }));
 vi.mock('../../lib/offlineQueue', () => ({ default: queue }));
 
 const savedSession = { id: 7, name: 'Wanjiru', role: 'FARMER', tenant_id: 'tenant_1', farm_id: 'f1', token: 'saved-token' };
@@ -68,7 +68,7 @@ describe('a session the backend ended (401 UNAUTHENTICATED)', () => {
   });
 
   it('sends the changes that waited for a sign-in once the server confirms the session', () => {
-    expect(queue.resumeAfterSignIn).toHaveBeenCalled();
+    expect(queue.resumeHeld).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }));
   });
 });
 

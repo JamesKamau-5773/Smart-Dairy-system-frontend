@@ -8,14 +8,36 @@ const store = localforage.createInstance({
 
 /**
  * Where a queued change stands. PENDING is sent on the next flush (once its retry time comes);
- * AWAITING_SIGN_IN was refused because the session ended (401) and waits, untouched, until the
- * farmer signs in again; NEEDS_ATTENTION was refused for its content and needs the farmer.
+ * HELD was refused for a reason that is not the change's (`heldFor`, HOLD_REASON) and waits on
+ * this phone, untried and with its Idempotency-Key, until that reason is gone; NEEDS_ATTENTION
+ * was refused for its content and needs the farmer.
  */
 export const QUEUE_STATUS = Object.freeze({
   PENDING: 'PENDING',
-  AWAITING_SIGN_IN: 'AWAITING_SIGN_IN',
+  HELD: 'HELD',
   NEEDS_ATTENTION: 'NEEDS_ATTENTION',
 });
+
+/**
+ * Why a HELD change waits. SIGN_IN: the session ended (401), released once the server accepts a
+ * session again. The subscription reasons are the backend's codes for a view-only farm (402
+ * SUBSCRIPTION_READ_ONLY, 403 SUBSCRIPTION_NOT_STARTED), released once a session read shows the
+ * farm writable. Both refusals come before idempotency, so the same key saves it once.
+ */
+export const HOLD_REASON = Object.freeze({
+  SIGN_IN: 'SIGN_IN',
+  SUBSCRIPTION_READ_ONLY: 'SUBSCRIPTION_READ_ONLY',
+  SUBSCRIPTION_NOT_STARTED: 'SUBSCRIPTION_NOT_STARTED',
+});
+
+// Changes stored before HELD existed waited for a sign-in under their own status.
+const LEGACY_AWAITING_SIGN_IN = 'AWAITING_SIGN_IN';
+const readEntry = (entry) => (entry?.status === LEGACY_AWAITING_SIGN_IN
+  ? { ...entry, status: QUEUE_STATUS.HELD, heldFor: HOLD_REASON.SIGN_IN }
+  : entry);
+
+/** The reason a change is held, or null when it is not held. */
+export const heldReason = (entry) => (entry?.status === QUEUE_STATUS.HELD ? (entry.heldFor ?? HOLD_REASON.SIGN_IN) : null);
 
 function emitUpdated() {
   window.dispatchEvent(new CustomEvent('offlineQueue:updated'));
@@ -89,7 +111,7 @@ export async function getAll({ allScopes = false } = {}) {
   const entries = [];
   const scope = activeScope();
   await store.iterate((entry) => {
-    if (allScopes || matchesScope(entry, scope)) entries.push(entry);
+    if (allScopes || matchesScope(entry, scope)) entries.push(readEntry(entry));
   });
   return entries.sort((left, right) => left.createdAt.localeCompare(right.createdAt));
 }

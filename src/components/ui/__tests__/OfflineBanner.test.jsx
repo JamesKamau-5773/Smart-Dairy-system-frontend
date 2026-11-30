@@ -62,6 +62,30 @@ describe('OfflineBanner', () => {
     render(<OfflineBanner />);
     expect(await screen.findByText(/1 saved change couldn’t be sent and needs your attention/)).toBeTruthy();
   });
+
+  it('keeps a change held for NOT_STARTED as "verify your phone", never needing attention', async () => {
+    const id = await offlineQueue.enqueue({ cowId: 'C-1', volume: 4, session: 'morning', milkingDate: '2026-06-02' });
+    const [entry] = (await offlineQueue.getAll()).filter((item) => item.id === id);
+    const { update } = await import('../../../lib/offlineMutationStore');
+    await update({ ...entry, status: 'HELD', heldFor: 'SUBSCRIPTION_NOT_STARTED', lastError: { status: 403, code: 'SUBSCRIPTION_NOT_STARTED' } });
+
+    render(<OfflineBanner />);
+    expect(await screen.findByText(/1 saved change is kept on this phone\. Verify your phone to save it\./)).toBeTruthy();
+    expect(screen.queryByText(/needs your attention/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Review/ }));
+    expect(await screen.findByText('Not sent yet: it is sent once the farm owner’s phone number is verified.')).toBeTruthy();
+  });
+
+  it('names a change stored before HELD existed (AWAITING_SIGN_IN) as waiting for a sign-in', async () => {
+    const id = await offlineQueue.enqueue({ cowId: 'C-1', volume: 4, session: 'morning', milkingDate: '2026-06-02' });
+    const [entry] = (await offlineQueue.getAll()).filter((item) => item.id === id);
+    const { update } = await import('../../../lib/offlineMutationStore');
+    await update({ ...entry, status: 'AWAITING_SIGN_IN' });
+
+    render(<OfflineBanner />);
+    expect(await screen.findByText(/1 saved change is waiting for you to sign in/)).toBeTruthy();
+  });
 });
 
 describe('OfflineQueueInspector removal', () => {

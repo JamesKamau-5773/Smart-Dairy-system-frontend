@@ -17,9 +17,10 @@ const isSessionRejected = (error) => [401, 403].includes(error?.response?.status
 // Reading /me again when the app comes back to the front, at most this often.
 const FOCUS_REFRESH_MIN_MS = 30 * 1000;
 
-// The server accepted a session again: changes that waited for a sign-in are sent now.
-const resumeQueuedChanges = () => {
-  offlineQueue.resumeAfterSignIn().catch((error) => reportError(error, { where: 'AuthContext.resumeQueuedChanges' }));
+// The server answered with a session: held changes whose reason is gone (a sign-in, or a farm
+// that is writable again) are sent now.
+const resumeQueuedChanges = (user) => {
+  offlineQueue.resumeHeld(user).catch((error) => reportError(error, { where: 'AuthContext.resumeQueuedChanges' }));
 };
 
 export function AuthProvider({ children }) {
@@ -69,7 +70,7 @@ export function AuthProvider({ children }) {
     setExpiredReason(null);
     setEndedReason(null);
     setConfirmUnreachable(false);
-    resumeQueuedChanges();
+    resumeQueuedChanges(user);
     return user;
   };
   const adoptRef = useRef(adoptSession);
