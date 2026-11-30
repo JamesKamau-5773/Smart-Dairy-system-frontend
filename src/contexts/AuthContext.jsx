@@ -4,7 +4,7 @@ import { authApi, normalizeSessionUser } from '../lib/backendApi';
 import { clearSession, loadSession, saveSession } from '../lib/sessionStore';
 import { tenantRef } from '../lib/tenantRef';
 import { describeAuthError, getAuthErrorMessage } from '../lib/authErrorMessages';
-import { ACCESS_REFUSED_EVENT, isTenantReason, SESSION_EXPIRED_EVENT, TENANT_MISMATCH_REASON } from '../lib/sessionEvents';
+import { ACCESS_REFUSED_EVENT, isTenantReason, SESSION_EXPIRED_EVENT, SUBSCRIPTION_REFUSED_EVENT, TENANT_MISMATCH_REASON } from '../lib/sessionEvents';
 import { getApiErrorDetails } from '../lib/apiErrors';
 import offlineQueue from '../lib/offlineQueue';
 import { setFarmTimeZone, setFarmToday } from '../lib/localDate';
@@ -103,20 +103,29 @@ export function AuthProvider({ children }) {
   // A refused action. The backend says when it was sent for a farm that is no longer the
   // session's (BR-036): the farm-unavailable sheet says so, and reads /me when the farmer goes on.
   // Any other refusal may mean the account's access changed: read /me again (one read at a time).
+  // A view-only farm's refusal (SUBSCRIPTION_READ_ONLY / _NOT_STARTED) reads /me too, so the
+  // farm's state is shown; it is never a permission problem.
   useEffect(() => {
     let inFlight = null;
-    const onRefused = (event) => {
-      if (event?.detail?.reason === TENANT_MISMATCH_REASON) {
-        setFarmUnavailable(true);
-        return;
-      }
+    const refresh = () => {
       inFlight ??= Promise.resolve(refreshRef.current?.())
         // Offline or refused: the saved session stands (a 401 ends it through its own event).
         .catch(() => {})
         .finally(() => { inFlight = null; });
     };
+    const onRefused = (event) => {
+      if (event?.detail?.reason === TENANT_MISMATCH_REASON) {
+        setFarmUnavailable(true);
+        return;
+      }
+      refresh();
+    };
     window.addEventListener(ACCESS_REFUSED_EVENT, onRefused);
-    return () => window.removeEventListener(ACCESS_REFUSED_EVENT, onRefused);
+    window.addEventListener(SUBSCRIPTION_REFUSED_EVENT, refresh);
+    return () => {
+      window.removeEventListener(ACCESS_REFUSED_EVENT, onRefused);
+      window.removeEventListener(SUBSCRIPTION_REFUSED_EVENT, refresh);
+    };
   }, []);
 
   // What the account may do (/me `capabilities`, page access) can change on the server while the

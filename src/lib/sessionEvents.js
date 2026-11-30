@@ -22,3 +22,8 @@ export const DEMO_REFUSED_EVENT = 'auth:demo-refused';
 // Fired by both API clients when the backend refuses a request for the platform admin:
 // `detail.code` is 'PLATFORM_SCOPE' (a farm route) or 'MFA_REQUIRED' (two-factor not passed).
 export const PLATFORM_REFUSED_EVENT = 'auth:platform-refused';
+
+// Fired by both API clients when the backend refuses a write because the farm is view-only
+// (402 SUBSCRIPTION_READ_ONLY, 403 SUBSCRIPTION_NOT_STARTED). `detail.code` is the backend's code.
+// AuthProvider reads /me again, so the app shows the farm's current state.
+export const SUBSCRIPTION_REFUSED_EVENT = 'auth:subscription-refused';

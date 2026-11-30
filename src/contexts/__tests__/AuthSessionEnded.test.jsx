@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../AuthContext';
 import { authApi } from '../../lib/backendApi';
 import { clearSession, loadSession } from '../../lib/sessionStore';
-import { ACCESS_REFUSED_EVENT, SESSION_EXPIRED_EVENT } from '../../lib/sessionEvents';
+import { ACCESS_REFUSED_EVENT, SESSION_EXPIRED_EVENT, SUBSCRIPTION_REFUSED_EVENT } from '../../lib/sessionEvents';
 
 void React;
 
@@ -98,6 +98,30 @@ describe('a refused action (403 FORBIDDEN)', () => {
     await waitFor(() => expect(authApi.me.mock.calls.length).toBe(callsBefore + 1));
     expect(await screen.findByText('signed in to tenant_2')).toBeTruthy();
     expect(screen.getByText('farm ok')).toBeTruthy();
+  });
+});
+
+describe('a view-only farm’s refusal (402 SUBSCRIPTION_READ_ONLY, 403 SUBSCRIPTION_NOT_STARTED)', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    loadSession.mockResolvedValue(savedSession);
+    authApi.me.mockResolvedValue(savedSession);
+    render(<AuthProvider><Probe /></AuthProvider>);
+    await screen.findByText('signed in to tenant_1');
+  });
+  afterEach(cleanup);
+
+  it.each(['SUBSCRIPTION_NOT_STARTED', 'SUBSCRIPTION_READ_ONLY'])('reads /me (one read at a time) for %s, and never treats it as a lost farm or session', async (code) => {
+    const callsBefore = authApi.me.mock.calls.length;
+    // Two writes refused at once: one read of /me.
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent(SUBSCRIPTION_REFUSED_EVENT, { detail: { code } }));
+      window.dispatchEvent(new CustomEvent(SUBSCRIPTION_REFUSED_EVENT, { detail: { code } }));
+    });
+
+    await waitFor(() => expect(authApi.me.mock.calls.length).toBe(callsBefore + 1));
+    expect(screen.getByText('farm ok')).toBeTruthy();
+    expect(screen.getByText('no sheet')).toBeTruthy();
   });
 });
 
