@@ -2,13 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INDEXNOW_KEY, SITE } from '../config.js';
-import { PHOTOS, PLANS, SHOWCASE_SCREENS, pageContent } from '../content.js';
+import { PHOTOS, SHOWCASE_SCREENS, pageContent } from '../content.js';
 import { buildJsonLd } from '../jsonLd.js';
 import { PAGES, allVersions, outputFile, pageUrl } from '../pages.js';
 import { photoVariants } from '../parts/picture.js';
 import { renderDocument } from '../renderDocument.js';
 import { faq } from '../sections/faq.js';
-import { pricing } from '../sections/pricing.js';
 import { siteFooter } from '../sections/siteFooter.js';
 import { testimonials } from '../sections/testimonials.js';
 import { fontPreloads, inlineStylesheets, sitePlugin } from '../sitePlugin.js';
@@ -27,7 +26,6 @@ const types = (html) => jsonLdOf(html)['@graph'].map((node) => node['@type']);
 const BOTH = { publishedLocales: ['en', 'sw'] };
 
 afterEach(() => {
-  PLANS.forEach((plan) => { delete plan.price; });
   SITE.email = '';
 });
 
@@ -114,7 +112,7 @@ describe('every public page', () => {
 describe('home page', () => {
   it('has the sections in the approved order', () => {
     const html = render();
-    const order = ['id="top"', 'id="product"', 'problems-title', 'id="features"', 'more-features-title', 'steps-title', 'id="faq"', 'id="stories"', 'id="pricing"', 'cta-title'];
+    const order = ['id="top"', 'id="product"', 'problems-title', 'id="features"', 'more-features-title', 'steps-title', 'id="faq"', 'id="stories"', 'cta-title'];
     const positions = order.map((marker) => html.indexOf(marker));
     expect(positions.every((position) => position > -1)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -231,31 +229,13 @@ function escapeQuote(text) {
   return text.replace(/"/g, '&quot;');
 }
 
-describe('pricing', () => {
-  it('shows "Price coming soon" and no amount while plans have no price', () => {
-    const { pricing: copy, plans } = content();
-    const html = pricing({ copy, plans });
-    expect(count(html, /<article/g)).toBe(PLANS.length);
-    expect(count(html, new RegExp(copy.comingSoon, 'g'))).toBe(PLANS.length);
-    expect(html).not.toContain('KSh');
-  });
-
-  it('shows a KSh amount once a plan has a price', () => {
-    PLANS[1].price = 1500;
-    const { pricing: copy, plans } = content();
-    const html = pricing({ copy, plans });
-    expect(html).toContain('KSh 1,500');
-    expect(count(html, new RegExp(copy.comingSoon, 'g'))).toBe(PLANS.length - 1);
-  });
-});
-
 describe('contact details and actions', () => {
   it('builds every phone and WhatsApp link from SITE', () => {
     const html = render();
     const { contact } = content();
     expect(occurrences(html, 'href="tel:')).toBe(occurrences(html, `href="${contact.phone.href}"`));
     expect(occurrences(html, 'href="https://wa.me/')).toBe(occurrences(html, `href="${contact.whatsapp.href}"`));
-    expect(occurrences(html, `href="${contact.whatsapp.href}"`)).toBe(4); // top bar, pricing, closing CTA, footer
+    expect(occurrences(html, `href="${contact.whatsapp.href}"`)).toBe(3); // top bar, closing CTA, footer
   });
 
   it('shows no email anywhere while SITE.email is empty', () => {
@@ -334,12 +314,8 @@ describe('schema.org JSON-LD', () => {
     expect(JSON.stringify(buildJsonLd(content()))).not.toMatch(/aggregateRating|"review"/i);
   });
 
-  it('omits offers until plans have prices, then lists only priced plans in KES', () => {
+  it('claims no offers while subscriptions are not live', () => {
     expect(graphNode('SoftwareApplication')).not.toHaveProperty('offers');
-    PLANS[1].price = 1500;
-    expect(graphNode('SoftwareApplication').offers).toEqual([
-      expect.objectContaining({ '@type': 'Offer', name: 'Farm', price: 1500, priceCurrency: 'KES', url: 'https://www.maziwasmart.co.ke/#pricing' }),
-    ]);
   });
 
   it('is valid JSON inside the rendered page and cannot close its script tag', () => {

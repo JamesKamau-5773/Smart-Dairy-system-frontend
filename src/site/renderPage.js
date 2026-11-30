@@ -4,7 +4,6 @@ import { dashboardPreview } from './sections/dashboardPreview.js';
 import { faq } from './sections/faq.js';
 import { hero } from './sections/hero.js';
 import { moreFeatures } from './sections/moreFeatures.js';
-import { pricing } from './sections/pricing.js';
 import { problems } from './sections/problems.js';
 import { showcase } from './sections/showcase.js';
 import { siteFooter } from './sections/siteFooter.js';
@@ -23,7 +22,6 @@ const landingMain = (content) => [
   steps(content.steps),
   faq(content.faq),
   testimonials({ copy: content.testimonials, photo: content.testimonialsPhoto }),
-  pricing({ copy: content.pricing, plans: content.plans }),
   closingCta({ copy: content.closingCta, photo: content.ctaPhoto }),
 ];
 

@@ -40,8 +40,6 @@ const website = (lang) => ({
 
 // The app itself is bilingual, whichever language the page is in.
 const softwareApplication = (content) => {
-  const homeUrl = pageUrl(content.page, content.locale);
-  const pricedPlans = content.plans.filter((plan) => plan.price != null);
   return {
     '@type': 'SoftwareApplication',
     '@id': `${SITE.url}/#software`,
@@ -55,15 +53,6 @@ const softwareApplication = (content) => {
     inLanguage: Object.values(LOCALES).map((locale) => locale.htmlLang),
     areaServed: { '@type': 'Country', name: 'Kenya' },
     publisher: { '@id': ORGANIZATION_ID },
-    ...(pricedPlans.length > 0 && {
-      offers: pricedPlans.map((plan) => ({
-        '@type': 'Offer',
-        name: plan.name,
-        price: plan.price,
-        priceCurrency: 'KES',
-        url: `${homeUrl}#pricing`,
-      })),
-    }),
   };
 };
 
@@ -81,7 +70,7 @@ const faqPage = (content) => ({
 /**
  * schema.org structured data for a page, built only from its content so search results match
  * the visible page. Every page: Organization and WebSite. The home page (the only page with
- * the product description, plans and FAQ) adds SoftwareApplication and FAQPage. No ratings or
+ * the product description and FAQ) adds SoftwareApplication and FAQPage. No ratings or
  * reviews are claimed.
  * @param {ReturnType<typeof import('./content.js').pageContent>} content
  */

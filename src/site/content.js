@@ -10,6 +10,7 @@
 import { APP_PATHS, LOCALES, SITE } from './config.js';
 import { copyFor } from './copy/index.js';
 import { LOCALE_CODES, PAGES, homePath, isIndexable, localePath } from './pages.js';
+import { ctaLabel } from './subscriptions.js';
 
 /**
  * @typedef {{ label: string, href: string }} Link
@@ -24,14 +25,6 @@ import { LOCALE_CODES, PAGES, homePath, isIndexable, localePath } from './pages.
  *   source?: string,
  * }} Photo  A photo in public/ (`source`, default images/<name>.jpg). `npm run images` writes its `widths` variants to public/images/landing/.
  * @typedef {{ quote: string, name: string, location: string, herd: string }} Testimonial
- * @typedef {{
- *   name: string,
- *   audience: string,
- *   price?: number | null,
- *   period: string,
- *   features: string[],
- *   highlighted: boolean,
- * }} Plan  `price` is the monthly price in KES. Leave it out (or null) while undecided.
  * @typedef {{ title: string, text: string, icon: string, tone?: 'danger' }} FeatureCard
  */
 
@@ -60,20 +53,8 @@ const screen = (file) => ({ name: `showcase-${file}`, source: `images/showcase/$
 export const SHOWCASE_SCREENS = ['milklog', 'trend', 'buyers', 'herd', 'feed', 'goals'].map(screen);
 const screens = (...files) => files.map((file) => SHOWCASE_SCREENS.find((item) => item.name === `showcase-${file}`));
 
-/**
- * Plans, in the order the copy lists them. Prices are not decided yet: a plan without a price
- * shows the "Price coming soon" tag and is left out of the JSON-LD offers. Adding `price: 1500`
- * to a plan is the only change needed to publish it.
- * @type {Array<{ highlighted: boolean, price?: number | null }>}
- */
-export const PLANS = [
-  { highlighted: false },
-  { highlighted: true },
-  { highlighted: false },
-];
-
 // The landing page's section anchors, used by the header and footer links.
-const SECTION = { features: 'features', product: 'product', stories: 'stories', pricing: 'pricing', faq: 'faq' };
+const SECTION = { features: 'features', product: 'product', stories: 'stories', faq: 'faq' };
 
 // "Your whole farm on one screen": fixed sample figures, never farm data.
 const DASHBOARD_SAMPLE = {
@@ -137,15 +118,19 @@ const languageLinks = (page, locale, publishedLocales) => LOCALE_CODES
  * The content of one page in one language.
  * @param {import('./pages.js').Page} page
  * @param {string} locale
- * @param {{ publishedLocales?: readonly string[], pages?: readonly import('./pages.js').Page[] }} [options]
+ * @param {{
+ *   publishedLocales?: readonly string[],
+ *   pages?: readonly import('./pages.js').Page[],
+ *   subscriptionsLive?: boolean,
+ * }} [options]  `subscriptionsLive` overrides SUBSCRIPTIONS_LIVE (config.js), for tests.
  */
-export function pageContent(page, locale, { publishedLocales, pages: allPages = PAGES } = {}) {
+export function pageContent(page, locale, { publishedLocales, pages: allPages = PAGES, subscriptionsLive } = {}) {
   const { site, landing, pages } = copyFor(locale);
   const onHome = page.path === '/';
   const home = homePath(locale);
   const anchor = (id) => (onHome ? `#${id}` : `${home}#${id}`);
   const contact = contactLinks(site.contact);
-  const start = { label: site.header.start, href: APP_PATHS.register };
+  const start = { label: ctaLabel(site, subscriptionsLive), href: APP_PATHS.register };
   const login = { label: site.header.login, href: APP_PATHS.login };
   const demo = { label: site.demo, action: 'demo' };
   const photo = (key) => ({ ...PHOTOS[key], alt: site.photos[key] });
@@ -169,7 +154,6 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
       links: [
         { label: site.nav.features, href: anchor(SECTION.features) },
         { label: site.nav.stories, href: anchor(SECTION.stories) },
-        { label: site.nav.pricing, href: anchor(SECTION.pricing) },
         { label: site.nav.faq, href: anchor(SECTION.faq) },
       ],
       languages: languageLinks(page, locale, publishedLocales),
@@ -260,17 +244,10 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
     },
     testimonialsPhoto: photo('testimonials'),
 
-    plans: zip('landing.plans', PLANS, landing.plans, (plan, text) => ({ ...text, ...plan })),
-    pricing: {
-      ...landing.pricing,
-      start: { label: landing.pricing.start, href: APP_PATHS.register },
-      ask: { label: landing.pricing.ask, href: contact.whatsapp.href },
-    },
-
     closingCta: {
       title: site.closingCta.title,
       intro: site.closingCta.intro,
-      start: { label: site.closingCta.start, href: APP_PATHS.register },
+      start,
       chat: { label: site.closingCta.chat, href: contact.whatsapp.href },
     },
     ctaPhoto: photo('cta'),
@@ -285,7 +262,6 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
             { label: site.footer.product.features, href: anchor(SECTION.features) },
             { label: site.footer.product.dashboard, href: anchor(SECTION.product) },
             { label: site.footer.product.stories, href: anchor(SECTION.stories) },
-            { label: site.footer.product.pricing, href: anchor(SECTION.pricing) },
             { label: site.footer.product.faq, href: anchor(SECTION.faq) },
             ...publishedContentPages.map((other) => ({ label: pages[other.id].navLabel, href: localePath(other, locale) })),
           ],
@@ -293,7 +269,7 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
         {
           title: site.footer.getStarted.title,
           links: [
-            { label: site.footer.getStarted.start, href: APP_PATHS.register },
+            start,
             demo,
             { label: site.footer.getStarted.login, href: APP_PATHS.login },
           ],
