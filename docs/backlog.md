@@ -11,6 +11,14 @@ came from. Larger work and anything the backend must do first lives in BACKEND_R
 - **Demo banner "Create your free farm" joins the trial-wording change.** Reword it together
   with the other trial wording.
 
+## Subscriptions (Phase 2b follow-up)
+
+- **Gate all write forms by subscription view-only state app-wide.** Today only the actions in
+  `capabilities` hide while the farm is `NOT_STARTED` or `READ_ONLY` (the backend drops them).
+  Other write forms (milk log, add cow, expenses, …) stay visible and are refused with the
+  subscription message; read `getSubscriptionState(user).viewOnly` (`lib/subscription.js`) to
+  hide or disable them in one place.
+
 ## Public site
 
 - **New farmer stories need consent first.** The landing page's farmer stories section is back

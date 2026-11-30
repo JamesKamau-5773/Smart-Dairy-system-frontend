@@ -1235,3 +1235,32 @@ Today the import ignores `default_role` and gives a row without a role FARMER. T
 offered a "Default role" that did nothing, so it was removed. Once the backend reads
 `default_role` as above, the frontend can offer it again, from `assignable_roles`.
 
+
+## BR-044 — The roles a user may give a staff login
+
+**Status:** Done (backend 4ed43e7, merged to `development` in cfdb87c; frontend `frontend-2b-followup`: the role pickers read `assignable_staff_roles`, the `role_page_defaults`-keys rule is removed) · **Raised:** 2026-11-30 (backend Phase 2b B3, logged here after the fact) · **Backend:** `app/services/session_payload.py` (`assignable_staff_roles`) · **Frontend:** `lib/staffOnboarding.js` (`staffLoginRoleOptions`)
+
+The staff login role choices (Add employee, Invite to app) came from the keys of the session's
+`role_page_defaults` that are staff roles, a rule the frontend had to keep in step with the
+backend's.
+
+**Contract (backend B3):** `GET /api/auth/me` and every answer that starts a session send
+`assignable_staff_roles`, sorted: the roles this user may give a staff member's login. `[]`
+without `staff.onboard`. The backend refuses any other role at those routes with
+`400 MEMBER_ROLE_NOT_ASSIGNABLE`. `role_page_defaults` still gives each role's default pages.
+
+## BR-045 — Who the farm's owner is, in the session
+
+**Status:** Agreed (backend adding it on its own branch) · **Raised:** 2026-11-30 (frontend `frontend-2b-followup`) · **Backend:** `app/services/session_payload.py`, `subscription_service.tenant_owner_id` · **Frontend:** `lib/authState.js` (`is_farm_owner` default), `lib/subscription.js` (`notStartedPrompt`), `components/plan/SubscriptionBanner.jsx`, `components/auth/PhoneVerificationBanner.jsx`
+
+While a farm is `NOT_STARTED` (Phase 2b B1) only its owner can start the trial, by verifying their
+phone. The NOT_STARTED banner sends the owner to `/verify-phone` and tells everyone else to ask the
+owner. The session does not say who the owner is, and no role or capability matches the backend's
+rule (the first account in the tenant): FARM_ADMIN has both `staff.onboard` and `subscription.pay`.
+
+**Request:** `session.account_flags.is_farm_owner` (boolean; same owner rule the backend uses for
+the trial grant), on `GET /api/auth/me` and every answer that starts a session.
+
+**Until it is sent:** everyone sees "Ask the farm owner to verify their phone number", and the
+existing phone banner stays visible, so an unverified owner is still asked to verify. Nothing is
+guessed from the role.
