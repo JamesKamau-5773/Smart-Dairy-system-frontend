@@ -135,6 +135,18 @@ export const landingCopy = {
   faq: {
     title: 'Maswali yanayoulizwa mara kwa mara', // REVIEW
     items: [
+      { q: 'Inafanya kazi bila mtandao?', a: 'Ndiyo. Rekodi maziwa na kazi nyingine bila mtandao; zinahifadhiwa kwenye akaunti yako simu yako ikiunganishwa.' }, // REVIEW
+      { q: 'Inapatikana kwa Kiswahili?', a: 'Ndiyo. Kila skrini inafanya kazi kwa Kiingereza na Kiswahili.' }, // REVIEW
+      { q: 'Wafanyakazi wangu wanaweza kuitumia?', a: 'Ndiyo. Kila mfanyakazi anapata akaunti yake ya kuingia na anaona tu kurasa unazomruhusu.' }, // REVIEW
+      { q: 'Data ya shamba langu ni ya faragha?', a: 'Rekodi zako zinaonekana kwako tu na kwa watu unaowapa ruhusa.' }, // REVIEW
+    ],
+    subscriptionItems: [
+      { q: 'Inagharimu kiasi gani?', a: ({ monthly }) => `Inategemea kundi lako: KES ${monthly[0]}, ${monthly[1]} au ${monthly[2]} kwa mwezi kwa kundi dogo, linalokua na kubwa. Kila kipengele kimejumuishwa.` }, // REVIEW
+      { q: 'Je, nahitaji kulipa ili kuanza?', a: ({ trialDays }) => `Hapana. Unapata siku ${trialDays} bure, bila kuhitaji kadi wala M-Pesa.` }, // REVIEW
+      { q: 'Nini kinatokea nisipolipia tena?', a: () => 'Shamba lako linakuwa la kusoma tu. Bado unaweza kuona rekodi zako na kupakua PDF zake; hakuna kinachofutwa. Ukilipa, kila kitu kinafunguka mara moja.' }, // REVIEW
+      { q: 'Nalipaje?', a: () => 'Kwa M-Pesa.' }, // REVIEW
+    ],
+    moreItems: [
       {
         q: 'Maziwa Smart ni nini?', // REVIEW
         a: 'Maziwa Smart ni programu ya kusimamia shamba la maziwa iliyotengenezwa kwa ajili ya wakulima wa Kenya. Inahifadhi rekodi zako za maziwa, taarifa za ng’ombe, tarehe za uzazi, lishe, wanunuzi na pesa mahali pamoja, kwenye simu au kompyuta yako.', // REVIEW
@@ -144,40 +156,12 @@ export const landingCopy = {
         a: 'Ndiyo. Gusa “Jaribu shamba la majaribio” ili utazame shamba la majaribio kwa muda, bila kufungua akaunti.', // REVIEW: must match the demo button (site.sw.js `demo`)
       },
       {
-        q: 'Inafanya kazi bila intaneti?', // REVIEW
-        a: 'Ndiyo. Unaweza kurekodi maziwa na kazi nyingine za kila siku hata mtandao ukiwa haupo. Maziwa Smart huhifadhi rekodi kwenye simu yako na kuzituma yenyewe ukirudi mtandaoni.', // REVIEW
-      },
-      {
         q: 'Je, ninahitaji kompyuta?', // REVIEW
         a: 'Hapana. Maziwa Smart inafanya kazi kwenye kivinjari cha simu janja yoyote. Unaweza kuiweka kwenye skrini ya mwanzo na kuifungua kama programu: kwenye Android kupitia menyu ya kivinjari, kwenye iPhone kupitia Share, kisha Add to Home Screen.', // REVIEW: iPhone menu names left in English, as the phone shows them
       },
       {
-        q: 'Wafanyakazi wangu wanaweza kuitumia pia?', // REVIEW
-        a: 'Ndiyo. Ongeza wakamuaji, wachungaji na makarani wako kama wafanyakazi. Kila mtu anaona tu kurasa ulizompa ruhusa.', // REVIEW
-      },
-      {
-        q: 'Inafaa kwa chama cha ushirika?', // REVIEW
-        a: 'Ndiyo. Chama cha ushirika kinaweza kuwasajili wakulima wanachama wake, na kila shamba linabaki na rekodi zake za faragha.', // REVIEW
-      },
-      {
         q: 'Naweza kumpa mnunuzi risiti?', // REVIEW
         a: 'Ndiyo. Kila malipo unayorekodi kwenye Daftari la Hesabu yana risiti unayoweza kuitazama, kuipakua kama PDF, au kuituma kutoka kwenye simu yako, kwa mfano kwenye WhatsApp.', // REVIEW: "Daftari la Hesabu" is the app's name for the Ledger
-      },
-      {
-        q: 'Data ya shamba langu iko salama?', // REVIEW
-        a: 'Rekodi za kila shamba zinatunzwa kando, na ni watu uliowaongeza kwenye shamba lako tu wanaoweza kuziona. Kila mtu anaingia kwa namba yake ya simu au barua pepe na nenosiri, au kwa Google.', // REVIEW
-      },
-      {
-        q: 'Inapatikana kwa Kiswahili?', // REVIEW
-        a: 'Ndiyo. Badilisha kati ya Kiingereza na Kiswahili kwenye skrini ya kuingia au kwenye menyu ya wasifu wako. Simu yako inakumbuka chaguo lako.', // REVIEW
-      },
-      {
-        q: 'Inagharimu kiasi gani?', // REVIEW
-        a: 'Unaweza kuanza bure leo. Tunakamilisha mipango yetu ya kulipia, na tutakujulisha kabla mpango wowote haujaanza. Tupigie au tutumie ujumbe WhatsApp ukitaka kuuliza kuhusu bei.', // REVIEW
-      },
-      {
-        q: 'Ninaanzaje?', // REVIEW
-        a: 'Fungua akaunti, ongeza ng’ombe wako, na uanze kurekodi maziwa siku hiyohiyo. Ukihitaji msaada wa kuanza, tupigie au tutumie ujumbe WhatsApp.', // REVIEW
       },
     ],
   },

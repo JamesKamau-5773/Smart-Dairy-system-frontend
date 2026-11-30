@@ -135,9 +135,24 @@ export const landingCopy = {
     ],
   },
 
+  // The FAQ: `items`, then `subscriptionItems` only while SUBSCRIPTIONS_LIVE (their answers
+  // receive the prices from PRICING, formatted), then `moreItems`. The FAQPage JSON-LD mirrors
+  // exactly what is shown.
   faq: {
     title: 'Frequently asked questions',
     items: [
+      { q: 'Does it work without network?', a: 'Yes. Record milk and other work offline; it saves to your account when your phone connects.' },
+      { q: 'Is it in Kiswahili?', a: 'Yes. Every screen works in English and Kiswahili.' },
+      { q: 'Can my workers use it?', a: 'Yes. Each worker gets their own login and sees only the pages you allow.' },
+      { q: 'Is my farm’s data private?', a: 'Your records are only visible to you and the people you give access to.' },
+    ],
+    subscriptionItems: [
+      { q: 'How much does it cost?', a: ({ monthly }) => `It depends on your herd: KES ${monthly[0]}, ${monthly[1]} or ${monthly[2]} a month for small, growing and large herds. Every feature is included.` },
+      { q: 'Do I need to pay to start?', a: ({ trialDays }) => `No. You get ${trialDays} days free, with no card or M-Pesa needed.` },
+      { q: 'What happens if I don’t renew?', a: () => 'Your farm becomes read-only. You can still see your records and download their PDFs; nothing is deleted. Paying unlocks everything at once.' },
+      { q: 'How do I pay?', a: () => 'With M-Pesa.' },
+    ],
+    moreItems: [
       {
         q: 'What is Maziwa Smart?',
         a: 'Maziwa Smart is dairy farm management software made for Kenyan farmers. It keeps your milk records, cow details, breeding dates, feed, buyers and money in one place, on your phone or computer.',
@@ -147,40 +162,12 @@ export const landingCopy = {
         a: 'Yes. Tap “Launch live demo” to look around a demo farm for a while, without creating an account.',
       },
       {
-        q: 'Does it work without internet?',
-        a: 'Yes. You can record milk and other daily work when the network is down. Maziwa Smart saves the entries on your phone and sends them automatically once you are back online.',
-      },
-      {
         q: 'Do I need a computer?',
         a: 'No. Maziwa Smart runs in the browser on any smartphone. You can add it to your home screen and open it like an app: on Android from the browser menu, on iPhone from Share, then Add to Home Screen.',
       },
       {
-        q: 'Can my workers use it too?',
-        a: 'Yes. Add your milkers, herdsmen and clerks as staff. Each person only sees the pages you give them access to.',
-      },
-      {
-        q: 'Is it suitable for a cooperative?',
-        a: 'Yes. A cooperative can onboard its member farmers, and each farm keeps its own private records.',
-      },
-      {
         q: 'Can I give buyers a receipt?',
         a: 'Yes. Every payment you record in the Ledger has a receipt you can preview, download as a PDF, or share from your phone, for example on WhatsApp.',
-      },
-      {
-        q: 'Is my farm data safe?',
-        a: 'Every farm’s records are kept separate, and only the people you add to your farm can see them. Each person signs in with their own phone number or email and password, or with Google.',
-      },
-      {
-        q: 'Is it available in Kiswahili?',
-        a: 'Yes. Switch between English and Kiswahili on the sign-in screen or from your profile menu. Your phone remembers the choice.',
-      },
-      {
-        q: 'How much does it cost?',
-        a: 'You can start free today. We are finalising our paid plans, and we will tell you before any of them begins. Call or WhatsApp us if you want to ask about pricing.',
-      },
-      {
-        q: 'How do I get started?',
-        a: 'Create an account, add your cows, and start recording milk the same day. If you need help setting up, call or WhatsApp us.',
       },
     ],
   },

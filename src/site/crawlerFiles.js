@@ -4,6 +4,7 @@
  * writes them to dist/, and the dev server serves the same output.
  */
 import { APP_PATHS, INDEXNOW_KEY, LOCALES, PUBLISHED_LOCALES, SITE } from './config.js';
+import { faqItems } from './content.js';
 import { copyFor } from './copy/index.js';
 import { escapeHtml } from './html.js';
 import { PAGES, allVersions, alternates, indexableVersions, localePath, pageUrl } from './pages.js';
@@ -117,7 +118,7 @@ export function llmsTxt({ pages = PAGES, publishedLocales = PUBLISHED_LOCALES, s
     '## On the home page',
     '',
     link(en.landing.showcase.title, `${homeUrl}#app`, en.landing.showcase.intro),
-    link(en.landing.faq.title, `${homeUrl}#faq`, `${en.landing.faq.items.length} questions and answers about ${SITE.name}.`),
+    link(en.landing.faq.title, `${homeUrl}#faq`, `${faqItems(en.landing.faq, subscriptionsLive).length} questions and answers about ${SITE.name}.`),
     ...otherLanguages.flatMap((locale) => ['', `## ${LOCALES[locale].name}`, '', ...pageLinks(locale)]),
     '',
     '## Optional',

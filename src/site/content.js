@@ -116,6 +116,21 @@ const pricingContent = (text, start, today, prices) => ({
   start,
 });
 
+/**
+ * The FAQ as shown: the general answers, then the ones about cost and payment while
+ * subscriptions are live (their figures from `prices`), then the rest. The FAQPage JSON-LD and
+ * llms.txt use this same list.
+ * @returns {Array<{ q: string, a: string }>}
+ */
+export const faqItems = (faqCopy, live, prices = PRICING) => {
+  const figures = { monthly: prices.tiers.map((tier) => formatKes(tier.monthly)), trialDays: prices.trialDays };
+  return [
+    ...faqCopy.items,
+    ...(subscriptionsLiveFor(live) ? faqCopy.subscriptionItems.map(({ q, a }) => ({ q, a: a(figures) })) : []),
+    ...faqCopy.moreItems,
+  ];
+};
+
 /** Contact links, built once from SITE. `email` is null while SITE.email is empty. */
 const contactLinks = (text) => ({
   phone: { label: text.phone, value: SITE.phoneDisplay, href: `tel:${SITE.phone.replace(/\s+/g, '')}` },
@@ -256,7 +271,7 @@ export function pageContent(page, locale, {
       items: zip('landing.steps.items', STEP_CARDS, landing.steps.items, (card, text) => ({ icon: card.icon, ...text })),
     },
 
-    faq: landing.faq,
+    faq: { title: landing.faq.title, items: faqItems(landing.faq, live, prices) },
 
     pricing: page.template === 'pricing' ? pricingContent(pages.pricing, start, today, prices) : null,
 

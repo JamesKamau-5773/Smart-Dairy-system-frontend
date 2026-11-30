@@ -5,7 +5,7 @@ import { PRICING, SUBSCRIPTIONS_LIVE } from '../config.js';
 import { pageContent } from '../content.js';
 import { llmsTxt, robotsTxt, sitemapXml } from '../crawlerFiles.js';
 import { buildJsonLd } from '../jsonLd.js';
-import { PAGES, sitePages } from '../pages.js';
+import { PAGES, allVersions, sitePages } from '../pages.js';
 import { renderDocument } from '../renderDocument.js';
 import { ctaLabel, farmToday, formatKes, foundingOfferOpen, subscriptionsLive, tierFigures } from '../subscriptions.js';
 import { siteCopy as siteEn } from '../copy/site.en.js';
@@ -152,5 +152,56 @@ describe('pricing page', () => {
     expect(node.offers).toEqual([
       ['Small herd', 1500], ['Growing herd', 2500], ['Large herd', 4000],
     ].map(([name, price]) => ({ '@type': 'Offer', name, price, priceCurrency: 'KES', url: 'https://www.maziwasmart.co.ke/pricing' })));
+  });
+});
+
+describe('FAQ by the flag', () => {
+  const COST = ['How much does it cost?', 'Do I need to pay to start?', 'What happens if I don’t renew?', 'How do I pay?'];
+  const questions = (live) => pageContent(home, 'en', { subscriptionsLive: live }).faq.items.map((item) => item.q);
+  const jsonLdFaq = (live, locale = 'en') => buildJsonLd(pageContent(home, locale, { subscriptionsLive: live }))['@graph'].find((node) => node['@type'] === 'FAQPage');
+
+  it('leaves the cost and payment answers out while not live', () => {
+    expect(questions(false)).toEqual([
+      'Does it work without network?', 'Is it in Kiswahili?', 'Can my workers use it?', 'Is my farm’s data private?',
+      'What is Maziwa Smart?', 'Can I try it before I sign up?', 'Do I need a computer?', 'Can I give buyers a receipt?',
+    ]);
+    expect(jsonLdFaq(false).mainEntity.map((item) => item.name)).toEqual(questions(false));
+    expect(llmsTxt({ subscriptionsLive: false })).toContain('8 questions and answers');
+  });
+
+  it('adds them after the first four once live, with prices from PRICING, in the page and its JSON-LD', () => {
+    expect(questions(true).slice(4, 8)).toEqual(COST);
+    expect(questions(true)).toHaveLength(12);
+    const answers = Object.fromEntries(pageContent(home, 'en', { subscriptionsLive: true }).faq.items.map((item) => [item.q, item.a]));
+    expect(answers['How much does it cost?']).toBe('It depends on your herd: KES 1,500, 2,500 or 4,000 a month for small, growing and large herds. Every feature is included.');
+    expect(answers['Do I need to pay to start?']).toBe('No. You get 30 days free, with no card or M-Pesa needed.');
+    expect(answers['How do I pay?']).toBe('With M-Pesa.');
+    for (const locale of ['en', 'sw']) {
+      const shown = pageContent(home, locale, { subscriptionsLive: true }).faq.items;
+      expect(jsonLdFaq(true, locale).mainEntity.map((item) => [item.name, item.acceptedAnswer.text])).toEqual(shown.map(({ q, a }) => [q, a]));
+    }
+    expect(llmsTxt({ subscriptionsLive: true })).toContain('12 questions and answers');
+  });
+});
+
+describe('no trial or price wording while not live', () => {
+  // The dashboard drawing's sample figures (KES 2,160, profit per litre) are not prices, and
+  // "bei" alone is also a buyer's milk price in the feature tabs, so Kiswahili is checked by
+  // "bure" (free) and "kwa mwezi" (a month).
+  const withoutDrawing = (html) => (html.includes('id="product"') ? html.slice(0, html.indexOf('id="product"')) + html.slice(html.indexOf('id="app"')) : html);
+  const WORDING = /\btrial\b|\bfree\b|\bprices?\b|\bpricing\b|\bKES\b|\bKSh\b|M-Pesa|a month\b|\bbure\b|kwa mwezi/i;
+
+  it.each(allVersions().filter(({ page }) => page.id !== 'pricing').map(({ page, locale }) => [page.id, locale]))('%s (%s)', (id, locale) => {
+    const page = PAGES.find((item) => item.id === id);
+    const html = withoutDrawing(renderDocument(template, pageContent(page, locale, { subscriptionsLive: false }), { year: 2026 }));
+    expect(html.match(WORDING)?.[0] ?? null).toBeNull();
+  });
+
+  it('nor in llms.txt', () => {
+    expect(llmsTxt({ subscriptionsLive: false }).match(WORDING)?.[0] ?? null).toBeNull();
+  });
+
+  it('but the same pages offer the trial once live', () => {
+    expect(render(true)).toMatch(WORDING);
   });
 });
