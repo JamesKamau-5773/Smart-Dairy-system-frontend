@@ -26,6 +26,7 @@ import {
  *   position?: string,
  *   source?: string,
  * }} Photo  A photo in public/ (`source`, default images/<name>.jpg). `npm run images` writes its `widths` variants to public/images/landing/.
+ * @typedef {{ quote: string, name: string, location: string, herd: string }} Testimonial
  * @typedef {{ title: string, text: string, icon?: string, tone?: 'danger', href?: string }} FeatureCard
  */
 
@@ -40,6 +41,7 @@ const zip = (name, structure, texts, join = (item, text) => ({ ...item, ...text 
 /** The full-bleed photos. Alt text is per language (copy/site.*.js `photos`). */
 export const PHOTOS = {
   hero: { name: 'calf', width: 1200, height: 1600, widths: [640, 960, 1200], position: 'center 58%' },
+  testimonials: { name: 'testimonials-cows', width: 1600, height: 939, widths: [640, 1024, 1600], position: 'center 40%' },
   cta: { name: 'cta-cows-feeding', width: 1600, height: 843, widths: [640, 1024, 1600], position: 'center 45%' },
 };
 
@@ -54,7 +56,7 @@ export const SHOWCASE_SCREENS = ['milklog', 'trend', 'buyers', 'herd', 'feed', '
 const screens = (...files) => files.map((file) => SHOWCASE_SCREENS.find((item) => item.name === `showcase-${file}`));
 
 // The landing page's section anchors, used by the header and footer links.
-const SECTION = { features: 'features', product: 'product', faq: 'faq' };
+const SECTION = { features: 'features', product: 'product', stories: 'stories', faq: 'faq' };
 
 // "Your whole farm on one screen": fixed sample figures, never farm data.
 const DASHBOARD_SAMPLE = {
@@ -195,6 +197,7 @@ export function pageContent(page, locale, {
       navLabel: site.nav.label,
       links: [
         { label: site.nav.features, href: anchor(SECTION.features) },
+        { label: site.nav.stories, href: anchor(SECTION.stories) },
         ...pricingLink,
         { label: site.nav.faq, href: anchor(SECTION.faq) },
       ],
@@ -275,6 +278,15 @@ export function pageContent(page, locale, {
 
     pricing: page.template === 'pricing' ? pricingContent(pages.pricing, start, today, prices) : null,
 
+    testimonials: {
+      eyebrow: landing.testimonials.eyebrow,
+      title: landing.testimonials.title,
+      intro: landing.testimonials.intro,
+      quoteLang: landing.testimonials.quotesLang === locale ? null : landing.testimonials.quotesLang,
+      items: landing.testimonials.items,
+    },
+    testimonialsPhoto: photo('testimonials'),
+
     closingCta: {
       title: site.closingCta.title,
       // The home page closes on the price line once subscriptions are live.
@@ -293,6 +305,7 @@ export function pageContent(page, locale, {
           links: [
             { label: site.footer.product.features, href: anchor(SECTION.features) },
             { label: site.footer.product.dashboard, href: anchor(SECTION.product) },
+            { label: site.footer.product.stories, href: anchor(SECTION.stories) },
             ...pricingLink,
             { label: site.footer.product.faq, href: anchor(SECTION.faq) },
             ...publishedContentPages.map((other) => ({ label: pages[other.id].navLabel, href: localePath(other, locale) })),

@@ -135,7 +135,9 @@ describe('page text', () => {
     for (const file of fs.readdirSync(dir).filter((name) => name.endsWith('.sw.js'))) {
       fs.readFileSync(path.join(dir, file), 'utf8').split('\n').forEach((line, index) => {
         const strings = line.replace(/\/\/.*$/, '').match(/'[^']+'|`[^`]+`/g) ?? [];
-        if (strings.length > 0) expect(line, `${file}:${index + 1}`).toContain('// REVIEW');
+        // The farmers' quotes stay in their own words (English), so they are not translations.
+        const quote = /^\s*quote: '/.test(line);
+        if (strings.length > 0 && !quote) expect(line, `${file}:${index + 1}`).toContain('// REVIEW');
       });
     }
   });

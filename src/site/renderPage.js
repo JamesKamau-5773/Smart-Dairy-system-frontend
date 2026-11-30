@@ -9,6 +9,7 @@ import { showcase } from './sections/showcase.js';
 import { siteFooter } from './sections/siteFooter.js';
 import { siteHeader } from './sections/siteHeader.js';
 import { steps } from './sections/steps.js';
+import { testimonials } from './sections/testimonials.js';
 import { topBar } from './sections/topBar.js';
 
 /** The home page's sections, top to bottom. */
@@ -19,6 +20,7 @@ const landingMain = (content) => [
   showcase(content.showcase),
   steps(content.steps),
   faq(content.faq),
+  testimonials({ copy: content.testimonials, photo: content.testimonialsPhoto }),
   closingCta({ copy: content.closingCta, photo: content.ctaPhoto }),
 ];
 

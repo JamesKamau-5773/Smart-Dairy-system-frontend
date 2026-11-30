@@ -13,12 +13,11 @@ came from. Larger work and anything the backend must do first lives in BACKEND_R
 
 ## Public site
 
-- **Real farmer stories (with consent).** The landing page's farmer stories section was removed
-  because nothing recorded that its two quotes ("Kamau’s Farm", "Unaitas Farm") came from real
-  farms that agreed to be quoted; they arrived with the design mock. Bring the section back
-  from git history (`src/site/sections/testimonials.js`, `parts/testimonialCard.js`) with
-  real quotes, each with the farm's written consent kept on file. (From `site-outcome-copy`,
-  2026-11-30.)
+- **New farmer stories need consent first.** The landing page's farmer stories section is back
+  (`site-stories-restore`, 2026-11-30): the farmers' permission for its two quotes ("Kamau’s
+  Farm", "Unaitas Farm") and its photo was confirmed by Mau on 2026-11-30, as the comment above
+  the stories in `src/site/copy/landing.*.js` records. Add a new story only once that farm's
+  written consent is on file, and record it there the same way.
 
 ## Infrastructure
 
