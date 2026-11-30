@@ -17,7 +17,7 @@ describe('offlineQueue (memory/localforage fallback) enqueue & flush', () => {
 
   it('enqueue then flush removes item on successful post', async () => {
     const payload = { cowId: 'C-TEST-1', volume: 5.5, session: 'morning', milkingDate: '2026-06-02' };
-    const id = await offlineQueue.enqueue(payload);
+    await offlineQueue.enqueue(payload);
     let items = await offlineQueue.getAll();
     expect(items.length).toBeGreaterThanOrEqual(1);
 

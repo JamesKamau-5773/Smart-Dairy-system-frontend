@@ -1,17 +1,24 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './contexts/AuthContext';
-import { canAccessCommandCenter, getDefaultLandingPath, hasRole, isSingleTenantUser } from './lib/roles';
+import { hasPageAccess } from './lib/roles';
+import { getDefaultLandingPath } from './lib/landingPath';
 import { AUTH_STATES, getAuthState, getGateRoute } from './lib/authState';
-import { getPageKeyForPath } from './lib/pageRoutes';
-import { UNIT_HELPER_ROLES } from './lib/navAccess';
+import { can, CAPABILITY } from './lib/capabilities';
+import { SHARED_STATEMENT_PREFIX } from './lib/sharedStatementRoute';
 import { useLocale } from './i18n/useLocale';
+import { authCopy } from './i18n/auth';
+import { isPlatformAdmin, platformRoute } from './lib/platformSession';
+import PlatformRefusalRedirect from './components/auth/PlatformRefusalRedirect';
+import PlatformSessionWatcher from './components/auth/PlatformSessionWatcher';
+import ConfirmedSessionGate from './components/auth/ConfirmedSessionGate';
 
 // Import the StaffProvider to fix the useStaff context error
 import { StaffProvider } from './providers/StaffProvider';
 import PageSkeleton from './components/ui/PageSkeleton';
 import ErrorBoundary from './components/errors/ErrorBoundary';
 import NotFound from './pages/NotFound';
+import NoPageAccess from './components/ui/NoPageAccess';
 
 // Layouts
 import DashboardLayout from './layouts/DashboardLayout';
@@ -27,8 +34,9 @@ const VerifyPhonePage = lazy(() => import('./pages/auth/VerifyPhonePage.jsx'));
 const VerifyEmailPage = lazy(() => import('./pages/auth/VerifyEmailPage.jsx'));
 const GoogleCompletePage = lazy(() => import('./pages/auth/GoogleCompletePage.jsx'));
 const DemoStartPage = lazy(() => import('./pages/auth/DemoStartPage.jsx'));
-const SystemAdminDashboardPage = lazy(() => import('./pages/auth/SystemAdminDashboardPage.jsx'));
-const SuperAdminCooperativeSetupPage = lazy(() => import('./pages/auth/SuperAdminCooperativeSetupPage.jsx'));
+const MfaEnrolPage = lazy(() => import('./pages/auth/MfaEnrolPage.jsx'));
+const MfaVerifyPage = lazy(() => import('./pages/auth/MfaVerifyPage.jsx'));
+const PlatformHomePage = lazy(() => import('./pages/platform/PlatformHomePage.jsx'));
 const CooperativeAdminOnboardingPage = lazy(() => import('./pages/auth/CooperativeAdminOnboardingPage.jsx'));
 const CustomerPortal = lazy(() => import('./pages/external/CustomerPortal.jsx'));
 const CommandCenter = lazy(() => import('./pages/CommandCenter.jsx'));
@@ -58,6 +66,7 @@ const NutritionDashboard = lazy(() => import('./pages/nutrition/NutritionDashboa
 const TodayFeedingPage = lazy(() => import('./pages/nutrition/TodayFeedingPage.jsx'));
 // UPDATED: Pointing to the new correct location in the nutrition folder
 const UnitConversions = lazy(() => import('./pages/nutrition/UnitConversions.jsx'));
+const FarmSettings = lazy(() => import('./pages/settings/FarmSettings.jsx'));
 const DailyRoutinePlanner = lazy(() => import('./pages/operations/DailyRoutinePlanner.jsx'));
 const FinancialLedger = lazy(() => import('./pages/finance/FinancialLedger.jsx'));
 const InventoryRegistry = lazy(() => import('./pages/inventory/InventoryRegistry.jsx'));
@@ -79,6 +88,8 @@ export const ProtectedRoute = ({ children }) => {
   if (!currentUser) return <Navigate to="/login" replace />;
   const gateRoute = getGateRoute(currentUser);
   if (gateRoute) return <Navigate to={gateRoute} replace />;
+  // The farm app shell is never shown to the platform admin (the backend refuses farm routes).
+  if (isPlatformAdmin(currentUser)) return <Navigate to={platformRoute(currentUser)} replace />;
 
   return children;
 };
@@ -138,32 +149,41 @@ export const PhoneVerificationRoute = ({ children }) => {
   return children;
 };
 
-const RoleRoute = ({ children, allowedRoles }) => {
+/**
+ * Lets the route through when the backend lists the capability `allow` checks (capabilities.md).
+ * Anyone else sees the no-access page with a way to their own landing page. Routes guarded by a
+ * page are gated by DashboardLayout's PageAccessGate (`page_access`), never by role.
+ */
+export const CapabilityRoute = ({ children, allow }) => {
   const { currentUser, isLoading } = useAuth();
-  const { pathname } = useLocation();
 
   if (isLoading) {
-    return <RouteLoadingFallback label="Checking role access…" />;
+    return <RouteLoadingFallback label="Checking access…" />;
   }
 
   if (!currentUser) {
     return <Navigate to="/login" replace />;
   }
 
-  // Staff with explicit page access: DashboardLayout's page gate decides these routes.
-  // Member onboarding also needs an admin role, so it stays with the role check below.
-  const pageKey = getPageKeyForPath(pathname);
-  if (Array.isArray(currentUser.page_access) && pageKey && pageKey !== 'member_admin') {
-    return children;
+  if (!allow(currentUser)) {
+    return <NoPageAccess allowedPath={getDefaultRoute(currentUser)} />;
   }
 
-  if (isSingleTenantUser(currentUser)) {
-    return children;
-  }
+  return children;
+};
 
-  if (!hasRole(currentUser, allowedRoles)) {
-    return <Navigate to={getDefaultRoute(currentUser)} replace />;
-  }
+/**
+ * Screens only the platform admin may open (two-factor and the platform area). The backend's
+ * `is_platform_admin` decides, read from /me in this page load (never from storage alone);
+ * everyone else goes to their own landing page.
+ */
+export const PlatformAdminRoute = ({ children }) => {
+  const { currentUser, isLoading, sessionConfirmed } = useAuth();
+
+  if (isLoading) return <PublicRouteFallback label={authCopy.common.working} />;
+  if (!currentUser) return <Navigate to="/login" replace />;
+  if (!sessionConfirmed) return <ConfirmedSessionGate variant="card" />;
+  if (!isPlatformAdmin(currentUser)) return <Navigate to={getDefaultRoute(currentUser)} replace />;
 
   return children;
 };
@@ -179,7 +199,8 @@ const CommandCenterRoute = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  if (!canAccessCommandCenter(currentUser)) {
+  // The dashboard page (`page_access`); anyone else goes to their own landing page.
+  if (!hasPageAccess(currentUser, 'dashboard')) {
     return <Navigate to={getDefaultRoute(currentUser)} replace />;
   }
 
@@ -223,6 +244,8 @@ export default function App() {
         Now any page, including Payroll and StaffRegistry, can call useStaff() without crashing.
       */}
       <StaffProvider>
+        <PlatformRefusalRedirect />
+        <PlatformSessionWatcher />
         <Routes key={locale}>
           <Route path="/register" element={renderPublicPage(RegisterPage, 'Loading registration…')} />
           <Route path="/login" element={renderPublicPage(LoginPage, 'Loading login…')} />
@@ -248,7 +271,20 @@ export default function App() {
               </RequiredPasswordResetRoute>
             )}
           />
-          <Route path="/shared/statement/:token" element={renderPublicPage(CustomerPortal, 'Loading statement…')} />
+          <Route path={`${SHARED_STATEMENT_PREFIX}:token`} element={renderPublicPage(CustomerPortal, 'Loading statement…')} />
+          {/* The platform admin's two-factor steps; /me (lib/platformSession.js) picks which one. */}
+          <Route
+            path="/platform/two-factor/setup"
+            element={<PlatformAdminRoute>{renderPublicPage(MfaEnrolPage, authCopy.common.working)}</PlatformAdminRoute>}
+          />
+          <Route
+            path="/platform/two-factor"
+            element={<PlatformAdminRoute>{renderPublicPage(MfaVerifyPage, authCopy.common.working)}</PlatformAdminRoute>}
+          />
+          <Route
+            path="/platform"
+            element={<PlatformAdminRoute>{renderPublicPage(PlatformHomePage, authCopy.common.working)}</PlatformAdminRoute>}
+          />
           {/* The app shell is a pathless layout, so an unknown address falls through to the
               top-level not-found route below instead of being silently redirected. */}
           <Route element={
@@ -264,37 +300,23 @@ export default function App() {
 
             {/* Role-based landing areas */}
             <Route
-              path="system-admin/dashboard"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN']}>
-                  {renderLazyPage(SystemAdminDashboardPage, 'Loading system admin dashboard…')}
-                </RoleRoute>
-              )}
-            />
-            <Route
-              path="system-admin/cooperatives"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN']}>
-                  {renderLazyPage(SuperAdminCooperativeSetupPage, 'Loading superadmin setup…')}
-                </RoleRoute>
-              )}
-            />
-            <Route path="system-admin" element={<Navigate to="/system-admin/dashboard" replace />} />
-            <Route
               path="cooperative-admin/members"
               element={(
-                <RoleRoute allowedRoles={['ADMIN', 'FARM_ADMIN']}>
-                  {renderLazyPage(CooperativeAdminOnboardingPage, 'Loading member onboarding…')}
-                </RoleRoute>
+                // Admin screen: only after /me has confirmed the role in this page load.
+                <ConfirmedSessionGate>
+                  <CapabilityRoute allow={(user) => can(user, CAPABILITY.MEMBERS_INVITE)}>
+                    {renderLazyPage(CooperativeAdminOnboardingPage, 'Loading member onboarding…')}
+                  </CapabilityRoute>
+                </ConfirmedSessionGate>
               )}
             />
             <Route path="cooperative-admin" element={<Navigate to="/cooperative-admin/members" replace />} />
             <Route
               path="member/dashboard"
               element={(
-                <RoleRoute allowedRoles={['FARMER']}>
+                <CapabilityRoute allow={(user) => can(user, CAPABILITY.MEMBER_DASHBOARD_VIEW)}>
                   {renderLazyPage(MemberDashboard, 'Loading member dashboard…')}
-                </RoleRoute>
+                </CapabilityRoute>
               )}
             />
 
@@ -330,9 +352,18 @@ export default function App() {
             <Route
               path="operations/unit-conversions"
               element={(
-                <RoleRoute allowedRoles={UNIT_HELPER_ROLES}>
+                <CapabilityRoute allow={(user) => can(user, CAPABILITY.UNITS_LIST)}>
                   {renderLazyPage(UnitConversions, 'Loading unit helpers…')}
-                </RoleRoute>
+                </CapabilityRoute>
+              )}
+            />
+            {/* The farm's own settings (milking sessions): farm.settings.update. */}
+            <Route
+              path="settings/farm"
+              element={(
+                <CapabilityRoute allow={(user) => can(user, CAPABILITY.FARM_SETTINGS_UPDATE)}>
+                  {renderLazyPage(FarmSettings, 'Loading farm settings…')}
+                </CapabilityRoute>
               )}
             />
             {/* Redirect to catch any legacy links pointing to settings */}
@@ -341,11 +372,7 @@ export default function App() {
             <Route path="operations/routine" element={renderLazyPage(DailyRoutinePlanner, 'Loading routine planner…')} />
             <Route
               path="operations/safety"
-              element={(
-                <RoleRoute allowedRoles={['ADMIN', 'FARM_MANAGER', 'FARMER']}>
-                  {renderLazyPage(SafetyDashboard, 'Loading safety dashboard…')}
-                </RoleRoute>
-              )}
+              element={renderLazyPage(SafetyDashboard, 'Loading safety dashboard…')}
             />
             <Route path="operations/records" element={renderLazyPage(MedicalRecords, 'Loading medical records…')} />
             <Route path="operations/animal/:id/milk-history" element={renderLazyPage(MilkHistory, 'Loading milk history…')} />
@@ -354,107 +381,63 @@ export default function App() {
             {/* Reports */}
             <Route
               path="operations/reports"
-              element={
-                <RoleRoute allowedRoles={['ADMIN', 'FARM_MANAGER', 'FARMER']}>{renderLazyPage(OperationsReportsPage, 'Loading reporting dashboard…')}</RoleRoute>
-              }
+              element={renderLazyPage(OperationsReportsPage, 'Loading reporting dashboard…')}
             />
             <Route
               path="operations/reports/milk-inventory"
-              element={
-                <RoleRoute allowedRoles={['ADMIN', 'FARM_MANAGER', 'FARMER']}>{renderLazyPage(MilkInventoryReport, 'Loading milk inventory report…')}</RoleRoute>
-              }
+              element={renderLazyPage(MilkInventoryReport, 'Loading milk inventory report…')}
             />
             <Route
               path="finance/reports/dairy-unit-economics"
-              element={
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'FARM_MANAGER']}>{renderLazyPage(DairyUnitEconomicsReport, 'Loading dairy unit economics report…')}</RoleRoute>
-              }
+              element={renderLazyPage(DairyUnitEconomicsReport, 'Loading dairy unit economics report…')}
             />
             <Route
               path="finance/reports/animal-economics"
-              element={
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'FARM_MANAGER']}>{renderLazyPage(AnimalEconomicsReport, 'Loading cow profitability...')}</RoleRoute>
-              }
+              element={renderLazyPage(AnimalEconomicsReport, 'Loading cow profitability...')}
             />
 
             {/* Capital & Inventory */}
             <Route
               path="finance/ledger"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
-                  {renderLazyPage(FinancialLedger, 'Loading financial ledger…')}
-                </RoleRoute>
-              )}
+              element={renderLazyPage(FinancialLedger, 'Loading financial ledger…')}
             />
             <Route
               path="operations/inventory"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
-                  {renderLazyPage(InventoryRegistry, 'Loading inventory…')}
-                </RoleRoute>
-              )}
+              element={renderLazyPage(InventoryRegistry, 'Loading inventory…')}
             />
             <Route
               path="operations/feed-formulation"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
-                  {renderLazyPage(FeedFormulation, 'Loading feed mixing planner…')}
-                </RoleRoute>
-              )}
+              element={renderLazyPage(FeedFormulation, 'Loading feed mixing planner…')}
             />
             <Route
               path="feed-nutrition/mix"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
-                  {renderLazyPage(FeedFormulation, 'Loading feed mixing planner…')}
-                </RoleRoute>
-              )}
+              element={renderLazyPage(FeedFormulation, 'Loading feed mixing planner…')}
             />
             <Route path="operations/schedule-planner" element={<Navigate to="/operations/routine" replace />} />
 
             <Route
               path="finance/buyers"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
-                  {renderLazyPage(BuyersList, 'Loading buyers…')}
-                </RoleRoute>
-              )}
+              element={renderLazyPage(BuyersList, 'Loading buyers…')}
             />
             <Route
               path="finance/customers/:customerId"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
-                  {renderLazyPage(CustomerProfile, 'Loading customer profile…')}
-                </RoleRoute>
-              )}
+              element={renderLazyPage(CustomerProfile, 'Loading customer profile…')}
             />
             <Route path="operations/buyers" element={<Navigate to="/finance/buyers" replace />} />
             <Route path="operations/buyers/registry" element={<Navigate to="/finance/buyers" replace />} />
             <Route
               path="operations/customers"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'FARMER']}>
-                  {renderLazyPage(CustomersPage, 'Loading customer management...')}
-                </RoleRoute>
-              )}
+              element={renderLazyPage(CustomersPage, 'Loading customer management...')}
             />
 
             {/* Human Resources */}
             <Route
               path="hr/staff"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN', 'FARM_ADMIN', 'FARMER']}>
-                  {renderLazyPage(StaffRegistry, 'Loading staff registry…')}
-                </RoleRoute>
-              )}
+              element={renderLazyPage(StaffRegistry, 'Loading staff registry…')}
             />
             <Route
               path="hr/payroll"
-              element={(
-                <RoleRoute allowedRoles={['SUPER_ADMIN', 'ADMIN']}>
-                  {renderLazyPage(Payroll, 'Loading payroll…')}
-                </RoleRoute>
-              )}
+              element={renderLazyPage(Payroll, 'Loading payroll…')}
             />
 
           </Route>

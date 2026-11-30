@@ -1,4 +1,5 @@
-import React, { createContext, useState, useEffect, useContext } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { TenantContext } from './tenantContextObject';
 import { useAuth } from './AuthContext';
 import { tenantRef } from '../lib/tenantRef';
 import { queryClient } from '../providers/QueryProvider';
@@ -6,7 +7,6 @@ import { authApi, getApiErrorMessage } from '../lib/backendApi';
 import { offlineFailureMessage } from '../lib/offlinePolicy';
 import { reportError } from '../lib/telemetry';
 
-export const TenantContext = createContext();
 const ACTIVE_FARM_STORAGE_KEY = 'jivu_active_farm';
 
 function readStoredActiveFarm() {
@@ -38,42 +38,42 @@ function writeStoredActiveFarm(farm) {
   }));
 }
 
+/** The active farm for a signed-in account with a workspace, or null. */
+function resolveActiveFarm(currentUser) {
+  if (!currentUser?.tenant_id) return null;
+  const availableFarms = Array.isArray(currentUser.available_farms) ? currentUser.available_farms : [];
+  const storedActiveFarm = readStoredActiveFarm();
+  const id = currentUser.farm_id ?? storedActiveFarm?.id ?? availableFarms[0]?.id ?? null;
+  if (!id) return null;
+  const name = currentUser.farm_name
+    ?? storedActiveFarm?.name
+    ?? availableFarms.find((farm) => farm.id === id)?.name
+    ?? availableFarms[0]?.name
+    ?? null;
+  return { id, name };
+}
+
 export function TenantProvider({ children }) {
-  const { currentUser, updateSession } = useAuth();
-  const [activeFarm, setActiveFarm] = useState(() => readStoredActiveFarm());
+  const { currentUser, adoptSession } = useAuth();
   const [isSwitching, setIsSwitching] = useState(false);
   const [switchError, setSwitchError] = useState('');
 
+  // The farm the session works in, from the account (then this tab's last choice, then its first
+  // farm). Worked out while rendering, so it's never a render behind the account.
+  const activeFarm = useMemo(() => resolveActiveFarm(currentUser), [currentUser]);
+
+  // Outside React: the request headers (tenantRef) and this tab's stored choice follow it.
   useEffect(() => {
-    const scopedTenantId = currentUser?.tenant_id ?? currentUser?.cooperative_id;
-    if (currentUser && scopedTenantId) {
-      const availableFarms = Array.isArray(currentUser.available_farms) ? currentUser.available_farms : [];
-      const storedActiveFarm = readStoredActiveFarm();
-      const currentFarmId = currentUser.farm_id ?? storedActiveFarm?.id ?? availableFarms[0]?.id ?? null;
-      const currentFarmName = currentUser.farm_name
-        ?? storedActiveFarm?.name
-        ?? availableFarms.find((farm) => farm.id === currentFarmId)?.name
-        ?? availableFarms[0]?.name
-        ?? null;
-
-      // 1. Sync the non-React Axios interceptor ref
-      tenantRef.tenantId = scopedTenantId;
-      tenantRef.farmId = currentFarmId;
-      
-      // 2. Set the React UI state
-      const resolvedActiveFarm = currentFarmId
-        ? { id: currentFarmId, name: currentFarmName }
-        : null;
-
-      setActiveFarm(resolvedActiveFarm);
-      writeStoredActiveFarm(resolvedActiveFarm);
+    if (currentUser?.tenant_id) {
+      tenantRef.tenantId = currentUser.tenant_id;
+      tenantRef.farmId = activeFarm?.id ?? null;
+      writeStoredActiveFarm(activeFarm);
     } else {
       tenantRef.tenantId = null;
       tenantRef.farmId = null;
       sessionStorage.removeItem(ACTIVE_FARM_STORAGE_KEY);
-      setActiveFarm(null);
     }
-  }, [currentUser]);
+  }, [currentUser, activeFarm]);
 
   const switchFarm = async (newFarmId) => {
     if (!currentUser || currentUser.farm_id === newFarmId) return;
@@ -81,22 +81,15 @@ export function TenantProvider({ children }) {
     setIsSwitching(true);
     setSwitchError('');
     try {
-      const response = await authApi.switchFarm(newFarmId);
-      
-      const updatedUser = {
-        ...currentUser,
-        ...response,
-        farm_id: response.farm_id,
-        farm_name: response.farm_name,
-        token: response.token 
-      };
+      // The answer is the whole session for the new farm (BR-038), capabilities included.
+      const session = await authApi.switchFarm(newFarmId);
 
       // Wipe the TanStack cache to guarantee zero data bleed between farms
       queryClient.clear();
 
-      // Update global auth state which triggers the useEffect above
-      updateSession(updatedUser);
-      writeStoredActiveFarm({ id: updatedUser.farm_id, name: updatedUser.farm_name });
+      // The new session makes the active farm follow (resolveActiveFarm).
+      const user = await adoptSession(session);
+      writeStoredActiveFarm({ id: user.farm_id, name: user.farm_name });
 
     } catch (error) {
       // The farm didn't change; say so where the farmer chose it.
@@ -110,15 +103,17 @@ export function TenantProvider({ children }) {
 
   return (
     <TenantContext.Provider value={{
-      tenantId: currentUser?.tenant_id ?? currentUser?.cooperative_id,
+      tenantId: currentUser?.tenant_id,
       farmId: activeFarm?.id ?? currentUser?.farm_id ?? null,
       farmName: activeFarm?.name ?? currentUser?.farm_name ?? null,
-      cooperativeId: currentUser?.cooperative_id ?? currentUser?.tenant_id,
-      cooperativeName: currentUser?.cooperative_name ?? currentUser?.tenant_name,
+      // Only a cooperative has these (backend B8); scoping always uses tenantId.
+      cooperativeId: currentUser?.cooperative_id ?? null,
+      cooperativeName: currentUser?.cooperative_name ?? null,
       tenantType: currentUser?.tenant_type,
       activeFarm,
       availableFarms: currentUser?.available_farms || [],
-      isCooperative: currentUser?.tenant_type === 'cooperative' || Boolean(currentUser?.cooperative_id),
+      // The backend's tenant_type alone decides; a single-farm workspace has no farm switcher.
+      isCooperative: currentUser?.tenant_type === 'cooperative',
       switchFarm,
       isSwitching,
       switchError,

@@ -8,7 +8,6 @@ import { FEED_CATEGORY } from './inventoryItemRules';
 //
 // item: { id, to, group, exact?, query? } (see lib/navigation for `exact` and `query`)
 export const NAV_ROUTES = Object.freeze([
-  { id: 'systemAdmin', to: '/system-admin/dashboard', group: 'platform' },
   { id: 'memberOnboarding', to: '/cooperative-admin/members', group: 'cooperative' },
   { id: 'commandCenter', to: '/dashboard', group: null },
 
@@ -29,6 +28,7 @@ export const NAV_ROUTES = Object.freeze([
   { id: 'ingredients', to: '/operations/inventory', group: 'feeding', query: { category: FEED_CATEGORY } },
   { id: 'milkLab', to: '/operations/lab', group: 'feeding' },
   { id: 'unitHelpers', to: '/operations/unit-conversions', group: 'feeding' },
+  { id: 'farmSettings', to: '/settings/farm', group: 'feeding' },
 
   { id: 'buyers', to: '/finance/buyers', group: 'finance' },
   { id: 'customers', to: '/operations/customers', group: 'finance' },
@@ -47,12 +47,11 @@ export const NAV_ROUTES = Object.freeze([
 ]);
 
 /** Sidebar group order (null is the ungrouped Command Center). */
-export const NAV_GROUPS = Object.freeze(['platform', 'cooperative', null, 'operations', 'herd', 'feeding', 'finance', 'reports', 'compliance', 'hr']);
+export const NAV_GROUPS = Object.freeze(['cooperative', null, 'operations', 'herd', 'feeding', 'finance', 'reports', 'compliance', 'hr']);
 
 // Pages that are not in the sidebar themselves, with the sidebar item they belong to:
 // detail pages, other ways into the same page, and old addresses that redirect.
 export const NAV_CHILDREN = Object.freeze([
-  ['/system-admin', 'systemAdmin'],
   ['/cooperative-admin', 'memberOnboarding'],
   ['/operations/clerk', 'production'],
   ['/operations/herdsman', 'farmTasks'],

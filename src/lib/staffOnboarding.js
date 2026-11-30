@@ -1,19 +1,17 @@
-import { hasRole, isCooperativeAdmin, isSuperAdmin } from './roles';
 import { staffCopy } from '../i18n/staff';
+import { humanizeEnum } from './enumLabel';
 
 // Labels and descriptions are read from staffCopy when shown, so they follow the chosen language.
+// A role with no string yet reads as its humanised code.
 const roleOption = (value) => Object.freeze({
   value,
-  get label() { return staffCopy.roles[value].label; },
-  get description() { return staffCopy.roles[value].description; },
+  get label() { return staffCopy.roles[value]?.label ?? humanizeEnum(value); },
+  get description() { return staffCopy.roles[value]?.description ?? ''; },
 });
 
-export const FARM_MEMBER_ROLE_OPTIONS = Object.freeze(
-  ['FARM_ADMIN', 'FARM_MANAGER', 'FARM_SUPERVISOR', 'FARM_HAND', 'VETERINARY_DOCTOR', 'FARMER'].map(roleOption),
-);
-
+// The roles a staff record can have (the HR forms).
 export const FARM_STAFF_ROLE_OPTIONS = Object.freeze(
-  FARM_MEMBER_ROLE_OPTIONS.filter((option) => option.value !== 'FARMER')
+  ['FARM_ADMIN', 'FARM_MANAGER', 'FARM_SUPERVISOR', 'FARM_HAND', 'VETERINARY_DOCTOR'].map(roleOption),
 );
 
 export const STAFF_PAGE_ACCESS_OPTIONS = Object.freeze([
@@ -22,6 +20,8 @@ export const STAFF_PAGE_ACCESS_OPTIONS = Object.freeze([
 ].map((key) => Object.freeze({ key, get label() { return staffCopy.pages[key]; } })));
 
 const allPageKeys = STAFF_PAGE_ACCESS_OPTIONS.map(({ key }) => key);
+// TODO(BR-041): a copy of the backend's default pages per role, used to pre-fill the page access
+// of a new login. It goes once the backend sends role defaults.
 export const DEFAULT_STAFF_PAGE_ACCESS = Object.freeze({
   // Farm hands feed the cows but don't see prices or recipe shares.
   FARM_HAND: ['production', 'tasks', 'herd', 'feeding'],
@@ -39,16 +39,12 @@ export function getDefaultStaffPageAccess(role) {
   return [...(DEFAULT_STAFF_PAGE_ACCESS[normalized] ?? [])];
 }
 
-export function getAssignableFarmMemberRoles(actor) {
-  if (isSuperAdmin(actor) || isCooperativeAdmin(actor)) {
-    return FARM_MEMBER_ROLE_OPTIONS;
-  }
-
-  if (hasRole(actor, ['FARM_ADMIN'])) {
-    return FARM_MEMBER_ROLE_OPTIONS.filter((option) => option.value !== 'FARM_ADMIN');
-  }
-
-  return [];
+/**
+ * The roles this user may give a member they invite, one at a time or by CSV: the session's
+ * `assignable_roles`, as the backend sends them (`[]` when the user may not invite, BR-037).
+ */
+export function assignableRoleOptions(user) {
+  return (Array.isArray(user?.assignable_roles) ? user.assignable_roles : []).map(roleOption);
 }
 
 export function resolveInviteClaimUrl(invite, origin = '') {

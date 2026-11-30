@@ -9,7 +9,7 @@ import SubmitButton from '../../components/auth/SubmitButton';
 import { PasswordField, TextField } from '../../components/auth/AuthFields';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useCountdown } from '../../hooks/useCountdown';
-import { getDefaultLandingPath } from '../../lib/roles';
+import { getDefaultLandingPath } from '../../lib/landingPath';
 import { getGateRoute } from '../../lib/authState';
 import { forgetLogin, getLastLogin, maskIdentifier, rememberLogin } from '../../lib/lastLogin';
 import { authCopy } from '../../i18n/auth';
@@ -28,10 +28,16 @@ export default function LoginPage() {
   const passwordRef = useRef(null);
 
   const online = useOnlineStatus();
-  const { login } = useAuth();
+  const { login, endedReason } = useAuth();
+  // The backend ended the last session (401 `details.reason`): say why, once, until a sign-in.
+  const endedMessage = authCopy.sessionEnded[endedReason] ?? null;
   const navigate = useNavigate();
   const { state } = useLocation();
   const passwordUpdated = state?.notice === 'passwordUpdated';
+  // The platform admin's pre-2FA session (10 minutes) ended before a code was entered.
+  const twoFactorTimedOut = state?.notice === 'twoFactorTimedOut';
+  // The platform admin's session (30 minutes after two-factor) ended.
+  const platformSessionEnded = state?.notice === 'platformSessionEnded';
 
   const switchAccount = () => {
     forgetLogin();
@@ -88,6 +94,18 @@ export default function LoginPage() {
       {passwordUpdated && !error && (
         <div className="mb-5">
           <AlertBanner type="success" message={copy.passwordUpdated} />
+        </div>
+      )}
+
+      {endedMessage && !error && (
+        <div className="mb-5">
+          <AlertBanner type="info" message={endedMessage} />
+        </div>
+      )}
+
+      {(twoFactorTimedOut || platformSessionEnded) && !error && (
+        <div className="mb-5">
+          <AlertBanner type="info" message={twoFactorTimedOut ? copy.twoFactorTimedOut : copy.platformSessionEnded} />
         </div>
       )}
 

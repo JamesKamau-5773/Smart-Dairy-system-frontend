@@ -11,7 +11,6 @@ export const shellCopy = {
     openMenu: 'Fungua menyu',
     activeWorkspace: 'Shamba linalotumika',
     farmFallback: 'Shamba',
-    userFallback: 'Mtumiaji',
     roleUnknown: 'Haijulikani',
     noRole: 'Hana jukumu',
     language: 'Lugha',
@@ -33,17 +32,12 @@ export const shellCopy = {
     roles: {
       SUPER_ADMIN: 'Msimamizi wa mfumo',
       ADMIN: 'Msimamizi',
-      COOPERATIVE_ADMIN: 'Msimamizi wa chama',
-      COOP_ADMIN: 'Msimamizi wa chama',
       FARM_ADMIN: 'Msimamizi wa shamba',
       FARM_MANAGER: 'Meneja wa shamba',
       FARM_SUPERVISOR: 'Msimamizi wa kazi shambani', // REVIEW
       FARM_HAND: 'Mfanyakazi wa shamba',
       FARMER: 'Mkulima',
-      CLERK: 'Karani',
-      HERDSMAN: 'Mchungaji', // REVIEW: herdsman
       VETERINARY_DOCTOR: 'Daktari wa mifugo',
-      VET_ASSISTANT: 'Msaidizi wa daktari wa mifugo',
     },
     titles: {
       dashboard: 'Dashibodi',
@@ -55,7 +49,6 @@ export const shellCopy = {
     closeMenu: 'Funga menyu',
     toggleSection: (title) => `Fungua au funga sehemu ya ${title}`,
     groups: {
-      platform: 'Mfumo',
       cooperative: 'Usimamizi wa Chama', // REVIEW: cooperative = chama cha ushirika
       operations: 'Shughuli za Kila Siku',
       herd: 'Mifugo',
@@ -66,7 +59,6 @@ export const shellCopy = {
       hr: 'Wafanyakazi',
     },
     items: {
-      systemAdmin: 'Dashibodi ya Msimamizi wa Mfumo',
       memberOnboarding: 'Kusajili Wanachama',
       commandCenter: 'Dashibodi',
       production: 'Rekodi za Maziwa',
@@ -83,6 +75,7 @@ export const shellCopy = {
       ingredients: 'Viambato',
       milkLab: 'Mpango wa Maziwa na Ulishaji', // REVIEW: "Milk Feeding Planner"
       unitHelpers: 'Vipimo vya Kienyeji', // REVIEW: local units such as kasuku, gorogoro
+      farmSettings: 'Mipangilio ya Shamba', // REVIEW
       buyers: 'Orodha ya Wanunuzi',
       customers: 'Wateja',
       inventory: 'Bidhaa za Stoo', // REVIEW
@@ -114,6 +107,9 @@ export const shellCopy = {
       : `Mabadiliko ${count} yaliyohifadhiwa hayakuweza kutumwa na yanahitaji uangalizi wako.`), // REVIEW
     sending: (count) => `Umerudi mtandaoni. Inatuma ${saved(count)}…`,
     queued: (count) => `Inasubiri kutuma ${saved(count)}…`,
+    signInToSave: (count) => (count === 1
+      ? 'Badiliko 1 lililohifadhiwa linasubiri uingie. Ingia ili lihifadhiwe.'
+      : `Mabadiliko ${count} yaliyohifadhiwa yanasubiri uingie. Ingia ili yahifadhiwe.`), // REVIEW
     review: 'Angalia',
   },
 

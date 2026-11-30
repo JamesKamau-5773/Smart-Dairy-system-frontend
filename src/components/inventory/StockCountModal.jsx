@@ -2,7 +2,7 @@ import { useState } from 'react';
 import BaseModal from '../ui/BaseModal';
 import SubmitButton from '../auth/SubmitButton';
 import { feedCopy } from '../../i18n/feed';
-import { getFeedErrorMessage } from '../../lib/feedErrors';
+import { getApiErrorMessage } from '../../lib/apiErrors';
 import { describeCountDifference, validateStockCount } from '../../lib/stockChangeForm';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { tone } from '../ui/tones';
@@ -34,7 +34,7 @@ export default function StockCountModal({ item, onClose, onSubmit }) {
       await onSubmit(item, Number(counted));
       onClose();
     } catch (caught) {
-      setSubmitError(getFeedErrorMessage(caught, copy.failed));
+      setSubmitError(getApiErrorMessage(caught, copy.failed));
     } finally {
       setPending(false);
     }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapInventoryItemToRecipeIngredient } from '../FeedFormulation';
+import { mapInventoryItemToRecipeIngredient } from '../../../lib/recipeIngredients';
 
 describe('mapInventoryItemToRecipeIngredient', () => {
   it('uses backend provided percentage when available', () => {

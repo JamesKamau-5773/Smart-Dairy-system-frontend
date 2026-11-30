@@ -29,6 +29,11 @@ Everything below is open. Suggested order:
 7. **Safe saves and missing features:** BR-005, BR-006, BR-007, BR-010.
 8. **Brand: BR-031** (logo on server-made PDFs, receipts and emails).
 9. **Demo farm: BR-032** (done on backend `development`; run migration `p8a9b0c1d2e3`).
+10. **People's names, not phone numbers: BR-033** (personal data shown to other staff today).
+11. **Production Log, one row per cow per day: BR-034** (with the farm's milking sessions).
+12. **The farm's day: BR-035** (`farm_today` in `/auth/me`, so "Today" is the backend's day).
+13. **Phase 1 follow-ups: BR-036 onwards** (a reason on the tenant-mismatch 403, the role checks
+    with no capability yet, capabilities in the sign-in answers, …).
 
 Each entry names the frontend files waiting on it; search for `TODO(BR-0xx)`.
 
@@ -87,7 +92,7 @@ create (already handled by code).
 
 ## BR-002 — Customer list totals from the backend
 
-**Status:** Open · **Raised:** 2026-11-08 (UX audit Phase 2) · **Frontend:** `BuyersList.jsx` (`TODO(BR-002)`)
+**Status:** Done (backend 29bb9cc on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: the Buyers page shows `summary` as sent, the browser sums are gone) · **Raised:** 2026-11-08 (UX audit Phase 2) · **Frontend:** `BuyersList.jsx`
 
 The Buyers list shows **Total Outstanding** and **Settled Accounts**, which the frontend sums
 from the customer rows. Since Phase 2 these show "—" whenever any balance is missing, but the
@@ -309,7 +314,7 @@ that `summary`.
 
 ## BR-012 — Buyer performance for several buyers at once
 
-**Status:** Open · **Raised:** 2026-11-09 (UX audit Phase 4) · **Frontend:** `OperationsReportsPage.jsx` (`TODO(BR-012)`)
+**Status:** Done (backend 29bb9cc on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: one `buyer_id=1,2,3` request, the browser's combining is gone, `missing_ids` and `too_large` handled) · **Raised:** 2026-11-09 (UX audit Phase 4) · **Frontend:** `OperationsReportsPage.jsx`
 
 With several buyers selected, the reporting dashboard calls
 `GET /api/reports/buyer-performance` once per buyer and adds the litres, revenue, payments and
@@ -865,7 +870,7 @@ per-cow vet and AI costs, three payroll runs, feed batches with daily use, two m
 unit helpers and a registration number. Migration `p8a9b0c1d2e3` lets only the demo's purge
 delete its own receipts on databases that carry the receipt triggers; run it before deploying.
 
-The live demo should show the finished product. It is the "Try the live demo" button on the
+The live demo should show the finished product. It is the "Launch live demo" button on the
 landing page. A probe of every GET the app makes, signed in as the demo (local backend,
 2026-11-20), found these empty or zero. The cause is the same throughout: `DemoFarmGenerator`
 writes rows directly, so nothing the services make as a side effect exists (receipts, payroll
@@ -896,3 +901,337 @@ Already full in the demo: herd, breeding logs and performance, heat watch, semen
 records and trend, milk usage, dispositions, buyers and customers, deliveries, ledger and its
 totals, dairy unit economics, milk inventory report, safety board and holds, inventory and stock,
 feed recipes, feeding groups, yield targets, routines.
+
+---
+
+## BR-033 — Names, never phone numbers, where people are shown to others
+
+**Status:** Done (backend 3eb88dc, ef7807d on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: names shown through `lib/personName.js`, `personNameText` and its masking removed, every name form requires one, `NamePromptSheet` for `account_flags.name_required`) · **Raised:** 2026-11-25 · **Backend:** `app/utils/user_display.py` (`name_for_user`), `app/services/auth_service.py` (registration) · **Frontend:** `lib/phone.js` (`personNameText`), `components/operations/milkLog/milkLogColumns.jsx`, `pages/operations/productionLog.jsx` (record sheet)
+
+**What farmers see today.** The Production Log's Milker column showed `+254 722 263 584` on
+every row for one farm: the full phone number of the person who milked, shown to all staff, and
+the widest value in the table. The frontend now masks a name that is a phone number
+(`•••• 584`), but only the backend can send the name itself.
+
+**Cause.** `milk_row_context` sends `milker_name` (and `recorded_by_name`) from
+`name_for_user(user)`. That function skips an all-digit **username** but returns `user.name`
+as it is, and for accounts that signed up with a phone number `user.name` **is** the phone
+number: `AuthService` sets `username = phone_username(phone_number)` (line 341) and, when no
+name is sent, `name = … or username` (lines 388 and 450). On the local database, users 4, 6
+and 7 have their phone number as their name.
+
+**Requests.**
+
+1. **`name_for_user` never returns a phone number.** When `user.name` is empty or looks like a
+   phone number (only digits, spaces, `+`, `-`, `(`, `)`, with 9 or more digits), fall back as
+   it already does for the username: the role label ("Farmer", "Farm hand"). The same rule for
+   `Employee.full_name` wherever an employee's name is sent (`milker_name`, staff lists). This
+   covers every list that shows `*_by_name` fields, not only milk records.
+2. **Registration requires a real name.** `POST /api/auth/register` (and the WhatsApp sign-up
+   path) should reject a missing name or a name that is a phone number with a per-field error
+   (`full_name`, reason code as in BR-017, for example `NAME_REQUIRED` / `NAME_IS_PHONE`),
+   instead of storing the phone number as the name.
+3. **Existing accounts.** A one-off data fix (or a prompt on next sign-in) for users whose
+   `name` is their phone number. Until then, item 1 keeps the number from being shown.
+4. **Responses return a display name. Full phone numbers of milkers/recorders are not returned
+   to roles that only view production records.** Milk record rows send `milker` and
+   `recorded_by` as user ids next to the names; no milk or production response should carry a
+   milker's or recorder's phone number (in a name field or any other) for roles that only view
+   production records.
+
+**Frontend follow-up (not yet done):** the register form requires the name only for the
+super-admin owner setup (`lib/authValidation.js`, `full_name`); it should require it for every
+farm sign-up and show the backend's reason codes once item 2 lands (docs/backlog.md). Until
+items 1 and 4 land, `personNameText` (`lib/phone.js`) masks a name that is a phone number
+(`•••• 584`); it is removed then (docs/backlog.md).
+
+---
+
+## BR-034 — Production Log: one row per cow per day, and the farm's milking sessions
+
+**Status:** Done (backend 21db217, 940da91 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: the Production Log reads `/yield/daily`, columns in `milking_sessions` order, per-session actions; `/settings/farm` edits the sessions) · **Raised:** 2026-11-25 · **Frontend:** `components/operations/milkLog/milkLogColumns.jsx` (`LITRES_COLUMNS`), `components/periods/periodConfigs.jsx` (`productionGroupConfig.columnTotals`), `pages/operations/productionLog.jsx`
+
+**Today.** `GET /api/production/yield` sends one row per milking (one `MilkLog`). A cow milked
+morning and evening appears twice on a day. The table therefore shows **Session** and
+**Litres** per row. Farmers expect one line per cow per day with Morning / Midday / Evening and
+the day's total, and the frontend must not add sessions up or compare days itself.
+`GET /api/production/group-totals` gives year, month, week and day totals only (`litres`,
+`entries`, `avg_litres_per_day`); there is no per-cow or per-session figure, and no endpoint
+groups by cow and day (`/api/production/history/<cow_id>` covers one cow).
+
+### 1. `GET /api/production/yield/daily`: one row per cow per farm day
+
+Same filters, paging, ordering (newest day first) and permissions as `GET /api/production/yield`
+(`date_from`, `date_to`, `session`, search by cow name or tag, `page`, `per_page`), and the same
+`summary` block. One item per cow per farm-local day:
+
+```json
+{
+  "items": [
+    {
+      "key": "2026-11-25|42",
+      "cow_id": 42, "cow_tag": "SF-009", "cow_name": "Upendo",
+      "day": "2026-11-25",
+      "bucket": { "year": "2026", "month": "2026-11", "day": "2026-11-25" },
+      "sessions": {
+        "Morning": {
+          "id": 9812, "litres": "6.0", "status": "VERIFIED", "timestamp": "2026-11-25T03:10:00+00:00",
+          "milker_id": 7, "milker_name": "Wanjiru Kamau", "recorded_by_name": "Wanjiru Kamau", "recorded_via": "app",
+          "avg_litres": "6.3", "vs_avg_litres": "-0.3", "significant_drop": false
+        },
+        "Midday": null,
+        "Evening": { "id": 9830, "litres": "6.0", "status": "RECORDED", "…": "same fields as Morning" }
+      },
+      "total_litres": "12.0",
+      "avg_litres": "12.4",
+      "vs_avg_litres": "-0.4",
+      "significant_drop": false,
+      "status": "RECORDED",
+      "milker_names": ["Wanjiru Kamau"]
+    }
+  ],
+  "meta": { "page": 1, "per_page": 100, "total": 433, "pages": 5 },
+  "summary": { "…": "as GET /api/production/yield", "session_counts": { "Morning": 431, "Midday": 0, "Evening": 402 } }
+}
+```
+
+- `sessions`: every session the farm milks (see 2), `null` where the cow has no record that
+  session. Each entry keeps its record `id` so the row's actions (verify, edit, delete) still
+  act on one milking, and every field the milk list sends today.
+- `total_litres`: the day's litres for the cow (1 dp string).
+- `avg_litres` / `vs_avg_litres` / `significant_drop`: the day's total against the cow's 7-day
+  average of daily totals, by the same rule and window as the per-session figures (BR-026),
+  or null when there aren't enough days. Please say if the day-level drop should come from the
+  milk-drop rule instead.
+- `status`: one status for the day, decided by the backend (suggested: the most serious of its
+  sessions, Isolated > Flagged > Recorded > Verified). The frontend shows it as sent.
+- `milker_names`: distinct milkers that day, names per BR-033.
+
+### 2. The farm's milking sessions, and how many records each has
+
+- A farm setting **milking sessions per day**: which of Morning, Midday, Evening the farm milks
+  (default Morning and Evening), stored on the farm and sent in the session payload (with
+  `active_farm`) as `"milking_sessions": ["Morning", "Evening"]`, editable by the farmer in
+  settings (there is no farm settings endpoint yet; please name the one you add). The table
+  shows a column per listed session, so a two-milking farm never sees an empty Midday column,
+  and the record form can offer only those sessions.
+- `summary.session_counts` on both milk lists, for the same filters: records per session
+  (`{ "Morning": 431, "Midday": 0, "Evening": 402 }`), so a session the farm has stopped using
+  can still be shown when old records have it.
+
+### 3. Group totals stay as they are
+
+`GET /api/production/group-totals` already sums litres by year, month and day for the same
+filters; with the new rows its `litres` go under the Total column. `entries` should then count
+cow-days for `/yield/daily` (or add `cow_days` next to it), so "9 entries" under a day matches
+its rows. (BR-029 already asks for `cow_count` on the day level, and a `session` level.)
+
+### 4. Who milked each session, for the row's details
+
+Who milked and who recorded are not table columns: every row's details list them
+(`milkLogDetails` in `milkLogColumns.jsx`, also used by the phone record sheet). With one row
+per cow per day, the details will show them **per session** ("Morning: Wanjiru Kamau ·
+Evening: Otieno"), so each `sessions.<name>` entry needs its own `milker_name`,
+`recorded_by_name`, `recorded_via` and `recorded_by_is_milker` (BR-033 naming rules). The
+day-level `milker_names` list alone is not enough: it can't say which session each milker
+did, or who recorded it.
+
+**Frontend when this lands:** replace `LITRES_COLUMNS` (Session, Litres) with Morning / Midday
+/ Evening / Total built from `milking_sessions`, read `GET /production/yield/daily`, and key the
+group total by `total` in `productionGroupConfig`. `milkLogDetails` then lists who milked and
+who recorded for each session. Until then the table stays one row per milking.
+
+---
+
+## BR-035 — The farm's day in `/auth/me`
+
+**Status:** Done (backend b6e9065 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: "Today" from the list's `meta.farm_today`, else the session's `farm_today`; the device-clock fallback is gone) · **Raised:** 2026-11-25 · **Backend:** `app/api/auth.py` (`/auth/me`), `app/utils/clock.py` · **Frontend:** `lib/localDate.js` (`farmToday`, `TODO(BR-035)`), `contexts/AuthContext.jsx`, `components/periods/GroupedList.jsx`
+
+The backend decides farm days (`clock.py`: `farm_today()`, Africa/Nairobi via
+`FARM_TIMEZONE`). `/auth/me` sends only `farm_timezone`, so the frontend still works out
+"today" from the **device's clock** read in that timezone. A phone with a wrong clock, or a
+session that hasn't loaded `/auth/me` yet (the device's own timezone is used then), marks the
+wrong day "Today" on the Production Log, and opens the wrong day group.
+
+**Request.** On `GET /api/auth/me` (and the login / demo session payload):
+
+```json
+{ "farm_timezone": "Africa/Nairobi", "farm_today": "2026-11-25" }
+```
+
+- `farm_today`: `clock.farm_today().isoformat()`, the farm's calendar day when the response
+  was made (ISO 8601 date, `YYYY-MM-DD`).
+
+**A date read once goes stale at farm midnight** if the app stays open. The frontend could read
+`/auth/me` again when the tab regains focus (not built yet); it would be more robust to also send `farm_today`
+in the `meta` of the milk lists (`GET /api/production/yield`, and `/yield/daily` from BR-034),
+so the day that reads "Today" always comes in the same response as the rows it labels. Please
+say which you prefer.
+
+**Frontend now:** `farmToday()` returns `farm_today` when the session carries it, and otherwise
+the device date in the backend's timezone, marked `TODO(BR-035)`.
+
+---
+
+## BR-036 — A reason on the `X-Tenant-ID` mismatch 403
+
+**Status:** Done (backend bd43a68 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: the sheet opens on `details.reason`, the `/me` tenant comparison is gone) · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/utils/context.py` (line ~117), `app/api/herdsman.py` (line ~36) · **Frontend:** `contexts/AuthContext.jsx` (`ACCESS_REFUSED_EVENT`), `components/ui/FarmUnavailableSheet.jsx`
+
+B3 answers an `X-Tenant-ID` that disagrees with the session with
+`403 {"code": "FORBIDDEN", "error": "Tenant context mismatch."}`. Only the English text tells it
+apart from every other `FORBIDDEN`, and the frontend never branches on `error` text.
+
+**Frontend now:** after any `403 FORBIDDEN` it reads `/auth/me` again; when `/me`'s `tenant_id`
+is not the `X-Tenant-ID` the refused request sent, it shows "This farm is no longer available
+to you" and moves on to the account's farm. That costs a `/me` read on every refused action,
+and can't tell a mismatch from a plain refusal when `/me` can't be reached.
+
+**Request.** Add a reason, as `UNAUTHENTICATED` has:
+
+```json
+{ "code": "FORBIDDEN", "error": "Tenant context mismatch.", "details": { "reason": "tenant_mismatch" } }
+```
+
+on both routes above (and any other place that answers the mismatch). No other change.
+
+---
+
+## BR-037 — Capabilities for the role checks the frontend still makes
+
+**Status:** Done (backend ffc6163 on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: `inventory.item.data_fix`, `inventory.movement.record`, `member_dashboard.view` and `assignable_roles` used; `page_access` is always a list; `permissions.js`, `RoleRoute`'s role lists and the role fallbacks are gone) · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/services/access_policy.py` and the routes below · **Frontend:** `lib/permissions.js`, `lib/staffOnboarding.js`, `App.jsx` (`RoleRoute`), `layouts/Sidebar.jsx`, `lib/roles.js` (`TODO(BR-037)`)
+
+Every action in `capabilities.md` is now shown by `capabilities` from `/me`, with no role names.
+These checks remain because no capability covers them. Each copies a backend role rule, so it
+can drift, and none of them sees an explicit page grant (which passes `role_required` on the
+backend).
+
+**Actions (buttons):**
+
+| Frontend | What it hides | Backend route and rule | Suggested capability |
+|---|---|---|---|
+| `lib/permissions.js` `canFixInventoryItems` (Inventory page, Feed mixing planner) | "Apply fix" on an item's data warning | `POST /api/inventory/items/<id>/data-fixes`, `role_required(FARMER)` | `inventory.item.data_fix` |
+| same helper (Inventory page) | "Stock count" | `POST /api/inventory/movements`, `role_required(FARMER, FARM_HAND)`. The frontend shows it to FARMER, FARM_ADMIN and ADMIN only, so farm hands miss an action the backend allows | `inventory.stock.count` (or one for every movement type) |
+| `lib/staffOnboarding.js` `getAssignableFarmMemberRoles` (Member onboarding) | FARM_ADMIN in the role list when the inviter is a FARM_ADMIN | `POST /api/tenant/members/invite` and the CSV import, `_assignable_roles_for` (`app/api/tenant.py`) | send `assignable_roles` with `/me` (or `GET /api/tenant/members/roles`) |
+
+**Pages (only for a session with no `page_access`):** `RoleRoute`'s role lists on the routes
+that have a page key (safety, farm reports, milk inventory, cow profit, dairy unit economics,
+ledger, inventory, feed mixing, buyers and customers, staff, payroll), and the Sidebar's and
+`lib/roles.js`'s fallbacks (`canAccessCommandCenter`, `canViewAdminControls`,
+`getDefaultLandingPath`, the staff, customers and milk-report links). When the session carries
+`page_access` they aren't used. **Please confirm** that login, the demo, two-factor, switch-farm
+and `/me` always send `page_access`, and the frontend drops these fallbacks.
+
+**One page with neither:** `/member/dashboard` is `RoleRoute(['FARMER'])` with no page key (a
+page of links, no API of its own). Say which page key, if any, should guard it.
+
+**Capabilities with no button yet:** `tasks.complete` (`POST /api/herdsman/…` complete) and
+`staff.password_reset`: the frontend never calls these routes, so nothing is gated by them.
+
+---
+
+## BR-038 — `capabilities` in the sign-in answers
+
+**Status:** Done (backend ffdc6bb on `phase-1d-requests`, 2026-11-26; frontend Phase 1d: every sign-in answer is adopted as the whole session, no `/me` read after it) · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/auth.py` (login, demo, two-factor verify, switch-farm) · **Frontend:** `contexts/AuthContext.jsx` (`signIn`), `contexts/TenantContext.jsx` (`switchFarm`)
+
+`capabilities` comes only with `GET /api/auth/me`. After a password login, starting the demo,
+passing two-factor or switching farm, the frontend has no list until it reads `/me` again, so
+for a moment it shows none of the protected buttons, and offline straight after signing in it
+has to keep the previous list.
+
+**Frontend now:** reads `/me` straight after each of these (and when the app regains focus,
+and after any refused action).
+
+**Request:** add the same `capabilities` list (`capabilities_for(user)`) to the login, demo,
+two-factor and switch-farm session payloads.
+
+---
+
+## BR-039 — Archived buyers in the buyer list
+
+**Status:** Done on the backend (025dbb5 on `phase-1d-requests`, 2026-11-26: `status=active|archived|all`, restore by `PATCH {is_active: true}`); frontend use waits for the wholesale buyers screen · **Raised:** 2026-11-26 (frontend Phase 1) · **Backend:** `app/api/finance.py` (`GET /api/buyers`) · **Frontend:** none yet (`docs/backlog.md`, "Wholesale buyers list + edit")
+
+`PATCH /api/buyers/<id>` accepts `is_active: false` (B1), but `GET /api/buyers` returns active
+buyers only. Once archived, a buyer can't be listed again, so the app could never offer
+"Restore", and a buyer's name stays taken (409 on create) with no way to find it.
+
+**Request:** `GET /api/buyers?include_archived=true` returns archived buyers too, each with its
+`is_active`, in the same shape. The default stays active only. The frontend's wholesale-buyer
+screen waits on this.
+
+---
+
+## BR-040 — Buyer performance: a wholesale buyer's outstanding ignores payments
+
+**Status:** Done (backend 29bb9cc, test fcf609b on `phase-1d-requests`, 2026-11-26: a legacy buyer's outstanding is what the ledger still owes; frontend needs no change) · **Raised:** 2026-11-26 (frontend Phase 1, checking the B4 demo numbers) · **Backend:** `app/api/reports.py` (`GET /api/reports/buyer-performance`, the `Buyer` branch) · **Frontend:** `pages/operations/OperationsReportsPage.jsx` (not reached today, see below)
+
+For an id from the `buyers` table, `outstanding_balance_kes` is `sum(SalesLedger.total_cost)`
+over every sale, ignoring `amount_paid` and `payment_status`. Since Phase 1 a part-paid sale
+keeps its full `total_cost` (frontend-impact §5), so the report counts paid money as still owed.
+On the local demo (2026-11-01 – 2026-11-26):
+
+| Buyer | `/api/buyers` `current_balance` | buyer-performance `outstanding_balance_kes` |
+|---|---|---|
+| Kaptembwo Dairy Cooperative (40) | 47,423.40 | 129,526.80 |
+| Menengai Hills Hotel (41) | 487.00 | 6,825.00 |
+
+**Request:** use the same outstanding rule as the buyer list (`SalesLedger.outstanding_sql()`),
+so both answers agree.
+
+**Frontend now:** the report's buyer filter lists customers (`/finance/customers`), whose figures
+agree with their balances, so no screen shows these numbers yet. The wholesale-buyer screen
+(backlog) would.
+
+---
+
+## BR-041 — Role defaults for a new login's page access
+
+**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/page_access.py` (`ROLE_DEFAULT_PAGE_ACCESS`, `PAGE_IMPLIES`, `PAGE_ACCESS`) · **Frontend:** `lib/staffOnboarding.js` (`DEFAULT_STAFF_PAGE_ACCESS`, `STAFF_PAGE_ACCESS_OPTIONS`, `TODO(BR-041)`), `lib/roles.js` (`PAGE_ACCESS_INCLUDES`)
+
+When a farm admin sets up a login for a staff record (Add employee, Invite to app), the page
+access checkboxes start from the role's default pages. The frontend keeps its own copy of
+`ROLE_DEFAULT_PAGE_ACCESS` for that, so the two can drift: a new default on the backend would not
+show in the form, and the form would send the old list as an explicit grant. Two more copies sit
+beside it: the list of page keys with their order (`PAGE_ACCESS`) and `feed` including `feeding`
+(`PAGE_IMPLIES`), which `hasPageAccess` uses.
+
+**Request:** send the page keys and each staff role's defaults, for example on
+`GET /api/hr/staff/access-options` (or with the session for users holding `staff.onboard`):
+
+```json
+{
+  "pages": ["dashboard", "production", "tasks", "herd", "…"],
+  "role_defaults": { "FARM_HAND": ["production", "tasks", "herd", "feeding"], "…": [] },
+  "implies": { "feed": ["feeding"] }
+}
+```
+
+The frontend would then pre-fill from `role_defaults` and drop its three copies. Until then they
+stay, marked `TODO(BR-041)`.
+
+---
+
+## BR-042 — `fields.base_salary` on staff create and edit
+
+**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/hr_service.py` (`register_employee`, `update_employee`: "base_salary must be numeric.") · **Frontend:** `components/forms/AddEmployeeModal.jsx` (already maps `base_salary`), the staff drawer's pay tab
+
+An unreadable `base_salary` on `POST /api/hr/staff` and `PATCH /api/hr/staff/<id>` is
+`400 VALIDATION_ERROR` with a message only, so the form can't mark the field. `POST /api/hr/payroll`
+already sends `fields: {"base_salary": "invalid"}` (C6), but the app never calls that route.
+
+**Request:** send `fields: {"base_salary": "invalid"}` on staff create and edit, keyed by the
+request's field name (`base_salary` or `baseSalary`), as for the leave dates.
+
+---
+
+## BR-043 — CSV member import: no silent FARMER for a row without a role
+
+**Status:** Open · **Raised:** 2026-11-27 (frontend Phase 1d) · **Backend:** `app/services/cooperative_service.py` (`import_members_from_csv`: `role = row role or Role.FARMER`) · **Frontend:** `pages/auth/CooperativeAdminOnboardingPage.jsx` (the "Default role" control is removed; `default_role` is not sent)
+
+CSV member import: a row with no role is refused with a row error, unless `default_role` is sent
+and is in the inviter's `assignable_roles`. Never fall back to FARMER silently: in a cooperative,
+FARMER counts as a farm administrator.
+
+Today the import ignores `default_role` and gives a row without a role FARMER. The frontend
+offered a "Default role" that did nothing, so it was removed. Once the backend reads
+`default_role` as above, the frontend can offer it again, from `assignable_roles`.
+

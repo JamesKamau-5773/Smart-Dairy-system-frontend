@@ -45,7 +45,13 @@ export async function saveSession(session) {
   }
 
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(normalizedSession));
-  await durableSessionStore.setItem(SESSION_KEY, normalizedSession);
+  if (normalizedSession.is_platform_admin === true) {
+    // The platform admin's session lasts 30 minutes and has no offline use: keep it in this tab
+    // only, never in the durable store that survives closing the browser.
+    await durableSessionStore.removeItem(SESSION_KEY);
+  } else {
+    await durableSessionStore.setItem(SESSION_KEY, normalizedSession);
+  }
   return normalizedSession;
 }
 

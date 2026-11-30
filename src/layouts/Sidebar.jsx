@@ -2,12 +2,13 @@ import React, { useRef, useState } from 'react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { DESKTOP_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { Link, useLocation } from 'react-router-dom';
-import { X, ChevronRight, ChevronDown, Building2, HandCoins, Handshake, Wheat } from 'lucide-react';
+import { X, ChevronRight, ChevronDown, HandCoins, Handshake, Wheat } from 'lucide-react';
 import { CowHead, Farmhand, MilkChurn, MilkDropCheck, MilkYieldChart } from '../components/icons/farmIcons';
 import { useAuth } from '../contexts/AuthContext';
 import FarmSwitcher from './FarmSwitcher';
-import { canSeeBuyers, canSeeLedger, canSeeProductionLog, UNIT_HELPER_ROLES } from '../lib/navAccess';
-import { canAccessCommandCenter, canViewAdminControls, isCooperativeAdmin, isSuperAdmin, hasRole, hasPageAccess } from '../lib/roles';
+import { canSeeBuyers, canSeeLedger, canSeeProductionLog } from '../lib/navAccess';
+import { can, CAPABILITY } from '../lib/capabilities';
+import { hasPageAccess } from '../lib/roles';
 import { navItemHref } from '../lib/navigation';
 import { activeNavRoute, NAV_GROUPS, NAV_ROUTES } from '../lib/navRoutes';
 import { shellCopy } from '../i18n/shell';
@@ -19,7 +20,6 @@ const { nav: copy, brand: brandCopy } = shellCopy;
 // (components/icons/farmIcons). The owner's call (2026-11-18): an exception to the
 // functional-icons rule (d7f86bc) for section headers only; links stay text.
 const GROUP_ICONS = {
-  platform: Building2,
   cooperative: Handshake,
   operations: MilkChurn,
   herd: CowHead,
@@ -41,55 +41,45 @@ function SectionTitle({ groupId, title }) {
 }
 
 export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }) {
-  const { currentUser } = useAuth();
+  const { currentUser, sessionConfirmed } = useAuth();
   const location = useLocation();
   const [collapsedGroups, setCollapsedGroups] = useState({});
 
-  const showAdminControls = canViewAdminControls(currentUser);
-  const canViewBreeding = true;
-  const canViewStaffRegistry = showAdminControls || hasRole(currentUser, ['FARMER']);
-  const canViewPayroll = showAdminControls;
-  const canViewHerdsmanView = true;
-  const canViewFeedNutrition = showAdminControls || Boolean(currentUser);
-  const isPlatformAdmin = isSuperAdmin(currentUser);
-  const isCoopAdmin = isCooperativeAdmin(currentUser);
-  const canManageMemberAccess = isCoopAdmin || hasRole(currentUser, ['FARM_ADMIN']);
-  const showCommandCenter = canAccessCommandCenter(currentUser);
-  const canViewCustomers = showAdminControls || hasRole(currentUser, ['FARMER']);
-  const canViewMilkReport = Array.isArray(currentUser?.page_access)
-    ? hasPageAccess(currentUser, 'reports') || hasPageAccess(currentUser, 'safety')
-    : hasRole(currentUser, ['ADMIN', 'FARM_MANAGER', 'FARMER']);
+  const page = (key) => hasPageAccess(currentUser, key);
 
-  // Who may see each link (roles, plan, page access). Paths, groups and order: lib/navRoutes.
+  // Who may see each link: the backend's page access (`page_access`) or, for an action, its
+  // capability; never the role. Paths, groups and order: lib/navRoutes.
   const canSee = {
-    systemAdmin: isPlatformAdmin,
-    memberOnboarding: canManageMemberAccess,
-    commandCenter: showCommandCenter,
+    // An admin link: shown once /me has confirmed the capability in this page load, not from storage alone.
+    memberOnboarding: can(currentUser, CAPABILITY.MEMBERS_INVITE) && sessionConfirmed,
+    commandCenter: page('dashboard'),
     production: canSeeProductionLog(currentUser),
-    milkUsage: hasPageAccess(currentUser, 'production'),
-    dailyRoutine: hasPageAccess(currentUser, 'tasks'),
-    farmTasks: canViewHerdsmanView && hasPageAccess(currentUser, 'tasks'),
-    cowRegister: hasPageAccess(currentUser, 'herd'),
-    breeding: canViewBreeding && hasPageAccess(currentUser, 'breeding'),
-    medical: hasPageAccess(currentUser, 'medical'),
-    milkDrops: hasPageAccess(currentUser, 'medical'),
-    todayFeeding: Boolean(currentUser) && hasPageAccess(currentUser, 'feeding'),
-    feedDashboard: canViewFeedNutrition && hasPageAccess(currentUser, 'feed'),
-    feedMixes: canViewFeedNutrition && hasPageAccess(currentUser, 'feed'),
-    ingredients: showAdminControls && hasPageAccess(currentUser, 'inventory'),
-    milkLab: canViewFeedNutrition && hasPageAccess(currentUser, 'feed'),
-    unitHelpers: hasRole(currentUser, UNIT_HELPER_ROLES) && hasPageAccess(currentUser, 'feed'),
+    milkUsage: page('production'),
+    dailyRoutine: page('tasks'),
+    farmTasks: page('tasks'),
+    cowRegister: page('herd'),
+    breeding: page('breeding'),
+    medical: page('medical'),
+    milkDrops: page('medical'),
+    todayFeeding: page('feeding'),
+    feedDashboard: page('feed'),
+    feedMixes: page('feed'),
+    ingredients: page('inventory'),
+    milkLab: page('feed'),
+    // The backend's capability decides (units.list), as it does for the page's route.
+    unitHelpers: can(currentUser, CAPABILITY.UNITS_LIST),
+    farmSettings: can(currentUser, CAPABILITY.FARM_SETTINGS_UPDATE),
     buyers: canSeeBuyers(currentUser),
-    customers: canViewCustomers && hasPageAccess(currentUser, 'customers'),
-    inventory: showAdminControls && hasPageAccess(currentUser, 'inventory'),
+    customers: page('customers'),
+    inventory: page('inventory'),
     ledger: canSeeLedger(currentUser),
-    farmReports: canViewMilkReport && hasPageAccess(currentUser, 'reports'),
-    customerValue: showAdminControls && hasPageAccess(currentUser, 'reports'),
-    cowProfit: showAdminControls && hasPageAccess(currentUser, 'reports'),
-    milkInventory: canViewMilkReport && hasPageAccess(currentUser, 'reports'),
-    safety: canViewMilkReport && hasPageAccess(currentUser, 'safety'),
-    staff: canViewStaffRegistry && hasPageAccess(currentUser, 'staff'),
-    payroll: canViewPayroll && hasPageAccess(currentUser, 'payroll'),
+    farmReports: page('reports'),
+    customerValue: page('reports'),
+    cowProfit: page('reports'),
+    milkInventory: page('reports'),
+    safety: page('safety'),
+    staff: page('staff'),
+    payroll: page('payroll'),
   };
   const navGroups = NAV_GROUPS.map((id) => ({
     id,

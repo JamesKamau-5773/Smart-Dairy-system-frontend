@@ -2,7 +2,12 @@ import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { financeApi } from '../../lib/backendApi';
 import { isPdfAttachment } from '../../lib/receiptAttachments';
+import { getApiErrorCode } from '../../lib/apiErrors';
+import { errorsCopy } from '../../i18n/errors';
 import { financeCopy } from '../../i18n/finance';
+
+// The stored file is gone or isn't this farm's (404 FILE_NOT_AVAILABLE): asking again won't help.
+const isUnavailable = (error) => getApiErrorCode(error) === 'FILE_NOT_AVAILABLE';
 
 /**
  * One receipt attachment, fetched with the user's login (the file is private to the
@@ -14,7 +19,7 @@ export default function AttachmentThumb({ attachment }) {
     queryKey: ['ledger-attachment', attachment.url],
     queryFn: () => financeApi.fetchAttachment(attachment.url),
     staleTime: Infinity,
-    retry: 1,
+    retry: (failureCount, error) => !isUnavailable(error) && failureCount < 1,
   });
   const objectUrl = useMemo(() => (file.data ? URL.createObjectURL(file.data) : null), [file.data]);
   useEffect(() => () => { if (objectUrl) URL.revokeObjectURL(objectUrl); }, [objectUrl]);
@@ -32,7 +37,7 @@ export default function AttachmentThumb({ attachment }) {
       className="group flex aspect-square w-full flex-col items-center justify-center overflow-hidden rounded-md border border-ink/15 bg-ink-50 text-ink-muted transition-colors hover:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:cursor-default"
     >
       {file.isError ? (
-        <span className="px-1 text-meta">{copy.loadFailed}</span>
+        <span className="px-1 text-meta">{isUnavailable(file.error) ? errorsCopy.fileUnavailable : copy.loadFailed}</span>
       ) : !objectUrl ? (
         <span className="h-full w-full animate-pulse bg-ink-100" aria-hidden="true" />
       ) : isPdf ? (

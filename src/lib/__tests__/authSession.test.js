@@ -61,3 +61,26 @@ describe('verifying a saved session with /auth/me', () => {
     expect(() => normalizeSessionUser(withCurrentToken(meResponse, null))).toThrow('missing an access token');
   });
 });
+
+describe('the platform admin’s session stays in this tab only', () => {
+  beforeEach(async () => {
+    await clearSession();
+    sessionStorage.clear();
+  });
+
+  it('is not kept in the durable store that survives closing the browser', async () => {
+    await saveSession(normalizeSessionUser({ ...backendSession, role: 'SUPER_ADMIN', farm_id: null, is_platform_admin: true, access_token: 'platform-token' }));
+    expect(JSON.parse(sessionStorage.getItem('jivu_user')).token).toBe('platform-token');
+
+    sessionStorage.clear(); // the tab is closed
+    expect(await loadSession()).toBeNull();
+  });
+
+  it('removes a durable copy a farm session left behind', async () => {
+    await saveSession(normalizeSessionUser(backendSession));
+    await saveSession(normalizeSessionUser({ ...backendSession, is_platform_admin: true, access_token: 'platform-token' }));
+    sessionStorage.clear();
+    expect(await loadSession()).toBeNull();
+  });
+});
+

@@ -10,7 +10,7 @@ void React;
 afterEach(cleanup);
 
 const api = vi.hoisted(() => ({
-  listYield: vi.fn(),
+  listDailyYield: vi.fn(),
   listRecords: vi.fn(),
 }));
 
@@ -31,7 +31,7 @@ vi.mock('../../../lib/backendApi', async (importOriginal) => {
   return {
     ...actual,
     productionApi: {
-      listYield: api.listYield,
+      listDailyYield: api.listDailyYield,
       summary: vi.fn().mockResolvedValue({}),
       getPeriodSummary: vi.fn().mockResolvedValue({}),
       getGroupTotals: vi.fn().mockResolvedValue({ groups: [] }),
@@ -63,15 +63,17 @@ const screens = [
   {
     name: 'milk log',
     Page: YieldLog,
-    load: api.listYield,
-    queryKey: ['production-yield-rows', 'tenant_1', 'farm_1', { date_from: '2026-01-01', date_to: '2026-11-16' }],
+    load: api.listDailyYield,
+    queryKey: ['production-yield-rows', 'tenant_1', 'farm_1', 'daily', { date_from: '2026-01-01', date_to: '2026-11-16' }],
+    // One row per cow per farm day (BR-034), with the list's meta beside the rows.
+    asResult: (rows) => ({ items: rows, farmToday: null, total: rows.length }),
     label: 'milk records',
     // The milk log's figures come from the period totals endpoint, not from the list.
     hasListStats: false,
     noResults: /No milk log entries match/i,
     firstTimeEmpty: /No milk recorded yet/i,
     firstTimeAction: /Record the first milking/i,
-    cachedRow: { id: 'y1', cow_id: 'C-102', cow_name: 'Neema', amount: 12.5, session: 'morning', date: '2026-10-30' },
+    cachedRow: { key: '2026-10-30|C-102', cow_id: 7, cow_tag: 'C-102', cow_name: 'Neema', day: '2026-10-30', total_litres: '12.5', sessions: { Morning: { id: 'y1', session: 'Morning', litres: '12.5', status: 'RECORDED' } } },
     cachedText: /Neema/,
   },
   {
@@ -89,7 +91,7 @@ const screens = [
   },
 ];
 
-describe.each(screens)('$name list states', ({ Page, load, queryKey, label, hasListStats, noResults, firstTimeEmpty, firstTimeAction, cachedRow, cachedText }) => {
+describe.each(screens)('$name list states', ({ Page, load, queryKey, label, hasListStats, noResults, firstTimeEmpty, firstTimeAction, cachedRow, cachedText, asResult = (rows) => rows }) => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -104,7 +106,7 @@ describe.each(screens)('$name list states', ({ Page, load, queryKey, label, hasL
   });
 
   it('explains a failed load and retries on request', async () => {
-    load.mockRejectedValueOnce(networkError()).mockResolvedValueOnce([cachedRow]);
+    load.mockRejectedValueOnce(networkError()).mockResolvedValueOnce(asResult([cachedRow]));
     renderWithClient(<Page />);
 
     // A page with a phone list beside its desktop table says it in both (CSS shows one).
@@ -120,7 +122,7 @@ describe.each(screens)('$name list states', ({ Page, load, queryKey, label, hasL
 
   it('keeps cached rows visible when a refresh fails', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 } } });
-    queryClient.setQueryData(queryKey, [cachedRow]);
+    queryClient.setQueryData(queryKey, asResult([cachedRow]));
     load.mockRejectedValue(networkError());
     renderWithClient(<Page />, queryClient);
 
@@ -141,7 +143,7 @@ describe.each(screens)('$name list states', ({ Page, load, queryKey, label, hasL
   });
 
   it('distinguishes a first-time empty list from filters that match nothing, and offers the first action', async () => {
-    load.mockResolvedValue([]);
+    load.mockResolvedValue(asResult([]));
     renderWithClient(<Page />);
 
     expect((await screen.findAllByText(firstTimeEmpty)).length).toBeGreaterThan(0);

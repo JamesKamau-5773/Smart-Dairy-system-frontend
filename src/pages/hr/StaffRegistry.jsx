@@ -23,6 +23,8 @@ import { tone } from '../../components/ui/tones';
 import { staffCopy } from '../../i18n/staff';
 import { shellCopy } from '../../i18n/shell';
 import { enumLabel } from '../../lib/enumLabel';
+import { CAPABILITY } from '../../lib/capabilities';
+import { useCan } from '../../hooks/useCan';
 const money = (value) => `KES ${Number(value || 0).toLocaleString()}`;
 
 function StatusChip({ status }) {
@@ -55,6 +57,9 @@ export default function StaffRegistry() {
 
   const dialogStaff = useMemo(() => staff.find((member) => member.id === dialog?.id) ?? null, [staff, dialog]);
   const open = (kind, member) => setDialog({ kind, id: member.id });
+  // Giving a staff member a login (invite or set up) is the backend's `staff.onboard`.
+  const can = useCan();
+  const canOnboard = can(CAPABILITY.STAFF_ONBOARD);
   const close = () => setDialog(null);
 
   const recommendedRoles = useMemo(() => Object.entries(staffingRecommendation?.recommended_roles ?? {})
@@ -65,9 +70,13 @@ export default function StaffRegistry() {
   // doesn't await its saves, so failures are reported here rather than rethrown.
   const fail = (fallback) => (error) => toast.error(getApiErrorMessage(error, fallback));
 
+  // A refused save also goes back to the form, which marks the fields the backend names.
   const handleSaveProfile = (staffId, updatedData) => editEmployee(staffId, updatedData)
     .then(() => toast.success(copy.profileSaved))
-    .catch(fail(copy.profileNotSaved));
+    .catch((error) => {
+      fail(copy.profileNotSaved)(error);
+      throw error;
+    });
 
   // Salary and an advance are two backend calls; say exactly which one didn't happen.
   // The advance is its own recorded movement (and a ledger expense on the backend).
@@ -214,7 +223,9 @@ export default function StaffRegistry() {
       { key: 'edit', label: copy.actions.edit, onClick: () => open('edit', member) },
       { key: 'advance', label: copy.actions.advance, onClick: () => open('edit', member) },
       ...(member.loanBalance > 0 ? [{ key: 'repay', label: copy.actions.repay, onClick: () => open('repay', member) }] : []),
-      { key: 'access', label: hasAppAccount(member.accountStatus) ? copy.actions.manageAccess : copy.actions.giveAccess, onClick: () => open('access', member) },
+      ...(hasAppAccount(member.accountStatus) || canOnboard
+        ? [{ key: 'access', label: hasAppAccount(member.accountStatus) ? copy.actions.manageAccess : copy.actions.giveAccess, onClick: () => open('access', member) }]
+        : []),
       { key: 'offboard', label: copy.actions.offboard, onClick: () => open('offboard', member), danger: true },
       { key: 'delete', label: copy.actions.delete, onClick: () => handleDelete(member), danger: true },
     ];
@@ -364,7 +375,7 @@ export default function StaffRegistry() {
       )}
 
       {isAddEmployeeModalOpen && (
-        <AddEmployeeModal isOpen onClose={() => setIsAddEmployeeModalOpen(false)} onSave={handleAddEmployee} />
+        <AddEmployeeModal isOpen canGiveAccess={canOnboard} onClose={() => setIsAddEmployeeModalOpen(false)} onSave={handleAddEmployee} />
       )}
       {dialog?.kind === 'access' && dialogStaff && (
         <EmployeeAccountInviteModal isOpen staff={dialogStaff} onClose={close} onInvite={handleInviteEmployee} onProvision={handleProvisionEmployee} onSaveAccess={handleSavePageAccess} />

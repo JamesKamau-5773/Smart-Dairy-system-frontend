@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import InventoryRegistry from '../InventoryRegistry';
+import { FARM_HAND_CAPABILITIES, OWNER_CAPABILITIES } from '../../../test/capabilities';
 
 void React;
 afterEach(cleanup);
@@ -39,7 +40,7 @@ const card = async (name) => (await screen.findByRole('heading', { name })).clos
 describe('InventoryRegistry', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    auth.currentUser = { id: 1, role: 'FARMER' };
+    auth.currentUser = { id: 1, role: 'FARMER', capabilities: OWNER_CAPABILITIES };
     api.listItems.mockImplementation(({ includeArchived } = {}) => Promise.resolve(includeArchived ? [sunflower, oldHay] : [sunflower]));
     api.archiveItem.mockResolvedValue({ ...sunflower, is_active: false });
     api.applyDataFix.mockResolvedValue({ ...sunflower, data_warnings: [] });
@@ -69,7 +70,7 @@ describe('InventoryRegistry', () => {
   });
 
   it('shows warnings but no fix or archive to staff', async () => {
-    auth.currentUser = { id: 2, role: 'FARM_HAND' };
+    auth.currentUser = { id: 2, role: 'FARM_HAND', capabilities: FARM_HAND_CAPABILITIES };
     renderRegistry();
     const item = await card('Sunflower Cake');
     expect(within(item).getByText(/looks like a percentage/)).toBeTruthy();
@@ -171,12 +172,19 @@ describe('InventoryRegistry', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Sunflower Cake corrected to 116 KG.'));
   });
 
-  it('offers stock count to owners only', async () => {
-    auth.currentUser = { id: 2, role: 'FARM_HAND' };
+  it('offers stock movements by inventory.movement.record, never by role (BR-037)', async () => {
+    auth.currentUser = { id: 2, role: 'FARM_HAND', capabilities: FARM_HAND_CAPABILITIES };
     renderRegistry();
-    const item = await card('Sunflower Cake');
-    expect(within(item).getByRole('button', { name: 'Use / write off' })).toBeTruthy();
-    expect(within(item).queryByRole('button', { name: 'Stock count' })).toBeNull();
+    let item = await card('Sunflower Cake');
+    for (const name of ['Restock', 'Use / write off', 'Stock count']) expect(within(item).queryByRole('button', { name })).toBeNull();
+    cleanup();
+
+    // A farm hand granted the inventory page gets the capability, and every movement with it.
+    auth.currentUser = { id: 2, role: 'FARM_HAND', capabilities: [...FARM_HAND_CAPABILITIES, 'inventory.movement.record'] };
+    renderRegistry();
+    item = await card('Sunflower Cake');
+    for (const name of ['Restock', 'Use / write off', 'Stock count']) expect(within(item).getByRole('button', { name })).toBeTruthy();
+    expect(within(item).queryByRole('button', { name: /Apply fix/ })).toBeNull();
   });
 
   it('opens pre-filtered from the Ingredients link', async () => {

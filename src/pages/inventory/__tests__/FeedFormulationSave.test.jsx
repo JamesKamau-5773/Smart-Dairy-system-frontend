@@ -17,7 +17,7 @@ const inventory = vi.hoisted(() => ({ listItems: vi.fn(), applyDataFix: vi.fn() 
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('../../../lib/backendApi', async (importOriginal) => ({ ...(await importOriginal()), nutritionApi: nutrition, inventoryApi: inventory }));
 vi.mock('../../../hooks/useTenant', () => ({ useTenant: () => ({ tenantId: 't1', farmId: 'f1' }) }));
-vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'FARMER' } }) }));
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'FARMER', capabilities: ['inventory.item.data_fix'] } }) }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
 
 const feedItem = (id, name, percentage) => ({

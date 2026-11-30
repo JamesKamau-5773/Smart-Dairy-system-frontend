@@ -355,7 +355,7 @@ export default function FastMilkLog({ onClose, onSaveSuccess, onDeleteSuccess, m
     staleTime: 5 * 60 * 1000,
   });
   const milkers = (Array.isArray(milkerList) ? milkerList : [])
-    .filter((employee) => employee.id != null && employee.name && !employee.isMe);
+    .filter((employee) => employee.id != null && !employee.isMe);
 
   // Hardlocks
   const { data: hardlocksRaw } = useQuery({
@@ -450,7 +450,7 @@ export default function FastMilkLog({ onClose, onSaveSuccess, onDeleteSuccess, m
 
       reportError(error, { where: 'FastMilkLog.save' });
       setMessageType('danger');
-      setMessage(error?.response?.status === 401
+      setMessage(code === 'UNAUTHENTICATED'
         ? copy.signedOut
         : getApiErrorMessage(error, copy.saveFailed));
     },

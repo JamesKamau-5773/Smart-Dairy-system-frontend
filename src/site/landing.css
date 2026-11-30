@@ -1,0 +1,99 @@
+@import '../styles/brand.css';
+
+/* Manrope, self-hosted: the text font of the public pages. One variable woff2, Latin subset
+ * (English and Kiswahili need nothing else), covering the weights the pages use (400-800). The
+ * build preloads it (src/site/sitePlugin.js). Numbers set in `font-mono` use Inter, from brand.css. */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@config "../../tailwind.landing.config.js";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-padding-top: 1rem;
+}
+
+body {
+  margin: 0;
+  background: #FFFFFF;
+  color: theme('colors.ink.900');
+  font-family: theme('fontFamily.sans');
+  -webkit-font-smoothing: antialiased;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Visible focus on every link and button: brand blue on light sections, white on dark ones. */
+:focus-visible {
+  outline: 2px solid theme('colors.brand.DEFAULT');
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.scheme-dark :focus-visible {
+  outline-color: #FFFFFF;
+}
+
+/* Showcase tabs: without JavaScript every panel is shown and the tab bar is hidden. */
+html:not(.js) [data-showcase-tabs] {
+  display: none;
+}
+
+html.js [data-showcase-panel]:not([data-active]) {
+  display: none;
+}
+
+/* Motion runs only when the visitor has not asked for less. */
+@keyframes landing-rise {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes landing-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+@keyframes landing-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes landing-tilt {
+  from { transform: rotateX(22deg) scale(0.9); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+
+  .landing-zoom { animation: landing-zoom 18s ease-out both; }
+  .landing-rise { animation: landing-rise 0.9s ease-out both; }
+  .landing-float { animation: landing-float 5s ease-in-out infinite; }
+
+  /* Progressive enhancement: browsers without scroll-driven animations show the dashboard flat. */
+  @supports (animation-timeline: view()) {
+    .landing-tilt {
+      animation: landing-tilt linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+  }
+}
+
+/* "Launch live demo" while the app opens (set by startDemo in landing.js). */
+[data-action][aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}

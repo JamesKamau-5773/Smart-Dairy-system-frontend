@@ -6,11 +6,6 @@ import { plural } from './locale';
  */
 export const feedCopy = {
   errors: {
-    // Keyed by the backend `code`; anything else shows the server's own message.
-    codes: {
-      STOCK_CHANGE_REQUIRES_MOVEMENT: 'Stock can’t be changed here. Use Restock so every change is recorded.',
-      ITEM_IN_USE: 'This item is used by mixes, batches or stock history, so it can’t be deleted. Archive it instead to hide it and keep its history.',
-    },
     saveMix: 'Could not save this mix. Check the shares and try again.',
     loadToday: 'Could not load today’s feeding plan.',
     recordFeeding: 'Could not record feeding. Check the amount and try again.',

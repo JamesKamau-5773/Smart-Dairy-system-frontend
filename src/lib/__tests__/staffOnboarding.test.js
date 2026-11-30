@@ -1,40 +1,34 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import apiClient from '../apiClient';
 import {
-  getAssignableFarmMemberRoles,
+  assignableRoleOptions,
   resolveInviteClaimUrl,
 } from '../staffOnboarding';
 import { hrApi, normalizeSessionUser, normalizeStaffRecord } from '../backendApi';
 
 afterEach(() => vi.restoreAllMocks());
 
-describe('farm member role policy', () => {
-  it('lets cooperative admins assign all supported farm roles', () => {
-    const roles = getAssignableFarmMemberRoles({ role: 'ADMIN', tenant_type: 'cooperative' });
-
-    expect(roles.map((option) => option.value)).toEqual([
-      'FARM_ADMIN',
-      'FARM_MANAGER',
-      'FARM_SUPERVISOR',
-      'FARM_HAND',
-      'VETERINARY_DOCTOR',
-      'FARMER',
-    ]);
+describe('invite roles (BR-037)', () => {
+  it('are the session’s assignable_roles, in the backend’s order, with their labels', () => {
+    const roles = assignableRoleOptions({ role: 'FARM_ADMIN', assignable_roles: ['FARMER', 'FARM_HAND', 'FARM_MANAGER'] });
+    expect(roles.map((option) => option.value)).toEqual(['FARMER', 'FARM_HAND', 'FARM_MANAGER']);
+    expect(roles[1].label).toBe('Farmhand');
   });
 
-  it('prevents farm admins from granting farm administrator access', () => {
-    const roles = getAssignableFarmMemberRoles({ role: 'FARM_ADMIN', tenant_type: 'cooperative' });
-
-    expect(roles.map((option) => option.value)).not.toContain('FARM_ADMIN');
-    expect(roles.map((option) => option.value)).toContain('FARM_MANAGER');
-  });
-
-  it('does not give a farm manager account-administration rights', () => {
-    expect(getAssignableFarmMemberRoles({ role: 'FARM_MANAGER', tenant_type: 'cooperative' })).toEqual([]);
+  it('are none when the backend sends none, whatever the role', () => {
+    expect(assignableRoleOptions({ role: 'ADMIN', assignable_roles: [] })).toEqual([]);
+    expect(assignableRoleOptions({ role: 'ADMIN' })).toEqual([]);
   });
 });
 
 describe('staff account normalization', () => {
+  it('shows a staff member with no real name by role, and keeps the stored name for the form (BR-033)', () => {
+    const staff = normalizeStaffRecord({ id: 4, name: null, full_name: '0712345678', role: 'FARM_HAND' });
+    expect(staff.name).toBe('Farmhand');
+    expect(staff.fullName).toBe('0712345678');
+    expect(normalizeStaffRecord({ id: 5, name: 'Achieng', full_name: 'Achieng', role: 'FARM_HAND' }).name).toBe('Achieng');
+  });
+
   it('preserves backend-owned account linkage fields', () => {
     expect(normalizeStaffRecord({
       id: 'staff_7',

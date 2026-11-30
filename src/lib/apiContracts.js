@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { logContractViolation } from './telemetry';
 
+// No eval-based fast path: the Content-Security-Policy (vercel.json) doesn't allow eval, and
+// zod's probe for it would be reported as a violation on every page load.
+z.config({ jitless: true });
+
 /**
  * API response contracts.
  *

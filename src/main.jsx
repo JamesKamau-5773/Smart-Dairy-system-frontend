@@ -12,40 +12,52 @@ import { TenantProvider } from './contexts/TenantContext';
 import { ThemeProvider } from './providers/ThemeProvider';
 import { installGlobalErrorCapture } from './lib/telemetry';
 import { readStoredTheme } from './lib/themePreference';
-
-// Capture uncaught errors / unhandled rejections into the telemetry buffer.
-installGlobalErrorCapture();
-
-registerSW({ immediate: true });
+import { API_AVAILABLE } from './lib/apiBaseUrl';
+import NoApiPage from './pages/NoApiPage';
+import { isSharedStatementPath } from './lib/sharedStatementRoute';
 
 // Set the theme before React renders, to prevent a flash of the wrong one. ThemeProvider
 // reads the same saved value (src/lib/themePreference.js).
 document.documentElement.dataset.theme = readStoredTheme();
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <ThemeProvider>
-        <AuthProvider>
-          <QueryProvider>
-            <TenantProvider>
-              <App />
-              {/* Single source of truth for all user-facing notifications.
-                  z-[9999] keeps toasts above every modal/overlay (z-50..z-[100]). */}
-              <Toaster
-                position="top-right"
-                toastOptions={{
-                  duration: 4000,
-                  style: { zIndex: 9999 },
-                  success: { duration: 3000 },
-                  error: { duration: 6000 },
-                }}
-                containerStyle={{ zIndex: 9999 }}
-              />
-            </TenantProvider>
-          </QueryProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </ErrorBoundary>
-  </React.StrictMode>
-);
+const root = ReactDOM.createRoot(document.getElementById('root'));
+
+if (!API_AVAILABLE) {
+  // A preview build with no API (src/site/config.js): one plain screen on every app route, and
+  // nothing that calls an API mounts.
+  root.render(<React.StrictMode><NoApiPage /></React.StrictMode>);
+} else {
+  // Capture uncaught errors / unhandled rejections into the telemetry buffer.
+  installGlobalErrorCapture();
+
+  // Every app route installs the service worker, except a buyer's shared statement link.
+  if (!isSharedStatementPath(window.location.pathname)) registerSW({ immediate: true });
+
+  root.render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <ThemeProvider>
+          <AuthProvider>
+            <QueryProvider>
+              <TenantProvider>
+                <App />
+                {/* Single source of truth for all user-facing notifications.
+                    z-[9999] keeps toasts above every modal/overlay (z-50..z-[100]). */}
+                <Toaster
+                  position="top-right"
+                  toastOptions={{
+                    duration: 4000,
+                    style: { zIndex: 9999 },
+                    success: { duration: 3000 },
+                    error: { duration: 6000 },
+                  }}
+                  containerStyle={{ zIndex: 9999 }}
+                />
+              </TenantProvider>
+            </QueryProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </ErrorBoundary>
+    </React.StrictMode>
+  );
+}

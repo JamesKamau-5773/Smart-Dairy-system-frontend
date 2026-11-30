@@ -8,7 +8,7 @@ import CommandCenter from '../CommandCenter';
 import { todayLocalIso } from '../../lib/localDate';
 
 const api = vi.hoisted(() => ({
-  production: { summary: vi.fn(), listYield: vi.fn(), yieldTotals: vi.fn(), getGroupTotals: vi.fn() },
+  production: { summary: vi.fn(), listDailyYield: vi.fn(), yieldTotals: vi.fn(), getGroupTotals: vi.fn() },
 }));
 
 vi.mock('../../lib/backendApi', async (importOriginal) => {
@@ -36,7 +36,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   // Milk rows for today are on the phone; the old fallback would have summed these (12.5 L, 1 cow).
-  api.production.listYield.mockResolvedValue([{ id: 1, cow_id: 57, amount: 12.5, milking_date: todayLocalIso() }]);
+  api.production.listDailyYield.mockResolvedValue({ items: [{ key: 'k', cow_id: 57, total_litres: '12.5', day: todayLocalIso(), sessions: {} }], farmToday: null, total: 1 });
   api.production.yieldTotals.mockResolvedValue({ totalRecords: 1, totalLitres: 12.5 });
   api.production.getGroupTotals.mockResolvedValue({ groups: [] });
 });
@@ -69,7 +69,7 @@ describe('Dashboard: today’s figures', () => {
     await waitFor(() => expect(api.production.getGroupTotals).toHaveBeenCalledWith(
       expect.objectContaining({ levels: 'day', date_from: expect.any(String), date_to: todayLocalIso() }),
     ));
-    expect(api.production.listYield).not.toHaveBeenCalled();
+    expect(api.production.listDailyYield).not.toHaveBeenCalled();
   });
 
   it('leads the money with Daily profit and ends the milk grid with Milk remaining', async () => {

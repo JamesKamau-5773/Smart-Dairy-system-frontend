@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { validateForm, ValidationRules, getFirstErrorMessage } from '../../../lib/validation';
 import { normalizeSemenInventory } from '../../../lib/breedingUtils';

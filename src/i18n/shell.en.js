@@ -11,7 +11,6 @@ export const shellCopy = {
     openMenu: 'Open navigation menu',
     activeWorkspace: 'Active workspace',
     farmFallback: 'Farm',
-    userFallback: 'User',
     roleUnknown: 'N/A',
     noRole: 'No role assigned',
     language: 'Language',
@@ -34,17 +33,12 @@ export const shellCopy = {
     roles: {
       SUPER_ADMIN: 'Platform admin',
       ADMIN: 'Administrator',
-      COOPERATIVE_ADMIN: 'Cooperative admin',
-      COOP_ADMIN: 'Cooperative admin',
       FARM_ADMIN: 'Farm administrator',
       FARM_MANAGER: 'Farm manager',
       FARM_SUPERVISOR: 'Farm supervisor',
       FARM_HAND: 'Farmhand',
       FARMER: 'Farmer',
-      CLERK: 'Clerk',
-      HERDSMAN: 'Herdsman',
       VETERINARY_DOCTOR: 'Vet',
-      VET_ASSISTANT: 'Vet assistant',
     },
     titles: {
       dashboard: 'Dashboard',
@@ -56,7 +50,6 @@ export const shellCopy = {
     closeMenu: 'Close navigation menu',
     toggleSection: (title) => `Toggle ${title} section`,
     groups: {
-      platform: 'Platform',
       cooperative: 'Cooperative Admin',
       operations: LABELS.OPERATIONS,
       herd: 'Herd Management',
@@ -67,7 +60,6 @@ export const shellCopy = {
       hr: 'Human Resources',
     },
     items: {
-      systemAdmin: 'System Admin Dashboard',
       memberOnboarding: 'Member Onboarding',
       commandCenter: LABELS.COMMAND_CENTER,
       production: LABELS.PRODUCTION_LOG,
@@ -84,6 +76,7 @@ export const shellCopy = {
       ingredients: LABELS.FEED_INGREDIENTS,
       milkLab: LABELS.MILK_LAB,
       unitHelpers: 'Unit Helpers',
+      farmSettings: 'Farm Settings',
       buyers: 'Buyer List',
       customers: 'Customer Management',
       inventory: 'Inventory',
@@ -115,6 +108,9 @@ export const shellCopy = {
       : `${count} saved changes couldn’t be sent and need your attention.`),
     sending: (count) => `Back online. Sending ${count} saved ${count === 1 ? 'change' : 'changes'}…`,
     queued: (count) => `Waiting to send ${count} saved ${count === 1 ? 'change' : 'changes'}…`,
+    signInToSave: (count) => (count === 1
+      ? '1 saved change is waiting for you to sign in. Sign in to save it.'
+      : `${count} saved changes are waiting for you to sign in. Sign in to save them.`),
     review: 'Review',
   },
 

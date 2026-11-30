@@ -1,11 +1,13 @@
-// Milk records on the Production Log: the API row mapped for display, and the phone list's
-// grouping. Display only: litres are formatted, never added up; the date, session, status and
-// the change against the cow's average are the backend's.
+// Milk records on the Production Log: the API row mapped for display, and how the phone cards
+// show the change against the average and the status. Display only: litres are formatted,
+// never added up; the date, session, status and the change against the cow's average are the
+// backend's.
 import { toLocalIsoDate } from './localDate';
 import { toLitresText } from './numberFormat';
 
 const AMOUNT_FIELD_CANDIDATES = [
-  'amount', 'volume', 'liters', 'milk_volume', 'milkVolume', 'yield_amount', 'yieldAmount',
+  // `litres` is the daily list's session entry (BR-034); `amount` the milk list's.
+  'litres', 'amount', 'volume', 'liters', 'milk_volume', 'milkVolume', 'yield_amount', 'yieldAmount',
   'volume_liters', 'volumeLiters', 'quantity', 'qty', 'amount_liters', 'amountLiters',
   'quantity_liters', 'quantityLiters', 'milk_amount', 'milkAmount', 'produced_liters', 'producedLiters',
 ];
@@ -63,7 +65,8 @@ export function normalizeYieldRow(row) {
     date: row?.date ?? row?.milkingDate ?? row?.milking_date ?? row?.entry_date ?? (timestamp ? toLocalIsoDate(timestamp) : null),
     time: timestamp ? new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : (row?.time ?? null),
     timestamp,
-    milker: row?.milker_name ?? row?.milker ?? row?.created_by ?? null,
+    // Who milked; null when no milker was recorded (BR-033: never the person who entered it).
+    milker: row?.milker_name ?? null,
     // The employee chosen as milker, or null when the person who entered it milked.
     milkerId: row?.milker_id ?? null,
     animalRefId: row?.cow_tag ?? row?.cowTag ?? row?.animal_id ?? row?.animalId ?? row?.cow_id ?? row?.cowId ?? row?.cow ?? null,
@@ -79,6 +82,7 @@ export function normalizeYieldRow(row) {
     significantDrop: row?.significant_drop === true,
     // Who entered the record (a person) or how (`recorded_via`) (BR-019).
     recordedBy: row?.recorded_by_name ?? null,
+    recordedById: row?.recorded_by ?? null,
     recordedVia: row?.recorded_via ?? null,
     // TODO(BR-029): whether the person who entered it is the milker, and when it was entered.
     // Null until sent: the page shows the recorder, and no "Recorded at" line.
@@ -88,23 +92,48 @@ export function normalizeYieldRow(row) {
 }
 
 /**
- * The phone list's groups: one per farm day and session, in the order the backend sent the
- * records (newest first), so nothing is sorted here. Records of the same day and session that
- * arrive together form one group.
- *
- * @returns {Array<{ key: string, day: string|null, session: string|null, records: object[] }>}
+ * One cow's farm day from GET /production/yield/daily (BR-034), mapped for display. Each session
+ * is that session's record, mapped as a milk-list row (for verify, edit and delete by its `id`),
+ * with `recordCount` (more than 1 for duplicates saved before they were refused: the entry is the
+ * latest, the day's total counts them all); null when the session has no record. Every figure,
+ * the day's status and its change against the cow's average are the backend's.
  */
-export function groupByDaySession(records) {
-  const groups = [];
-  for (const record of records) {
-    const day = record.day ?? record.date ?? null;
-    const session = record.session ?? null;
-    const key = `${day ?? '—'}|${String(session ?? '').toLowerCase()}`;
-    const last = groups[groups.length - 1];
-    if (last && last.key === key) last.records.push(record);
-    else groups.push({ key: groups.some((group) => group.key === key) ? `${key}#${groups.length}` : key, day, session, records: [record] });
-  }
-  return groups;
+export function normalizeDailyYieldRow(item) {
+  const sessions = Object.fromEntries(Object.entries(item?.sessions ?? {}).map(([name, entry]) => [
+    name,
+    entry ? { ...normalizeYieldRow({ ...entry, session: entry.session ?? name }), recordCount: Number(entry.record_count) || 1 } : null,
+  ]));
+  return {
+    id: item?.key ?? `${item?.day}|${item?.cow_id}`,
+    day: item?.day ?? item?.bucket?.day ?? null,
+    bucket: item?.bucket ?? null,
+    cowId: item?.cow_tag ?? '',
+    cowName: item?.cow_name ?? '',
+    animalRefId: item?.cow_tag ?? item?.cow_id ?? null,
+    sessions,
+    totalLitres: item?.total_litres ?? null,
+    avgLitres: item?.avg_litres ?? null,
+    vsAvgLitres: item?.vs_avg_litres ?? null,
+    significantDrop: item?.significant_drop === true,
+    status: normalizeStatus(item?.status),
+  };
+}
+
+/** The day's recorded sessions, in `sessionOrder`: `[[name, record], …]`. */
+export const recordedSessions = (row, sessionOrder) => sessionOrder
+  .filter((name) => row.sessions?.[name])
+  .map((name) => [name, row.sessions[name]]);
+
+/**
+ * The milk list's session columns, in the day's order: the farm's sessions (the session's
+ * `milking_sessions`, BR-034), then any other session a listed day has a record for (JSON keys
+ * carry no order, so the order comes from `dayOrder`, never from the rows).
+ */
+export function sessionColumns(farmSessions, rows, dayOrder) {
+  const seen = new Set(farmSessions);
+  rows.forEach((row) => Object.entries(row.sessions ?? {}).forEach(([name, record]) => { if (record) seen.add(name); }));
+  const known = dayOrder.filter((name) => seen.has(name));
+  return [...known, ...[...seen].filter((name) => !dayOrder.includes(name))];
 }
 
 /**
@@ -120,9 +149,12 @@ export function vsAverage(value) {
   return { direction: number < 0 ? 'down' : number > 0 ? 'up' : 'level', litres: `${toLitresText(text.replace(/^[-+]/, ''))} L` };
 }
 
+/** A status that needs someone to act: flagged, or milk kept apart. */
+export const needsAction = (status) => status === 'Flagged' || status === 'Isolated';
+
 /** How a status stands out on the phone list: only exceptions get a badge. */
 export function statusEmphasis(status) {
+  if (needsAction(status)) return 'solid';
   if (status === 'Pending') return 'outline';
-  if (status === 'Flagged' || status === 'Isolated') return 'solid';
   return null;
 }

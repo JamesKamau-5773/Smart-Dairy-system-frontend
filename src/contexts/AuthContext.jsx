@@ -1,31 +1,141 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authApi, normalizeSessionUser, normalizeTenantProfile, tenantApi } from '../lib/backendApi';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import { authApi, normalizeSessionUser } from '../lib/backendApi';
 import { clearSession, loadSession, saveSession } from '../lib/sessionStore';
 import { tenantRef } from '../lib/tenantRef';
 import { describeAuthError, getAuthErrorMessage } from '../lib/authErrorMessages';
-import { SESSION_EXPIRED_EVENT } from '../lib/sessionEvents';
-import { setFarmTimeZone } from '../lib/localDate';
+import { ACCESS_REFUSED_EVENT, isTenantReason, SESSION_EXPIRED_EVENT, TENANT_MISMATCH_REASON } from '../lib/sessionEvents';
+import { getApiErrorDetails } from '../lib/apiErrors';
+import offlineQueue from '../lib/offlineQueue';
+import { setFarmTimeZone, setFarmToday } from '../lib/localDate';
 import { reportError } from '../lib/telemetry';
 
 const AuthContext = createContext();
 
 const isSessionRejected = (error) => [401, 403].includes(error?.response?.status);
 
+// Reading /me again when the app comes back to the front, at most this often.
+const FOCUS_REFRESH_MIN_MS = 30 * 1000;
+
+// The server accepted a session again: changes that waited for a sign-in are sent now.
+const resumeQueuedChanges = () => {
+  offlineQueue.resumeAfterSignIn().catch((error) => reportError(error, { where: 'AuthContext.resumeQueuedChanges' }));
+};
+
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
+  // The user restored from this device's storage, until GET /auth/me confirms it. Any user the
+  // server answered with (sign-in, /me, 2FA) is a different object, so it counts as confirmed.
+  const [unconfirmedUser, setUnconfirmedUser] = useState(null);
+  const [confirmUnreachable, setConfirmUnreachable] = useState(false);
+  // Why the backend ended the session (401 `details.reason`): the sign-in sheet says it, and so
+  // does the login page after a full sign-out (`endedReason`, a workspace reason or a saved
+  // session refused on reopening).
+  const [expiredReason, setExpiredReason] = useState(null);
+  const [endedReason, setEndedReason] = useState(null);
+  // A refused action was sent for a farm that is no longer the session's (403 tenant_mismatch).
+  const [farmUnavailable, setFarmUnavailable] = useState(false);
+  // The latest refreshUser and user, for listeners that live as long as the provider.
+  const refreshRef = useRef(null);
+  const userRef = useRef(null);
+  useEffect(() => { userRef.current = currentUser; }, [currentUser]);
 
-  // Farm calendar dates follow the backend's timezone once the session reports it.
+  // Drops the session on this device: state, storage, and the request headers that read them.
+  const forgetSession = async () => {
+    setCurrentUser(null);
+    setSessionExpired(false);
+    setExpiredReason(null);
+    setFarmUnavailable(false);
+    await clearSession();
+    tenantRef.tenantId = null;
+    tenantRef.farmId = null;
+  };
+  const forgetRef = useRef(forgetSession);
+  useEffect(() => { forgetRef.current = forgetSession; });
+
+  // The one way a server answer becomes the current session. Every sign-in answer (login, demo,
+  // two-factor, switch farm, register, Google sign-up, invitation claim, password reset) and /me
+  // carry the same full session (BR-038), so it is stored as it came: nothing is merged in from
+  // the old session and nothing is read again from /me.
+  const adoptSession = async (sessionUser) => {
+    const user = normalizeSessionUser(sessionUser, { allowCookieSession: true });
+    tenantRef.tenantId = user.tenant_id ?? null;
+    tenantRef.farmId = user.farm_id ?? null;
+    setCurrentUser(user);
+    await saveSession(user);
+    setSessionExpired(false);
+    setExpiredReason(null);
+    setEndedReason(null);
+    setConfirmUnreachable(false);
+    resumeQueuedChanges();
+    return user;
+  };
+  const adoptRef = useRef(adoptSession);
+  useEffect(() => { adoptRef.current = adoptSession; });
+
+  // Farm calendar dates follow the backend's timezone once the session reports it, and
+  // "Today" follows the backend's farm day when it sends one (BR-035).
   useEffect(() => {
     setFarmTimeZone(currentUser?.farm_timezone);
   }, [currentUser?.farm_timezone]);
+  useEffect(() => {
+    setFarmToday(currentUser?.farm_today);
+  }, [currentUser?.farm_today]);
 
   useEffect(() => {
-    const onExpired = () => setSessionExpired(true);
+    const onExpired = (event) => {
+      const reason = event?.detail?.reason ?? null;
+      if (isTenantReason(reason)) {
+        // The workspace is gone, not just the sign-in: back to the login page, which says why.
+        setEndedReason(reason);
+        forgetRef.current();
+        return;
+      }
+      setExpiredReason(reason);
+      setSessionExpired(true);
+    };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);
+  }, []);
+
+  // A refused action. The backend says when it was sent for a farm that is no longer the
+  // session's (BR-036): the farm-unavailable sheet says so, and reads /me when the farmer goes on.
+  // Any other refusal may mean the account's access changed: read /me again (one read at a time).
+  useEffect(() => {
+    let inFlight = null;
+    const onRefused = (event) => {
+      if (event?.detail?.reason === TENANT_MISMATCH_REASON) {
+        setFarmUnavailable(true);
+        return;
+      }
+      inFlight ??= Promise.resolve(refreshRef.current?.())
+        // Offline or refused: the saved session stands (a 401 ends it through its own event).
+        .catch(() => {})
+        .finally(() => { inFlight = null; });
+    };
+    window.addEventListener(ACCESS_REFUSED_EVENT, onRefused);
+    return () => window.removeEventListener(ACCESS_REFUSED_EVENT, onRefused);
+  }, []);
+
+  // What the account may do (/me `capabilities`, page access) can change on the server while the
+  // app is in the background: read /me again when it comes back to the front. Offline, the
+  // saved session (and its capabilities) stands.
+  useEffect(() => {
+    let lastRead = 0;
+    const onFront = () => {
+      if (document.visibilityState === 'hidden' || !navigator.onLine || !userRef.current) return;
+      if (Date.now() - lastRead < FOCUS_REFRESH_MIN_MS) return;
+      lastRead = Date.now();
+      Promise.resolve(refreshRef.current?.()).catch(() => {});
+    };
+    window.addEventListener('focus', onFront);
+    document.addEventListener('visibilitychange', onFront);
+    return () => {
+      window.removeEventListener('focus', onFront);
+      document.removeEventListener('visibilitychange', onFront);
+    };
   }, []);
 
   useEffect(() => {
@@ -46,8 +156,9 @@ export function AuthProvider({ children }) {
         if (restoredUser) {
           // Open the app from the stored session straight away, so farmers can keep
           // working from cached data and the offline queue without a connection.
-          tenantRef.tenantId = restoredUser.tenant_id ?? restoredUser.cooperative_id ?? null;
+          tenantRef.tenantId = restoredUser.tenant_id ?? null;
           tenantRef.farmId = restoredUser.farm_id ?? null;
+          setUnconfirmedUser(restoredUser);
           setCurrentUser(restoredUser);
           setIsLoading(false);
 
@@ -56,16 +167,12 @@ export function AuthProvider({ children }) {
           try {
             const verifiedUser = await authApi.me();
             if (cancelled) return;
-
-            const normalizedUser = normalizeSessionUser(verifiedUser);
-            tenantRef.tenantId = normalizedUser.tenant_id ?? normalizedUser.cooperative_id ?? null;
-            tenantRef.farmId = normalizedUser.farm_id ?? null;
-            setCurrentUser(normalizedUser);
-            await saveSession(normalizedUser);
+            await adoptRef.current(verifiedUser);
           } catch (error) {
             if (cancelled) return;
             if (!isSessionRejected(error)) {
               console.warn('Could not verify the saved session; continuing with it.', error);
+              setConfirmUnreachable(true);
               return;
             }
 
@@ -76,10 +183,8 @@ export function AuthProvider({ children }) {
               setSessionExpired(true);
               return;
             }
-            setCurrentUser(null);
-            await clearSession();
-            tenantRef.tenantId = null;
-            tenantRef.farmId = null;
+            setEndedReason(getApiErrorDetails(error).reason ?? null);
+            await forgetRef.current();
           }
           return;
         }
@@ -92,27 +197,11 @@ export function AuthProvider({ children }) {
           return;
         }
 
-        if (sessionUser) {
-          let mergedUser = sessionUser;
-
-          try {
-            const profile = await tenantApi.profile();
-            mergedUser = normalizeTenantProfile(profile, sessionUser);
-          } catch {
-            // Tenant profile can fail for roles that do not belong to a specific cooperative.
-          }
-
-          const normalizedUser = normalizeSessionUser(mergedUser);
-          setCurrentUser(normalizedUser);
-          await saveSession(normalizedUser);
-        }
+        // /me is the whole session (BR-038): nothing to merge in from other routes.
+        if (sessionUser) await adoptRef.current(sessionUser);
       } catch (error) {
-        if (error?.response?.status === 401) {
-          setCurrentUser(null);
-          await clearSession();
-          tenantRef.tenantId = null;
-          tenantRef.farmId = null;
-        }
+        // No saved session and no cookie: simply signed out, nothing to explain.
+        if (error?.response?.status === 401) await forgetRef.current();
       } finally {
         if (!cancelled) {
           setIsLoading(false);
@@ -127,16 +216,10 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // The one way a sign-in becomes the current session: password login and the public demo both
-  // end here, so the app treats them the same after this point.
+  // Password login and the public demo: same answer, same handling.
   const signIn = async (request, flow) => {
     try {
-      const user = await request();
-
-      setCurrentUser(user);
-      await saveSession(user);
-      setSessionExpired(false);
-
+      const user = await adoptSession(await request());
       return { success: true, user };
     } catch (error) {
       const details = describeAuthError(error, flow);
@@ -146,17 +229,13 @@ export function AuthProvider({ children }) {
 
   const login = (credentials) => signIn(() => authApi.login(credentials), 'login');
 
-  // "Try the live demo": the backend creates the session; whether it is a demo comes from its
+  // "Launch live demo": the backend creates the session; whether it is a demo comes from its
   // answer (`is_demo`), never from here.
   const startDemo = () => signIn(() => authApi.demo(), 'demo');
 
   const register = async (payload) => {
     try {
-      const user = await authApi.register(payload);
-
-      setCurrentUser(user);
-      await saveSession(user);
-
+      await adoptSession(await authApi.register(payload));
       return { success: true };
     } catch (error) {
       const flow = payload?.role === 'SUPER_ADMIN' ? 'bootstrap' : 'register';
@@ -167,11 +246,7 @@ export function AuthProvider({ children }) {
 
   const claimAccount = async (payload) => {
     try {
-      const user = await authApi.claimAccount(payload);
-
-      setCurrentUser(user);
-      await saveSession(user);
-
+      const user = await adoptSession(await authApi.claimAccount(payload));
       return { success: true, user };
     } catch (error) {
       return { success: false, error: getAuthErrorMessage(error, 'claim') };
@@ -180,11 +255,7 @@ export function AuthProvider({ children }) {
 
   const completeRequiredPasswordReset = async (payload) => {
     try {
-      const user = await authApi.completeRequiredPasswordReset(payload);
-
-      setCurrentUser(user);
-      await saveSession(user);
-
+      const user = await adoptSession(await authApi.completeRequiredPasswordReset(payload));
       return { success: true, user };
     } catch (error) {
       return { success: false, error: getAuthErrorMessage(error, 'passwordReset') };
@@ -198,35 +269,32 @@ export function AuthProvider({ children }) {
       // Signing out on this phone must not depend on the server; just note the failure.
       reportError(error, { where: 'AuthContext.logout' });
     } finally {
-      setCurrentUser(null);
-      setSessionExpired(false);
-      await clearSession();
-      
-      // Wipe the network interceptor variables
-      tenantRef.tenantId = null;
-      tenantRef.farmId = null;
+      setEndedReason(null);
+      await forgetSession();
     }
   };
 
-  // Exposed for TenantContext to update the active farm seamlessly
-  const updateSession = async (updatedUser) => {
-    const normalizedUser = normalizeSessionUser(updatedUser);
-    setCurrentUser(normalizedUser);
-    await saveSession(normalizedUser);
-  };
+  // Re-reads the account from the server: when the app comes back to the front, after a refused
+  // action, after Google sign-in set the session cookie, or after a phone was verified. Throws so
+  // the caller can show its own error.
+  const refreshUser = async () => adoptSession(await authApi.me());
+  useEffect(() => { refreshRef.current = refreshUser; });
 
-  // Re-reads the account from the server, e.g. after Google sign-in set the session
-  // cookie or a phone was verified. Throws so the caller can show its own error.
-  const refreshUser = async () => {
-    const user = await authApi.me();
-    await updateSession(user);
-    setSessionExpired(false);
-    return normalizeSessionUser(user);
-  };
+  // True once the server has answered for the current user in this page load. Farm pages may run
+  // on the saved session without it (offline); platform and admin screens wait for it.
+  const sessionConfirmed = Boolean(currentUser) && currentUser !== unconfirmedUser;
+  // Confirmation failed for lack of a connection (not a rejection): those screens can say so.
+  const sessionUnconfirmable = !sessionConfirmed && confirmUnreachable;
 
   return React.createElement(
     AuthContext.Provider,
-    { value: { currentUser, login, startDemo, register, claimAccount, completeRequiredPasswordReset, logout, updateSession, refreshUser, isLoading, sessionExpired } },
+    {
+      value: {
+        currentUser, login, startDemo, register, claimAccount, completeRequiredPasswordReset, logout, adoptSession, refreshUser,
+        isLoading, sessionExpired, sessionConfirmed, sessionUnconfirmable,
+        expiredReason, endedReason, farmUnavailable, dismissFarmUnavailable: () => setFarmUnavailable(false),
+      },
+    },
     children,
   );
 }

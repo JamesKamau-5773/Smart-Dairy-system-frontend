@@ -108,9 +108,11 @@ export default function ProfileStatusTab({ profileData, setProfileData, errors, 
             <input
               type="date"
               value={profileData.leaveStartDate}
-              onChange={(event) => setProfileData((current) => ({ ...current, leaveStartDate: event.target.value }))}
+              onChange={(event) => updateField('leaveStartDate', event.target.value)}
               className="input-machined w-full text-control"
+              aria-invalid={Boolean(errors.leaveStartDate)}
             />
+            {errors.leaveStartDate && <span className="mt-1.5 block text-meta text-danger">{errors.leaveStartDate}</span>}
           </label>
 
           <label className="space-y-1.5">
@@ -118,9 +120,11 @@ export default function ProfileStatusTab({ profileData, setProfileData, errors, 
             <input
               type="date"
               value={profileData.leaveEndDate}
-              onChange={(event) => setProfileData((current) => ({ ...current, leaveEndDate: event.target.value }))}
+              onChange={(event) => updateField('leaveEndDate', event.target.value)}
               className="input-machined w-full text-control"
+              aria-invalid={Boolean(errors.leaveEndDate)}
             />
+            {errors.leaveEndDate && <span className="mt-1.5 block text-meta text-danger">{errors.leaveEndDate}</span>}
           </label>
           </section>
       )}

@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
+import { useOnValueChange } from '../../hooks/useOnValueChange';
 import BaseModal from '../ui/BaseModal';
 import { todayLocalIso } from '../../lib/localDate';
 import { financeCopy } from '../../i18n/finance';
@@ -10,24 +11,28 @@ const INITIAL_STATE = {
   notes: '',
 };
 
+/** The form's fields for a delivery being edited, or blank ones for a new delivery. */
+const formDataFor = (delivery) => (delivery
+  ? {
+    date: delivery.date || INITIAL_STATE.date,
+    liters_delivered: String(delivery.liters_delivered ?? ''),
+    personal_consumption_liters: String(delivery.personal_consumption_liters ?? '0'),
+    notes: delivery.notes || '',
+  }
+  : INITIAL_STATE);
+
+// What the form shows: nothing while closed, else the delivery being edited (or a new one).
+const CLOSED = Symbol('closed');
+const NEW_DELIVERY = Symbol('new delivery');
+
 export default function DeliveryModal({ isOpen, onClose, onSave, delivery, customer, isSaving }) {
   const copy = financeCopy.delivery;
-  const [formData, setFormData] = useState(INITIAL_STATE);
+  // Filled in each time the modal opens, and when another delivery is passed in while open.
+  const [formData, setFormData] = useState(() => (isOpen ? formDataFor(delivery) : INITIAL_STATE));
+  useOnValueChange(isOpen ? (delivery ?? NEW_DELIVERY) : CLOSED, (shown) => {
+    if (shown !== CLOSED) setFormData(formDataFor(delivery));
+  });
   const isEditMode = !!delivery;
-
-  useEffect(() => {
-    if (!isOpen) return;
-    if (delivery) {
-      setFormData({
-        date: delivery.date || INITIAL_STATE.date,
-        liters_delivered: String(delivery.liters_delivered ?? ''),
-        personal_consumption_liters: String(delivery.personal_consumption_liters ?? '0'),
-        notes: delivery.notes || '',
-      });
-    } else {
-      setFormData(INITIAL_STATE);
-    }
-  }, [isOpen, delivery]);
 
   const delivered = Number(formData.liters_delivered) || 0;
   const personalUse = Number(formData.personal_consumption_liters) || 0;

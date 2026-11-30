@@ -8,6 +8,16 @@ export const accountCopy = {
   memberSince: (date) => `Mwanachama tangu ${date}`, // REVIEW
   demoNotice: 'Hili ni shamba la majaribio. Fungua akaunti bure ili ubadilishe wasifu au nenosiri.', // REVIEW
 
+  namePrompt: {
+    title: 'Ongeza jina lako', // REVIEW
+    body: 'Timu yako huliona kwenye rekodi unazoandika. Hadi utakapoliongeza, wanaona nafasi yako kazini.', // REVIEW
+    label: 'Jina lako', // REVIEW
+    save: 'Hifadhi jina', // REVIEW
+    saving: 'Inahifadhi…', // REVIEW
+    later: 'Baadaye', // REVIEW
+    saved: 'Jina limehifadhiwa.', // REVIEW
+  },
+
   details: {
     title: 'Taarifa zako', // REVIEW
     edit: 'Hariri', // REVIEW
@@ -34,9 +44,6 @@ export const accountCopy = {
     emailLinkFailed: 'Hatukuweza kutuma kiungo. Jaribu tena baadaye.', // REVIEW
     emailChanged: (email) => `Taarifa zako zimehifadhiwa. Tumetuma kiungo cha kuthibitisha kwa ${email}.`, // REVIEW
     errors: {
-      PHONE_IN_USE: 'Akaunti nyingine tayari inatumia nambari hii ya simu.', // REVIEW
-      EMAIL_IN_USE: 'Akaunti nyingine tayari inatumia barua pepe hii.', // REVIEW
-      INVALID_PHONE: 'Weka nambari ya simu ya Kenya, kwa mfano 0712 345 678.', // REVIEW
       nameTooLong: 'Tumia herufi 120 au chache.', // REVIEW
       farmLocationTooLong: 'Tumia herufi 150 au chache.', // REVIEW
     },
@@ -66,7 +73,6 @@ export const accountCopy = {
     set: 'Nenosiri limewekwa. Umetolewa kwenye vifaa vingine.', // REVIEW
     errors: {
       currentRequired: 'Weka nenosiri lako la sasa.', // REVIEW
-      currentInvalid: 'Hilo si nenosiri lako la sasa.', // REVIEW
       newRequired: 'Weka nenosiri jipya.', // REVIEW
       unchanged: 'Chagua nenosiri tofauti na la sasa.', // REVIEW
       mismatch: 'Manenosiri hayalingani.', // REVIEW

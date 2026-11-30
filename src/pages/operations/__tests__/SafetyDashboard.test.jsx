@@ -7,6 +7,7 @@ import MilkSafetyBoard from '../SafetyDashboard';
 import { daysUntilClear, formatLockExpiry, normalizeHardlock, normalizeSeverity, readHardlockPage } from '../../../lib/milkSafety';
 import { isReplayableMutation } from '../../../lib/offlinePolicy';
 import { todayLocalIso } from '../../../lib/localDate';
+import { FARM_HAND_CAPABILITIES, OWNER_CAPABILITIES, VET_CAPABILITIES } from '../../../test/capabilities';
 
 void React;
 afterEach(cleanup);
@@ -65,7 +66,7 @@ describe('milk safety data', () => {
 describe('MilkSafetyBoard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    auth.currentUser = { id: 1, role: 'FARMER' };
+    auth.currentUser = { id: 1, role: 'FARMER', capabilities: OWNER_CAPABILITIES };
     api.setHardlock.mockResolvedValue({});
     herd.cows = [];
   });
@@ -119,16 +120,24 @@ describe('MilkSafetyBoard', () => {
     expect(await screen.findByLabelText('Why is it safe to release now?')).toBeTruthy();
   });
 
-  it('lets only owners release milk', async () => {
-    auth.currentUser = { id: 2, role: 'FARM_HAND' };
+  it('offers release only when /me lists milk.release (B9: owners, admins and vets)', async () => {
+    auth.currentUser = { id: 2, role: 'FARM_MANAGER', capabilities: ['milk.hold.record', 'milk.test.record', 'production.yield.verify'] };
     api.hardlockPage.mockResolvedValue({ items: [lock()], meta: { total: 1 } });
     renderBoard();
     await screen.findByText('Mastitis');
     expect(screen.queryByRole('button', { name: 'Release milk' })).toBeNull();
   });
 
-  it('lets a farm hand hold a cow’s milk, with the backend’s fields', async () => {
-    auth.currentUser = { id: 2, role: 'FARM_HAND' };
+  it('offers release to a vet (B9), without the hold and test buttons a vet has no safety page for', async () => {
+    auth.currentUser = { id: 3, role: 'VETERINARY_DOCTOR', capabilities: VET_CAPABILITIES };
+    api.hardlockPage.mockResolvedValue({ items: [lock()], meta: { total: 1 } });
+    renderBoard();
+    expect(await screen.findByRole('button', { name: 'Release milk' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Hold a cow’s milk' })).toBeNull();
+  });
+
+  it('lets a farm hand with the safety page hold a cow’s milk, with the backend’s fields', async () => {
+    auth.currentUser = { id: 2, role: 'FARM_HAND', capabilities: [...FARM_HAND_CAPABILITIES, 'milk.hold.record', 'milk.test.record'] };
     herd.cows = [{ id: 12, name: 'Zawadi', earTag: 'KE-012' }];
     api.hardlockPage.mockResolvedValue({ items: [], meta: { total: 0 } });
     api.placeHold.mockResolvedValue({});

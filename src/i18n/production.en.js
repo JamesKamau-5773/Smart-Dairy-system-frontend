@@ -19,36 +19,40 @@ export const productionCopy = {
     lead: '',
     session: 'Session',
     cow: 'Cow',
-    morning: 'Morning',
-    midday: 'Midday',
-    evening: 'Evening',
     milker: 'Milker',
-    litres: 'Litres',
     total: 'Total (L)',
     status: 'Status',
     vsAvg: 'vs 7-day Avg',
-    recordedBy: 'Recorded By',
     actions: 'Actions',
   },
   // Who entered a record when there is no user (BR-019): the backend's `recorded_via`.
   recordedVia: { app: 'App', whatsapp: 'WhatsApp', import: 'Import', system: 'System' },
+  // Rows are one per cow per farm day (BR-034).
   showing: (shown, total) => (total == null
-    ? `${shown} ${shown === 1 ? 'record' : 'records'}`
-    : shown === total ? `Showing all ${total} of ${total} records` : `Showing ${shown} of ${total} records`),
+    ? `${shown} ${shown === 1 ? 'row' : 'rows'} (one per cow per day)`
+    : shown === total ? `Showing all ${total} ${total === 1 ? 'row' : 'rows'} (one per cow per day)` : `Showing ${shown} of ${total} rows (one per cow per day)`),
   sessions: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', unknown: 'Unknown' },
   allSessions: 'All sessions',
   filtersTitle: 'Search and filter milk records',
   statuses: { Verified: 'Verified', Pending: 'Pending', Flagged: 'Flagged', Isolated: 'Kept apart' },
 
-  milker: 'Milker',
-  verify: 'Verify',
-  edit: 'Edit',
   delete: 'Delete',
-  actionsFor: (cow) => `Actions for milk record ${cow}`,
+  actionsFor: (cow) => `Milk actions for ${cow}`,
+  // A recorded session's actions in the row's ⋮ menu (BR-034): the session is in the label.
+  verifySession: (session) => `Verify ${session}`,
+  editSession: (session) => `Edit ${session}`,
+  deleteSession: (session) => `Delete ${session}`,
+  sessionMilkedBy: (session) => `${session}: milked by`,
+  sessionRecordedBy: (session) => `${session}: recorded by`,
+  // A session holding duplicates saved before they were refused: the latest is shown.
+  duplicates: (count) => `${count} records in this session: the latest is shown, the total counts all of them`,
+  // The button that opens a row's folded columns (Milker, vs 7-day…) on narrower screens.
+  detailsFor: (cow) => `More details for ${cow}`,
 
   emptyFirst: 'No milk recorded yet. Logged milkings will appear here.',
   recordFirst: 'Record the first milking',
   emptyFiltered: 'No milk log entries match the selected filters.',
+  clearFilters: 'Clear filters',
 
   deleteTitle: 'Delete milk record',
   deleteMessage: (cow) => `Delete milk record for ${cow}? This can’t be undone.`,
@@ -87,28 +91,23 @@ export const productionCopy = {
 
   // The records list on phones (the desktop table keeps the keys above).
   phone: {
-    today: 'Today',
     atAvg: 'at avg',
     drop: 'drop',
     higher: 'up',
     lower: 'down',
-    rowLabel: ({ cow, litres, session, time, status }) => [cow, `${litres} litres`, session, time, status].filter(Boolean).join(', '),
-    noMatch: 'No records match these filters',
-    clearFilters: 'Clear filters',
+    rowLabel: ({ cow, litres, sessions, status }) => [cow, `${litres} litres`, sessions, status].filter(Boolean).join(', '),
+    sheetSessionTitle: (session, time) => [session, time].filter(Boolean).join(' · '),
+    dayTotal: 'Day total',
+    litres: 'Litres',
     sheetLabel: 'Milk record details',
     close: 'Close',
-    yield: 'Yield',
     vsAvg: (avg) => `vs 7-day avg ${avg}`,
     status: 'Status',
-    sessionLabel: 'Session',
     milkedBy: 'Milked by',
     recordedBy: 'Recorded by',
     sameAsMilker: 'Same as milker',
     recordedAt: 'Recorded at',
-    editRecord: 'Edit record',
-    verify: 'Verify record',
     history: 'Milk history',
-    deleteRecord: 'Delete record',
   },
 
   calves: {

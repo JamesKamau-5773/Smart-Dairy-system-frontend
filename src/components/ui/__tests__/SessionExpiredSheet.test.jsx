@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../../../contexts/AuthContext';
 import { authApi } from '../../../lib/backendApi';
 import apiClient from '../../../lib/apiClient';
-import { SESSION_EXPIRED_EVENT } from '../../../lib/sessionEvents';
+import { ACCESS_REFUSED_EVENT, SESSION_EXPIRED_EVENT } from '../../../lib/sessionEvents';
 import SessionExpiredSheet from '../SessionExpiredSheet';
 
 void React;
@@ -56,6 +56,14 @@ describe('expired session while working', () => {
     expect(screen.getByLabelText('Litres').value).toBe('12.5');
   });
 
+  it('says why the backend ended the session', async () => {
+    render(<AuthProvider><Page /></AuthProvider>);
+    await screen.findByLabelText('Litres');
+    act(() => { window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { reason: 'revoked' } })); });
+
+    expect(await screen.findByText('You were signed out of this device. Log in again to carry on.')).toBeTruthy();
+  });
+
   it('shows the sign-in error and stays open when the password is wrong', async () => {
     render(<AuthProvider><Page /></AuthProvider>);
     await screen.findByLabelText('Litres');
@@ -82,5 +90,27 @@ describe('apiClient 401 handling', () => {
     await expect(apiClient.get('/herd', { adapter })).rejects.toBeTruthy();
     window.removeEventListener(SESSION_EXPIRED_EVENT, listener);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes on the backend’s reason for an ended session and for a refused action', async () => {
+    sessionStorage.setItem('jivu_user', JSON.stringify({ id: 7, tenant_id: 't1', token: 'old' }));
+    const expired = vi.fn();
+    const refused = vi.fn();
+    window.addEventListener(SESSION_EXPIRED_EVENT, expired);
+    window.addEventListener(ACCESS_REFUSED_EVENT, refused);
+    const failWith = (status, data) => (config) => Promise.reject(Object.assign(new Error(`HTTP ${status}`), { config, response: { status, data, config, headers: {} } }));
+
+    await expect(apiClient.get('/herd', { adapter: failWith(401, { code: 'UNAUTHENTICATED', details: { reason: 'tenant_changed' } }) })).rejects.toBeTruthy();
+    await expect(apiClient.get('/herd', { adapter: failWith(403, { code: 'FORBIDDEN', error: 'Tenant context mismatch.', details: { reason: 'tenant_mismatch' } }) })).rejects.toBeTruthy();
+    await expect(apiClient.get('/herd', { adapter: failWith(403, { code: 'FORBIDDEN', error: 'Forbidden' }) })).rejects.toBeTruthy();
+    // A demo refusal is not an access change.
+    await expect(apiClient.post('/herd', {}, { adapter: failWith(403, { code: 'DEMO_READ_ONLY', demo: true }) })).rejects.toBeTruthy();
+    window.removeEventListener(SESSION_EXPIRED_EVENT, expired);
+    window.removeEventListener(ACCESS_REFUSED_EVENT, refused);
+
+    expect(expired.mock.calls[0][0].detail).toEqual({ reason: 'tenant_changed' });
+    expect(refused).toHaveBeenCalledTimes(2);
+    expect(refused.mock.calls[0][0].detail).toEqual({ reason: 'tenant_mismatch' });
+    expect(refused.mock.calls[1][0].detail).toEqual({ reason: null });
   });
 });

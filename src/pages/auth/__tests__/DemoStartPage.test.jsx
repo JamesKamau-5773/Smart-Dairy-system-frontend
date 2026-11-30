@@ -7,6 +7,7 @@ import { AuthProvider } from '../../../contexts/AuthContext';
 import { authApi } from '../../../lib/backendApi';
 import { loadSession, saveSession } from '../../../lib/sessionStore';
 import DemoStartPage from '../DemoStartPage';
+import { OWNER_PAGE_ACCESS } from '../../../test/capabilities';
 
 void React;
 
@@ -24,7 +25,7 @@ vi.mock('../../../lib/sessionStore', () => ({
 
 // The demo login answer, as in the backend's docs/demo-account.md.
 const demoSession = {
-  token: 'demo-jwt', is_demo: true, read_only: true, name: 'Demo Visitor', role: 'FARMER',
+  token: 'demo-jwt', is_demo: true, read_only: true, name: 'Demo Visitor', role: 'FARMER', page_access: [...OWNER_PAGE_ACCESS],
   tenant_id: 'tenant_7', tenant_name: 'Silato Farm', farm_id: 'farm_9', farm_name: 'Silato Farm',
   tenant_type: 'single', auth_state: 'ACTIVE',
 };
@@ -46,7 +47,7 @@ const renderDemo = () => render(
   </AuthProvider>,
 );
 
-describe('Try the live demo (/demo)', () => {
+describe('Launch live demo (/demo)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     loadSession.mockResolvedValue(null);
@@ -60,7 +61,7 @@ describe('Try the live demo (/demo)', () => {
 
     expect(await screen.findByText('at /dashboard')).toBeTruthy();
     expect(authApi.demo).toHaveBeenCalledTimes(1);
-    expect(saveSession).toHaveBeenCalledWith(demoSession);
+    expect(saveSession).toHaveBeenCalledWith(expect.objectContaining(demoSession));
   });
 
   it('tells the visitor how long the demo lasts, from the backend’s session_expires_at', async () => {
@@ -96,13 +97,13 @@ describe('Try the live demo (/demo)', () => {
     renderDemo();
 
     expect(await screen.findByText('Too many attempts. Try again in 30 seconds.')).toBeTruthy();
-    const retry = await screen.findByRole('button', { name: /Try again in \d+s/ });
+    const retry = await screen.findByRole('button', { name: /Try again in \d+ seconds/ });
     expect(retry.disabled).toBe(true);
   });
 
   it.each([
     ['being prepared (503)', refusal(503, { code: 'DEMO_UNAVAILABLE' }), /being prepared/],
-    ['switched off (404)', refusal(404, {}), /isn’t available right now/],
+    ['switched off (404)', refusal(404, { code: 'NOT_FOUND' }), /isn’t available right now/],
     ['unreachable', Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }), /couldn’t connect/],
   ])('shows a friendly message when the demo is %s, with a way to sign up', async (_, error, message) => {
     authApi.demo.mockRejectedValue(error);
@@ -123,7 +124,7 @@ describe('Try the live demo (/demo)', () => {
   });
 
   it('never replaces a signed-in farmer’s session with the demo', async () => {
-    loadSession.mockResolvedValue({ id: 7, name: 'Wanjiru', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', tenant_type: 'single', token: 'real' });
+    loadSession.mockResolvedValue({ id: 7, name: 'Wanjiru', role: 'FARMER', tenant_id: 't1', farm_id: 'f1', tenant_type: 'single', page_access: [...OWNER_PAGE_ACCESS], token: 'real' });
     authApi.me.mockReturnValue(new Promise(() => {}));
     renderDemo();
 

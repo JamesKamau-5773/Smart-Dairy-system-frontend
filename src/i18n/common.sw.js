@@ -65,6 +65,18 @@ export const commonCopy = {
     signOut: 'Toka badala yake',
   },
 
+  person: {
+    teamMember: 'Mwanatimu', // REVIEW
+    notRecorded: 'Haijarekodiwa', // REVIEW
+  },
+
+  farmUnavailable: {
+    title: 'Shamba hili halipatikani tena kwako', // REVIEW
+    message: 'Akaunti yako sasa inafungua shamba jingine. Endelea ili ulione.', // REVIEW
+    continue: 'Endelea', // REVIEW
+    failed: 'Imeshindikana kufikia seva. Angalia mtandao wako kisha ujaribu tena.', // REVIEW
+  },
+
   queue: {
     title: 'Mabadiliko yaliyohifadhiwa kwenye simu hii',
     intro: 'Mabadiliko yaliyohifadhiwa kwenye simu hii hutumwa yenyewe mtandao ukirudi.',
@@ -77,6 +89,8 @@ export const commonCopy = {
       finance: 'Rekodi ya fedha',
       other: 'Badiliko lililohifadhiwa',
     },
+    signInToSave: 'Ingia ili kuhifadhi', // REVIEW
+    awaitingSignIn: 'Bado haijatumwa: ingia tena na itatumwa.', // REVIEW
     rejected: (detail) => `Badiliko hili halikukubaliwa. ${detail} Rekebisha taarifa kwenye ukurasa husika, kisha ondoa nakala hii ikiwa huihitaji tena.`,
     removeQuestion: 'Ondoa badiliko hili ambalo halijatumwa?',
     keep: 'Acha',
@@ -112,7 +126,7 @@ export const commonCopy = {
     loadFailed: 'Imeshindwa kupakia jumla.',
     refreshFailed: 'Imeshindwa kusasisha.',
     checkConnection: 'Angalia mtandao wako.',
-    asOf: (time) => `Hadi saa ${time}`,
+    updated: (ago) => `Imesasishwa ${ago.toLowerCase()}`, // REVIEW
     scope: (label) => `Jumla za ${label}`,
     caption: (label) => `Muhtasari · ${label}`, // REVIEW
     acrossYears: 'Jumla huonyeshwa kwa mwaka mmoja kwa wakati. Chagua tarehe ndani ya mwaka mmoja ili kuziona.', // REVIEW
@@ -125,6 +139,7 @@ export const commonCopy = {
     countUnavailable: 'idadi haipatikani',
     totalsFailed: 'Jumla za makundi zimeshindwa kupakia, kwa hivyo vichwa vinaonyesha —.',
     ungrouped: 'Kundi la tarehe halipatikani',
+    today: 'Leo',
     emptyDay: 'Hakuna rekodi zilizopakiwa kwa siku hii.',
   },
 

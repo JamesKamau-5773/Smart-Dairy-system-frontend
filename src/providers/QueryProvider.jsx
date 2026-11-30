@@ -18,7 +18,7 @@ const queryStorage = localforage.createInstance({
 function getCacheNamespace(user) {
   if (!user) return 'anonymous';
   const actorId = user.id ?? user.user_id ?? user.identifier ?? 'unknown-actor';
-  const tenantId = user.tenant_id ?? user.cooperative_id ?? 'unknown-tenant';
+  const tenantId = user.tenant_id ?? 'unknown-tenant';
   const farmId = user.farm_id ?? 'unknown-farm';
   return `${actorId}:${tenantId}:${farmId}`;
 }

@@ -1,0 +1,98 @@
+import { LOCALES, SITE, sameAsUrls } from './config.js';
+import { pageUrl } from './pages.js';
+
+const ORGANIZATION_ID = `${SITE.url}/#organization`;
+
+const organization = () => ({
+  '@type': 'Organization',
+  '@id': ORGANIZATION_ID,
+  name: SITE.name,
+  legalName: SITE.legalName,
+  url: `${SITE.url}/`,
+  logo: SITE.logo,
+  ...(SITE.email && { email: SITE.email }),
+  telephone: SITE.phone,
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: SITE.address.locality,
+    addressRegion: SITE.address.region,
+    addressCountry: SITE.address.country,
+  },
+  contactPoint: {
+    '@type': 'ContactPoint',
+    contactType: 'customer support',
+    telephone: SITE.phone,
+    ...(SITE.email && { email: SITE.email }),
+    areaServed: 'KE',
+    availableLanguage: ['English', 'Swahili'],
+  },
+  ...(sameAsUrls().length > 0 && { sameAs: sameAsUrls() }),
+});
+
+const website = (lang) => ({
+  '@type': 'WebSite',
+  '@id': `${SITE.url}/#website`,
+  url: `${SITE.url}/`,
+  name: SITE.name,
+  inLanguage: lang,
+  publisher: { '@id': ORGANIZATION_ID },
+});
+
+// The app itself is bilingual, whichever language the page is in.
+const softwareApplication = (content) => {
+  const homeUrl = pageUrl(content.page, content.locale);
+  const pricedPlans = content.plans.filter((plan) => plan.price != null);
+  return {
+    '@type': 'SoftwareApplication',
+    '@id': `${SITE.url}/#software`,
+    name: SITE.name,
+    url: `${SITE.url}/`,
+    image: SITE.ogImage,
+    description: content.site.summary,
+    applicationCategory: 'BusinessApplication',
+    applicationSubCategory: 'Dairy farm management',
+    operatingSystem: 'Web, Android',
+    inLanguage: Object.values(LOCALES).map((locale) => locale.htmlLang),
+    areaServed: { '@type': 'Country', name: 'Kenya' },
+    publisher: { '@id': ORGANIZATION_ID },
+    ...(pricedPlans.length > 0 && {
+      offers: pricedPlans.map((plan) => ({
+        '@type': 'Offer',
+        name: plan.name,
+        price: plan.price,
+        priceCurrency: 'KES',
+        url: `${homeUrl}#pricing`,
+      })),
+    }),
+  };
+};
+
+const faqPage = (content) => ({
+  '@type': 'FAQPage',
+  '@id': `${pageUrl(content.page, content.locale)}#faq`,
+  inLanguage: content.lang,
+  mainEntity: content.faq.items.map(({ q, a }) => ({
+    '@type': 'Question',
+    name: q,
+    acceptedAnswer: { '@type': 'Answer', text: a },
+  })),
+});
+
+/**
+ * schema.org structured data for a page, built only from its content so search results match
+ * the visible page. Every page: Organization and WebSite. The home page (the only page with
+ * the product description, plans and FAQ) adds SoftwareApplication and FAQPage. No ratings or
+ * reviews are claimed.
+ * @param {ReturnType<typeof import('./content.js').pageContent>} content
+ */
+export const buildJsonLd = (content) => ({
+  '@context': 'https://schema.org',
+  '@graph': [
+    organization(),
+    website(content.lang),
+    ...(content.page.template === 'landing' ? [softwareApplication(content), faqPage(content)] : []),
+  ],
+});
+
+/** JSON for a <script> block. `<` is escaped so the data cannot close the tag. */
+export const jsonLdScript = (content) => `<script type="application/ld+json">\n${JSON.stringify(buildJsonLd(content), null, 2).replace(/</g, '\\u003c')}\n    </script>`;

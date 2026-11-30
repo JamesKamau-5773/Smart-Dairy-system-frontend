@@ -1,19 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { ArrowLeft } from 'lucide-react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { Skeleton } from '../../components/ui';
 import AlertBanner from '../../components/ui/AlertBanner';
 import BaseModal from '../../components/ui/BaseModal';
-import Confirmation, { useConfirmation } from '../../components/ui/Confirmation';
 import { validateForm, getFirstErrorMessage } from '../../lib/validation';
-import { formatDateTime, getRelativeTime } from '../../lib/audit';
 import {
   normalizeAnimal,
   normalizeTimelineResponse,
   normalizeTimelineEvent,
-  getTimelineTheme,
 } from '../../lib/animalUtils';
 import {
   getAnimalActionValidationSchema,
@@ -22,11 +18,10 @@ import {
   buildCalvingEventPayload,
   buildGeneralEventPayload,
 } from '../../lib/animalActionLog';
-import LABELS from '../../lib/labels';
 import { animalsApi, medicalApi, breedingApi, getApiErrorMessage } from '../../lib/backendApi';
 import { useTenant } from '../../hooks/useTenant';
+import { useOnValueChange } from '../../hooks/useOnValueChange';
 import { formatCowIdentity } from '../../lib/cowIdentity';
-import cowAvatar from '../../assets/cow-avatar.svg';
 import AnimalSummaryCards from '../../components/operations/animalRecord/AnimalSummaryCards';
 import AnimalTimelineSection from '../../components/operations/animalRecord/AnimalTimelineSection';
 import AnimalNutritionPlanner from '../../components/operations/animalRecord/AnimalNutritionPlanner';
@@ -34,6 +29,12 @@ import { reportError } from '../../lib/telemetry';
 import { herdCopy } from '../../i18n/herd';
 import { healthCopy } from '../../i18n/health';
 import { breedingCopy } from '../../i18n/breeding';
+// The tab a link asks for (?tab= or #nutrition / #timeline), or null.
+function requestedTab({ search, hash }) {
+  const desiredTab = new URLSearchParams(search).get('tab') || hash.replace('#', '').trim();
+  return desiredTab === 'nutrition' || desiredTab === 'timeline' ? desiredTab : null;
+}
+
 export default function AnimalPassport() {
   const copy = herdCopy.record;
   const form = copy.form;
@@ -41,9 +42,14 @@ export default function AnimalPassport() {
   const queryClient = useQueryClient();
   const { tenantId, farmId } = useTenant();
   const [activeFilter, setActiveFilter] = useState('All');
-  const [activeTab, setActiveTab] = useState('timeline');
   const { id } = useParams();
   const location = useLocation();
+  // Opens on the tab the link asks for, and follows a new link while open.
+  const [activeTab, setActiveTab] = useState(() => requestedTab(location) ?? 'timeline');
+  useOnValueChange(`${location.search}${location.hash}`, () => {
+    const tab = requestedTab(location);
+    if (tab) setActiveTab(tab);
+  });
   const openCalvingForm = new URLSearchParams(location.search).get('action') === 'calving';
   const [timelinePage, setTimelinePage] = useState(1);
   const timelinePerPage = 20;
@@ -101,12 +107,11 @@ export default function AnimalPassport() {
     ...EMPTY_ACTION,
     type: openCalvingForm ? 'Calving' : EMPTY_ACTION.type,
   }));
-  const [formErrors, setFormErrors] = useState({});
+  const [, setFormErrors] = useState({});
   const [breedingCertificateFile, setBreedingCertificateFile] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const [, setIsSaving] = useState(false);
   const [isGeneratingCertificate, setIsGeneratingCertificate] = useState(false);
   const [certificatePreviewUrl, setCertificatePreviewUrl] = useState(null);
-  const confirmation = useConfirmation();
 
   const animal = animalData ? normalizeAnimal(animalData, id) : null;
   const resolvedAnimal = animal ?? {
@@ -125,20 +130,8 @@ export default function AnimalPassport() {
     },
   });
 
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const tabFromQuery = params.get('tab');
-    const tabFromHash = location.hash.replace('#', '').trim();
-    const desiredTab = tabFromQuery || tabFromHash;
-
-    if (desiredTab === 'nutrition' || desiredTab === 'timeline') {
-      setActiveTab(desiredTab);
-    }
-  }, [location.search, location.hash]);
-
-  useEffect(() => {
-    setTimelinePage(1);
-  }, [activeFilter]);
+  // A new filter starts its timeline from the first page.
+  useOnValueChange(activeFilter, () => setTimelinePage(1));
 
   useEffect(() => () => {
     if (certificatePreviewUrl) URL.revokeObjectURL(certificatePreviewUrl);

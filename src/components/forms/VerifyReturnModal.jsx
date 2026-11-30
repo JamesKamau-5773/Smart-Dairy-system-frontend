@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useOnValueChange } from '../../hooks/useOnValueChange';
 import BaseModal from '../ui/BaseModal';
 import { staffCopy } from '../../i18n/staff';
 
@@ -7,12 +8,12 @@ export default function VerifyReturnModal({ isOpen, staff, onClose, onConfirm })
   const [returned, setReturned] = useState('YES');
   const [note, setNote] = useState('');
 
-  useEffect(() => {
-    if (isOpen) {
-      setReturned('YES');
-      setNote('');
-    }
-  }, [isOpen, staff]);
+  // A fresh answer each time it opens, or opens for someone else.
+  useOnValueChange(isOpen ? staff : null, (shown) => {
+    if (!shown) return;
+    setReturned('YES');
+    setNote('');
+  });
 
   if (!isOpen || !staff) {
     return null;

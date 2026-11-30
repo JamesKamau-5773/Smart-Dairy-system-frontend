@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useOnValueChange } from '../../hooks/useOnValueChange';
 import InviteClaimPreview from '../auth/InviteClaimPreview';
 import AlertBanner from '../ui/AlertBanner';
 import BaseModal from '../ui/BaseModal';
@@ -8,27 +9,37 @@ import { getDefaultStaffPageAccess, STAFF_PAGE_ACCESS_OPTIONS } from '../../lib/
 import { getApiErrorMessage } from '../../lib/backendApi';
 import { staffCopy } from '../../i18n/staff';
 
+const ASSIGNABLE_ROLES = ['FARM_ADMIN', 'FARM_MANAGER', 'FARM_SUPERVISOR', 'FARM_HAND', 'VETERINARY_DOCTOR'];
+
+/** The role and pages the dialog starts from: the staff member's own, or the role's defaults. */
+function startingAccess(staff) {
+  const candidateRole = String(staff?.accountRole || staff?.role || '').trim().replace(/[-\s]+/g, '_').toUpperCase();
+  const role = ASSIGNABLE_ROLES.includes(candidateRole) ? candidateRole : 'FARM_HAND';
+  return { role, pageAccess: Array.isArray(staff?.page_access) ? staff.page_access : getDefaultStaffPageAccess(role) };
+}
+
 export default function EmployeeAccountInviteModal({ isOpen, staff, onClose, onInvite, onProvision, onSaveAccess }) {
   const copy = staffCopy.accessDialog;
   const [mode, setMode] = useState(ACCESS_MODES.INVITE);
-  const [role, setRole] = useState('FARM_HAND');
+  const [role, setRole] = useState(() => (staff ? startingAccess(staff).role : 'FARM_HAND'));
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
   const [invitation, setInvitation] = useState(null);
   const [provisioned, setProvisioned] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [pageAccess, setPageAccess] = useState([]);
+  const [pageAccess, setPageAccess] = useState(() => (staff ? startingAccess(staff).pageAccess : []));
   const [savedMessage, setSavedMessage] = useState('');
 
-  useEffect(() => {
+  // Starts again from the staff member's access when they (or their role or pages) change.
+  const restart = () => {
     if (!staff) return;
-    const candidateRole = String(staff.accountRole || staff.role || '').trim().replace(/[-\s]+/g, '_').toUpperCase();
-    const availableRoles = ['FARM_ADMIN', 'FARM_MANAGER', 'FARM_SUPERVISOR', 'FARM_HAND', 'VETERINARY_DOCTOR'];
-    const initialRole = availableRoles.includes(candidateRole) ? candidateRole : 'FARM_HAND';
-    setRole(initialRole);
-    setPageAccess(Array.isArray(staff.page_access) ? staff.page_access : getDefaultStaffPageAccess(initialRole));
-  }, [staff?.id, staff?.role, staff?.accountRole, staff?.page_access]);
+    const start = startingAccess(staff);
+    setRole(start.role);
+    setPageAccess(start.pageAccess);
+  };
+  useOnValueChange(staff ? `${staff.id}|${staff.role}|${staff.accountRole}` : null, restart);
+  useOnValueChange(staff?.page_access, restart);
 
   if (!staff) return null;
 

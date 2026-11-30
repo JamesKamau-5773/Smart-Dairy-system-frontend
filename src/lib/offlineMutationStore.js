@@ -6,6 +6,17 @@ const store = localforage.createInstance({
   storeName: 'offline_mutations',
 });
 
+/**
+ * Where a queued change stands. PENDING is sent on the next flush (once its retry time comes);
+ * AWAITING_SIGN_IN was refused because the session ended (401) and waits, untouched, until the
+ * farmer signs in again; NEEDS_ATTENTION was refused for its content and needs the farmer.
+ */
+export const QUEUE_STATUS = Object.freeze({
+  PENDING: 'PENDING',
+  AWAITING_SIGN_IN: 'AWAITING_SIGN_IN',
+  NEEDS_ATTENTION: 'NEEDS_ATTENTION',
+});
+
 function emitUpdated() {
   window.dispatchEvent(new CustomEvent('offlineQueue:updated'));
 }
@@ -15,7 +26,7 @@ function activeScope() {
   if (!session) return null;
   return {
     actorId: String(session.id ?? session.user_id ?? session.identifier ?? ''),
-    tenantId: String(session.tenant_id ?? session.cooperative_id ?? ''),
+    tenantId: String(session.tenant_id ?? ''),
     farmId: String(session.farm_id ?? ''),
   };
 }
@@ -63,7 +74,7 @@ export async function enqueueRequest({ method, url, data, headers = {} }) {
       data: data ?? null,
       headers: { 'Idempotency-Key': idempotencyKey },
     },
-    status: 'PENDING',
+    status: QUEUE_STATUS.PENDING,
     attempts: 0,
     createdAt: new Date().toISOString(),
     nextAttemptAt: null,

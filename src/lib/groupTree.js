@@ -99,8 +99,9 @@ export function ancestorKeys(nodes, key) {
  * year and month (when present) and their newest groups below.
  */
 export function defaultOpenKeys(tree, today) {
-  if (tree.nodes.has(today)) return new Set(ancestorKeys(tree.nodes, today));
-  const preferred = [today.slice(0, 4), today.slice(0, 7)];
+  if (today && tree.nodes.has(today)) return new Set(ancestorKeys(tree.nodes, today));
+  // Without a farm day (not sent yet), the newest year and month open.
+  const preferred = today ? [today.slice(0, 4), today.slice(0, 7)] : [];
   const open = new Set();
   let level = tree.roots;
   for (let depth = 0; depth < GROUP_LEVELS.length && level.length > 0; depth += 1) {

@@ -71,8 +71,10 @@ describe('password policy (contract §1.4)', () => {
   });
 
   it('treats email as optional on registration', () => {
-    const form = { farm_name: 'Bahati', full_name: '', phone_number: '0712345678', email: '', password: 'Maziwa2026', bootstrap_key: '' };
+    const form = { farm_name: 'Bahati', full_name: 'Wanjiru Kamau', phone_number: '0712345678', email: '', password: 'Maziwa2026', bootstrap_key: '' };
     expect(validateRegistration(form)).toEqual({});
+    // Every sign-up names a person (BR-033).
+    expect(validateRegistration({ ...form, full_name: ' ' }).full_name).toBe('Enter your full name.');
     expect(validateRegistration({ ...form, email: 'nope' }).email).toMatch(/valid email/);
   });
 });
@@ -116,9 +118,16 @@ describe('auth error messages (contract §1.2)', () => {
     expect(getAuthErrorMessage(apiError(401, { code: 'INVALID_CREDENTIALS' }), 'login')).toMatch(/don’t match/);
   });
 
-  it('falls back to status handling for endpoints without a code', () => {
-    expect(getAuthErrorMessage(apiError(401, { error: 'Bad creds' }), 'login')).toMatch(/don’t match/);
+  it('words a code for the flow, and a service that is down as the flow’s own', () => {
+    expect(getAuthErrorMessage(apiError(401, { code: 'INVALID_CREDENTIALS', error: 'Bad creds' }), 'login')).toMatch(/don’t match/);
+    expect(getAuthErrorMessage(apiError(503, { code: 'SERVICE_UNAVAILABLE' }), 'login')).toBe('We couldn’t sign you in right now. Please try again shortly.');
+    // A gateway page has no code at all.
     expect(getAuthErrorMessage(apiError(503), 'login')).toBe('We couldn’t sign you in right now. Please try again shortly.');
+  });
+
+  it('shows every 500 as one message with the request reference', () => {
+    const error = apiError(500, { code: 'INTERNAL_ERROR', error: 'An unexpected internal server error occurred.' }, { 'x-request-id': 'req-7f3a' });
+    expect(getAuthErrorMessage(error, 'login')).toBe('Something went wrong on our side. Please try again. Reference: req-7f3a');
   });
 
   it('explains a dropped connection', () => {

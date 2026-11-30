@@ -66,6 +66,7 @@ describe('OperationsReportsPage', () => {
       if (url.startsWith('/reports/buyer-performance')) {
         return Promise.resolve({
           data: {
+            buyers: [{ id: 7, name: 'Kisii Dairy', outstanding_balance_kes: '300000.00' }],
             buyer: { id: 7, name: 'Kisii Dairy' },
             summary: {
               milk_delivered_liters: 3200,
@@ -134,10 +135,61 @@ describe('OperationsReportsPage', () => {
     await pickCustomer(/kisii dairy/i, 'Nakuru Fresh');
 
     expect(await screen.findByRole('button', { name: /2 selected/i })).toBeTruthy();
-    await waitFor(() => {
-      expect(apiClientMock.get).toHaveBeenCalledWith('/reports/buyer-performance', withRange({ buyer_id: '7' }));
-      expect(apiClientMock.get).toHaveBeenCalledWith('/reports/buyer-performance', withRange({ buyer_id: '9' }));
+    // One request; the backend combines the buyers (BR-012).
+    await waitFor(() => expect(apiClientMock.get).toHaveBeenCalledWith('/reports/buyer-performance', withRange({ buyer_id: '7,9' })));
+    expect(apiClientMock.get.mock.calls.filter(([url, config]) => url === '/reports/buyer-performance' && config.params.buyer_id === '9')).toHaveLength(0);
+  });
+
+  it('shows the backend’s combined figures for several customers, named from its `buyers`', async () => {
+    apiClientMock.get.mockImplementation((url) => {
+      if (url === '/finance/customers') return Promise.resolve({ data: { items: CUSTOMERS } });
+      if (url.startsWith('/reports/buyer-performance')) {
+        return Promise.resolve({ data: {
+          buyers: [{ id: 7, name: 'Kisii Dairy' }, { id: 9, name: 'Nakuru Fresh' }],
+          buyer: null,
+          summary: { revenue_kes: '1500000.00', amount_paid_kes: '1000000.00', outstanding_balance_kes: '500000.00' },
+          daily_records: [{ date: '2026-09-01', milk_delivered_liters: 200, revenue_kes: 70000, amount_paid_kes: 50000 }],
+        } });
+      }
+      return Promise.resolve({ data: { summary: {} } });
     });
+    renderPage([`/operations/reports?period=custom&${RANGE}&buyer_id=7,9`]);
+
+    expect(await screen.findByRole('heading', { name: '2 customers' })).toBeTruthy();
+    expect(screen.getByText('Kisii Dairy, Nakuru Fresh')).toBeTruthy();
+    expect(screen.getAllByText('KES 500,000.00').length).toBeGreaterThan(0);
+    expect(screen.getByText('Daily milk delivered to these 2 customers, added together.')).toBeTruthy();
+  });
+
+  it('says when chosen customers no longer exist (404 missing_ids) and drops them on request', async () => {
+    apiClientMock.get.mockImplementation((url, config) => {
+      if (url === '/finance/customers') return Promise.resolve({ data: { items: CUSTOMERS } });
+      if (url.startsWith('/reports/buyer-performance')) {
+        return config.params.buyer_id === '7,404'
+          ? Promise.reject({ response: { status: 404, data: { code: 'NOT_FOUND', error: 'Not found', details: { missing_ids: [404] } } } })
+          : Promise.resolve({ data: { buyers: [{ id: 7, name: 'Kisii Dairy' }], buyer: { id: 7, name: 'Kisii Dairy' }, summary: {}, daily_records: [] } });
+      }
+      return Promise.resolve({ data: { summary: { total_produced: 500 } } });
+    });
+    renderPage([`/operations/reports?period=custom&${RANGE}&buyer_id=7,404`]);
+
+    expect(await screen.findByText('A chosen customer no longer exists, so their report can’t be shown.')).toBeTruthy();
+    // The rest of the dashboard still shows.
+    expect(screen.getByText('500 L')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove them from the filter' }));
+    await waitFor(() => expect(apiClientMock.get).toHaveBeenCalledWith('/reports/buyer-performance', withRange({ buyer_id: '7' })));
+  });
+
+  it('says when too many customers are chosen (fields.buyer_id too_large)', async () => {
+    apiClientMock.get.mockImplementation((url) => {
+      if (url === '/finance/customers') return Promise.resolve({ data: { items: CUSTOMERS } });
+      if (url.startsWith('/reports/buyer-performance')) {
+        return Promise.reject({ response: { status: 400, data: { code: 'VALIDATION_ERROR', error: 'x', fields: { buyer_id: 'too_large' } } } });
+      }
+      return Promise.resolve({ data: { summary: {} } });
+    });
+    renderPage([`/operations/reports?period=custom&${RANGE}&buyer_id=7,9`]);
+    expect(await screen.findByText('Choose at most 100 customers at a time.')).toBeTruthy();
   });
 
   it('refetches with a custom range chosen in the date-range control', async () => {
@@ -193,12 +245,12 @@ describe('OperationsReportsPage', () => {
     await waitFor(() => expect(screen.queryByText('Loading dashboard…')).toBeNull());
   });
 
-  it('shows an error state when any request fails', async () => {
+  it('shows an error state when a report request fails', async () => {
     apiClientMock.get.mockImplementation((url) => {
       if (url === '/finance/customers') {
         return Promise.resolve({ data: { items: CUSTOMERS } });
       }
-      if (url.startsWith('/reports/buyer-performance')) {
+      if (url.startsWith('/reports/milk-inventory')) {
         return Promise.reject({ response: { status: 500 } });
       }
       return Promise.resolve({ data: { summary: {} } });

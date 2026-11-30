@@ -8,7 +8,7 @@ import AuthLayout from '../../components/auth/AuthLayout';
 import SubmitButton from '../../components/auth/SubmitButton';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useCountdown } from '../../hooks/useCountdown';
-import { getDefaultLandingPath } from '../../lib/roles';
+import { getDefaultLandingPath } from '../../lib/landingPath';
 import { getGateRoute } from '../../lib/authState';
 import { secondsUntil } from '../../lib/countdown';
 import { authCopy } from '../../i18n/auth';
@@ -24,7 +24,7 @@ const readyMessage = (user) => {
 };
 
 /**
- * Where the landing page's "Try the live demo" leads. Starts a demo session as soon as it opens,
+ * Where the landing page's "Launch live demo" leads. Starts a demo session as soon as it opens,
  * then continues exactly like a password login. Someone already signed in goes to their own app
  * instead, so a real session is never replaced by the demo.
  */

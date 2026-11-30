@@ -19,7 +19,7 @@ import { formatMoneyText } from '../../components/ui/Money';
 import { ListLoadNotices, StatValue } from '../../components/ui/ListLoadState';
 import { getListLoadState, hasRowsToShow } from '../../lib/listLoadState';
 import { formatCount } from '../../lib/numberFormat';
-import { SITE } from '../../landing/content';
+import { SITE } from '../../site/config';
 import { normalizeKenyanPhone } from '../../lib/phone';
 import { customerTypeLabel, financeCopy } from '../../i18n/finance';
 import { shellCopy } from '../../i18n/shell';
@@ -70,12 +70,14 @@ export default function BuyersList() {
 
   // Data Fetching
   // UNIFIED: We now fetch from the 'customers' endpoint to have a single source of truth.
+  // With the backend's totals (BR-002), under the customers key so any change refetches it.
   const customersQuery = useQuery({
-    queryKey: ['customers', tenantId, farmId],
-    queryFn: () => financeApi.listCustomers().then(res => res?.items || res?.data || res || []),
+    queryKey: ['customers', tenantId, farmId, 'with-summary'],
+    queryFn: () => financeApi.listCustomersWithSummary(),
     enabled: !!farmId,
   });
-  const customers = customersQuery.data;
+  const customers = customersQuery.data?.items;
+  const summary = customersQuery.data?.summary ?? null;
   const loadState = getListLoadState(customersQuery);
   const showBuyers = hasRowsToShow(loadState);
 
@@ -133,16 +135,6 @@ export default function BuyersList() {
       onPick={(customer) => setSearchTerm(customer.name)}
     />
   );
-
-  // Derived State (KPIs)
-  // Credits/overpayments are shown on the individual account but must not reduce
-  // the amount other buyers still owe.
-  // TODO(BR-002): the backend should return these totals with the list; until then they are
-  // only shown when every balance is known, so a missing balance never reads as zero.
-  const balances = safeCustomers.map(balanceOf);
-  const allBalancesKnown = balances.every((balance) => balance !== null);
-  const totalOutstanding = allBalancesKnown ? balances.reduce((sum, balance) => sum + Math.max(balance, 0), 0) : null;
-  const settledBuyersCount = allBalancesKnown ? balances.filter((balance) => balance <= 0).length : null;
 
   const visibleCustomerIds = filteredCustomers.map((customer) => String(customer?.id));
   const allVisibleSelected = visibleCustomerIds.length > 0
@@ -219,20 +211,20 @@ export default function BuyersList() {
         <div className="mb-8 grid grid-cols-2 gap-3 animate-in slide-in-from-bottom-4 md:grid-cols-3 md:gap-6">
           <KPIWidget 
             title={copy.totalBuyers}
-            value={safeCustomers.length} 
+            value={formatCount(summary?.customerCount)}
             subtitle={copy.totalBuyersHint}
             state={loadState}
           />
           <KPIWidget 
             title={copy.totalOutstanding}
-            value={formatKes(totalOutstanding)}
-            subtitle={copy.totalOutstandingHint}
+            value={formatKes(summary?.totalOutstandingKes)}
+            subtitle={summary?.unknownBalanceCount > 0 ? copy.unknownBalances(summary.unknownBalanceCount) : copy.totalOutstandingHint}
             valueColor="text-brand-dark"
             state={loadState}
           />
           <KPIWidget 
             title={copy.settledAccounts}
-            value={formatCount(settledBuyersCount)} 
+            value={formatCount(summary?.settledCount)}
             subtitle={copy.settledAccountsHint}
             valueColor="text-brand" 
             state={loadState}

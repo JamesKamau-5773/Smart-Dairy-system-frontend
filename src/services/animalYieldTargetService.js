@@ -1,4 +1,5 @@
-import { yieldTargetsApi } from '../lib/backendApi';
+import { getApiErrorMessage, yieldTargetsApi } from '../lib/backendApi';
+import { getApiErrorCode } from '../lib/apiErrors';
 
 const STORAGE_NAMESPACE = 'jivu:animal-yield-targets';
 const UNSUPPORTED_STATUSES = new Set([405, 501]);
@@ -62,18 +63,13 @@ function isNotFoundError(error) {
 }
 
 function toYieldTargetSaveError(error) {
-  const status = error?.response?.status;
-  const backendMessage = error?.response?.data?.message ?? error?.response?.data?.error;
-
-  if (status === 404) {
+  if (getApiErrorCode(error) === 'NOT_FOUND') {
     return new Error('This cow was not found in your current farm. Confirm the cow exists in Cow Register, then try saving the milk goal again.');
   }
-
-  if (status === 400) {
-    return new Error(backendMessage || 'Could not save milk goal because some values are invalid. Check the target liters and try again.');
+  if (getApiErrorCode(error) === 'VALIDATION_ERROR') {
+    return new Error(getApiErrorMessage(error, 'Could not save milk goal because some values are invalid. Check the target liters and try again.'));
   }
-
-  return new Error(backendMessage || error?.message || 'Could not save this cow goal.');
+  return new Error(getApiErrorMessage(error, 'Could not save this cow goal.'));
 }
 
 function toFinitePositiveNumber(value) {

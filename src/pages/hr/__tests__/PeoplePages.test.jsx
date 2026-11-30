@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import StaffRegistry from '../StaffRegistry';
 import Payroll from '../Payroll';
+import { OWNER_CAPABILITIES } from '../../../test/capabilities';
 
 void React;
 afterEach(cleanup);
@@ -16,6 +17,8 @@ vi.mock('../../../providers/StaffProvider', () => ({ useStaff: () => staffState.
 vi.mock('../../../hooks/useTenant', () => ({ useTenant: () => ({ tenantId: 't1', farmId: 'f1' }) }));
 vi.mock('../../../lib/backendApi', async (importOriginal) => ({ ...(await importOriginal()), hrApi: hr }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
+const auth = vi.hoisted(() => ({ currentUser: null }));
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => auth }));
 
 const member = (overrides) => ({ id: 1, name: 'Peter Otieno', role: 'FARM_HAND', phoneNumber: '0712345678', status: 'ACTIVE', accountStatus: 'ACTIVE', baseSalary: 15000, loanBalance: 0, ...overrides });
 const withQuery = (ui) => <MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider></MemoryRouter>;
@@ -23,6 +26,7 @@ const withQuery = (ui) => <MemoryRouter><QueryClientProvider client={new QueryCl
 describe('StaffRegistry', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    auth.currentUser = { id: 1, role: 'FARMER', capabilities: OWNER_CAPABILITIES };
     hr.getStaffingRecommendations.mockResolvedValue({ employee_count: 2, farm_size: 'SMALL', recommended_roles: {} });
     staffState.value = {
       staff: [member(), member({ id: 2, name: 'Mary Wanjiru', status: 'INACTIVE', accountStatus: 'NONE' })],
@@ -34,6 +38,17 @@ describe('StaffRegistry', () => {
       recordRepayment: vi.fn().mockResolvedValue({}),
       addEmployee: vi.fn(), inviteEmployeeAccount: vi.fn(), provisionEmployeeAccount: vi.fn(), issueAdvance: vi.fn(), verifyReturn: vi.fn(),
     };
+  });
+
+  it('offers a login to staff without one only when /me lists staff.onboard', () => {
+    staffState.value = { ...staffState.value, staff: [member({ accountStatus: 'NONE' })] };
+    const { unmount } = render(withQuery(<StaffRegistry />));
+    expect(screen.getAllByRole('button', { name: 'Give app access' }).length).toBeGreaterThan(0);
+    unmount();
+
+    auth.currentUser = { id: 2, role: 'FARM_MANAGER', capabilities: [] };
+    render(withQuery(<StaffRegistry />));
+    expect(screen.queryAllByRole('button', { name: 'Give app access' })).toHaveLength(0);
   });
 
   it('shows words, not codes, and hides former staff until asked', () => {

@@ -4,8 +4,10 @@ import { isReplayableMutation } from './offlinePolicy';
 import { tenantRef } from './tenantRef';
 import { httpClientConfig } from './httpClientConfig';
 import { API_BASE_URL } from './apiBaseUrl';
-import { SESSION_EXPIRED_EVENT } from './sessionEvents';
+import { ACCESS_REFUSED_EVENT, SESSION_EXPIRED_EVENT } from './sessionEvents';
+import { getApiErrorCode, getApiErrorDetails } from './apiErrors';
 import { notifyDemoRefusal } from './demoRefusal';
+import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
 
 export function resolveBackendAssetUrl(value) {
   if (!value || typeof value !== 'string') return null;
@@ -72,10 +74,8 @@ apiClient.interceptors.request.use((config) => {
       config.headers['Authorization'] = `Bearer ${session.token}`;
     }
 
-    const sessionTenantId = session.tenant_id ?? session.cooperative_id;
-
-    if (!tenantRef.tenantId && sessionTenantId) {
-      tenantRef.tenantId = sessionTenantId;
+    if (!tenantRef.tenantId && session.tenant_id) {
+      tenantRef.tenantId = session.tenant_id;
     }
 
     if (!tenantRef.farmId && session.farm_id) {
@@ -128,9 +128,15 @@ apiClient.interceptors.response.use(
     await readBlobErrorBody(error);
     if (error.response?.status === 401 && sessionStorage.getItem('jivu_user')) {
       // The page stays mounted (keeping anything typed) while AuthProvider asks the farmer to sign in again.
-      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+      window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { reason: getApiErrorDetails(error).reason ?? null } }));
+    }
+    if (error.response?.status === 403 && getApiErrorCode(error) === 'FORBIDDEN') {
+      window.dispatchEvent(new CustomEvent(ACCESS_REFUSED_EVENT, { detail: { reason: getApiErrorDetails(error).reason ?? null } }));
     }
     notifyDemoRefusal(error);
+    // The platform admin on a farm route, or before two-factor: the app moves to the platform
+    // screen instead of showing an error, so this request never settles.
+    if (notifyPlatformRefusal(error)) return heldRequest();
     if (!config || !isNetworkFailure(error) || !isReplayableMutation(config)) {
       return Promise.reject(error);
     }

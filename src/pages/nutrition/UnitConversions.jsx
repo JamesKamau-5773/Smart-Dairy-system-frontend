@@ -10,6 +10,8 @@ import { useTenant } from '../../hooks/useTenant';
 import { unitConversionsKey, useUnitConversions } from '../../hooks/useUnitConversions';
 import { feedCopy } from '../../i18n/feed';
 import { FIELD_CONTROL } from '../../components/ui/formFieldStyles';
+import { CAPABILITY } from '../../lib/capabilities';
+import { useCan } from '../../hooks/useCan';
 
 const copy = feedCopy.unitHelpers;
 
@@ -46,6 +48,9 @@ export default function UnitConversions() {
   const [unitName, setUnitName] = useState('');
   const [kgEquivalent, setKgEquivalent] = useState('');
   const [saveError, setSaveError] = useState('');
+  // Everyone here may list the helpers (units.list, the route); saving one is units.save.
+  const can = useCan();
+  const canSave = can(CAPABILITY.UNITS_SAVE);
 
   const conversionsQuery = useUnitConversions();
   const loadState = getListLoadState(conversionsQuery);
@@ -96,83 +101,85 @@ export default function UnitConversions() {
           </p>
         </div>
 
-        <div className="bg-surface rounded-2xl border border-ink/10 p-6 md:p-8">
-          <div className="mb-6 text-ink">
-            <h2 className="text-section-title">{copy.addTitle}</h2>
-          </div>
-
-          <form onSubmit={handleSave} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div>
-                <label htmlFor="unit-item" className={LABEL}>{copy.item}</label>
-                <select
-                  id="unit-item"
-                  value={itemId}
-                  onChange={(event) => setItemId(event.target.value)}
-                  disabled={!hasRowsToShow(itemsState) || items.length === 0}
-                  className={`${FIELD} cursor-pointer appearance-none disabled:opacity-60`}
-                  required
-                >
-                  <option value="">{itemsState === 'loading' ? copy.loadingItems : copy.chooseItem}</option>
-                  {items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-                {hasRowsToShow(itemsState) && items.length === 0 && (
-                  <p className="mt-2 text-meta text-ink-muted">
-                    {copy.addItemBefore}<Link to="/operations/inventory" className="text-body-strong text-brand underline">{copy.stock}</Link>{copy.addItemAfter}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="unit-name" className={LABEL}>{copy.unitName}</label>
-                <input
-                  id="unit-name"
-                  type="text"
-                  value={unitName}
-                  onChange={(event) => setUnitName(event.target.value)}
-                  placeholder={copy.unitPlaceholder}
-                  className={FIELD}
-                  required
-                />
-              </div>
-
-              <div>
-                <label htmlFor="unit-kg" className={LABEL}>{copy.holds(unitName.trim())}</label>
-                <div className="relative">
+        {canSave && (
+          <div className="bg-surface rounded-2xl border border-ink/10 p-6 md:p-8">
+            <div className="mb-6 text-ink">
+              <h2 className="text-section-title">{copy.addTitle}</h2>
+            </div>
+  
+            <form onSubmit={handleSave} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                  <label htmlFor="unit-item" className={LABEL}>{copy.item}</label>
+                  <select
+                    id="unit-item"
+                    value={itemId}
+                    onChange={(event) => setItemId(event.target.value)}
+                    disabled={!hasRowsToShow(itemsState) || items.length === 0}
+                    className={`${FIELD} cursor-pointer appearance-none disabled:opacity-60`}
+                    required
+                  >
+                    <option value="">{itemsState === 'loading' ? copy.loadingItems : copy.chooseItem}</option>
+                    {items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                  {hasRowsToShow(itemsState) && items.length === 0 && (
+                    <p className="mt-2 text-meta text-ink-muted">
+                      {copy.addItemBefore}<Link to="/operations/inventory" className="text-body-strong text-brand underline">{copy.stock}</Link>{copy.addItemAfter}
+                    </p>
+                  )}
+                </div>
+  
+                <div>
+                  <label htmlFor="unit-name" className={LABEL}>{copy.unitName}</label>
                   <input
-                    id="unit-kg"
-                    type="number"
-                    inputMode="decimal"
-                    step="0.01"
-                    min="0.01"
-                    value={kgEquivalent}
-                    onChange={(event) => setKgEquivalent(event.target.value)}
-                    placeholder={copy.kgPlaceholder}
+                    id="unit-name"
+                    type="text"
+                    value={unitName}
+                    onChange={(event) => setUnitName(event.target.value)}
+                    placeholder={copy.unitPlaceholder}
                     className={FIELD}
                     required
                   />
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 text-body-strong text-ink-muted pointer-events-none">kg</div>
+                </div>
+  
+                <div>
+                  <label htmlFor="unit-kg" className={LABEL}>{copy.holds(unitName.trim())}</label>
+                  <div className="relative">
+                    <input
+                      id="unit-kg"
+                      type="number"
+                      inputMode="decimal"
+                      step="0.01"
+                      min="0.01"
+                      value={kgEquivalent}
+                      onChange={(event) => setKgEquivalent(event.target.value)}
+                      placeholder={copy.kgPlaceholder}
+                      className={FIELD}
+                      required
+                    />
+                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-body-strong text-ink-muted pointer-events-none">kg</div>
+                  </div>
                 </div>
               </div>
-            </div>
-
-            {itemsState !== 'ready' && itemsState !== 'loading' && (
-              <div className="overflow-hidden rounded-xl border border-ink/10">
-                <ListLoadNotices state={itemsState} label={copy.itemsLabel} error={itemsQuery.error} onRetry={itemsQuery.refetch} />
+  
+              {itemsState !== 'ready' && itemsState !== 'loading' && (
+                <div className="overflow-hidden rounded-xl border border-ink/10">
+                  <ListLoadNotices state={itemsState} label={copy.itemsLabel} error={itemsQuery.error} onRetry={itemsQuery.refetch} />
+                </div>
+              )}
+              {saveError && <p role="alert" className="text-body-strong text-danger">{saveError}</p>}
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  disabled={!isFormValid || saveConversion.isPending}
+                  className="btn-command min-w-[160px] px-8 py-3.5 rounded-xl flex items-center justify-center disabled:opacity-60 transition-all bg-brand text-white hover:bg-brand/90 text-control"
+                >
+                  {saveConversion.isPending ? copy.saving : copy.save}
+                </button>
               </div>
-            )}
-            {saveError && <p role="alert" className="text-body-strong text-danger">{saveError}</p>}
-            <div className="flex justify-end pt-2">
-              <button
-                type="submit"
-                disabled={!isFormValid || saveConversion.isPending}
-                className="btn-command min-w-[160px] px-8 py-3.5 rounded-xl flex items-center justify-center disabled:opacity-60 transition-all bg-brand text-white hover:bg-brand/90 text-control"
-              >
-                {saveConversion.isPending ? copy.saving : copy.save}
-              </button>
-            </div>
-          </form>
-        </div>
+            </form>
+          </div>
+        )}
 
         <div className="bg-surface rounded-2xl border border-ink/10 p-6 md:p-8">
           <div className="flex items-center justify-between mb-6">

@@ -12,6 +12,7 @@ import LanguageSwitch from '../components/ui/LanguageSwitch';
 import { canSwitchLocale } from '../i18n/locale';
 import { shellCopy } from '../i18n/shell';
 import { roleName } from '../lib/roleName';
+import { personName } from '../lib/personName';
 import { accountCopy } from '../i18n/account';
 import { pageOwnsHeading } from '../lib/pageHeadings';
 import { activeNavRoute } from '../lib/navRoutes';
@@ -23,6 +24,8 @@ const { header: copy } = shellCopy;
 export default function Header({ onMenuClick = () => {} }) {
   const { activeFarm } = useTenant();
   const { currentUser, logout } = useAuth();
+  // The account's name, else its role in words (BR-033: the backend never sends a phone number).
+  const displayName = personName(currentUser?.name, currentUser?.role);
   const location = useLocation();
   const { pathname } = location;
   const navigate = useNavigate();
@@ -95,12 +98,12 @@ export default function Header({ onMenuClick = () => {} }) {
             aria-expanded={profileOpen}
             aria-haspopup="menu"
             // On phones the name is hidden; the label keeps it (and says what the button opens).
-            aria-label={copy.accountMenu(currentUser?.name || copy.userFallback)}
+            aria-label={copy.accountMenu(displayName)}
           >
             {/* On phones this is the only visible content of the account button. */}
             <UserCircle size={20} className="text-brand-400" aria-hidden="true" />
             <span className="hidden min-w-0 sm:block">
-              <span className="block max-w-36 truncate text-body-strong">{currentUser?.name || copy.userFallback}</span>
+              <span className="block max-w-36 truncate text-body-strong">{displayName}</span>
               <span className="block text-label text-ink-600">{roleName(currentUser?.role) || copy.roleUnknown}</span>
             </span>
             <ChevronDown size={14} className="text-ink-500" aria-hidden="true" />
@@ -108,7 +111,7 @@ export default function Header({ onMenuClick = () => {} }) {
           {profileOpen && (
             <div className="absolute right-0 top-12 w-64 rounded-card border border-ink/10 bg-surface p-2 backdrop-blur" role="menu">
               <div className="border-b border-ink/10 px-3 py-2">
-                <p className="truncate text-body-strong text-ink-900">{currentUser?.name || copy.userFallback}</p>
+                <p className="truncate text-body-strong text-ink-900">{displayName}</p>
                 <p className="mt-0.5 text-meta text-ink-muted">{roleName(currentUser?.role) || copy.noRole}</p>
               </div>
               <Link

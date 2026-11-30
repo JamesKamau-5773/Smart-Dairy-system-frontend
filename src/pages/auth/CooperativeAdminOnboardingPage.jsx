@@ -3,7 +3,9 @@ import AlertBanner from '../../components/ui/AlertBanner';
 import InviteClaimPreview from '../../components/auth/InviteClaimPreview';
 import { useAuth } from '../../contexts/AuthContext';
 import { getApiErrorMessage, onboardingApi } from '../../lib/backendApi';
-import { getAssignableFarmMemberRoles } from '../../lib/staffOnboarding';
+import { getServerFieldErrors } from '../../lib/serverFieldErrors';
+import { describeImportRowError } from '../../lib/importRowErrors';
+import { assignableRoleOptions } from '../../lib/staffOnboarding';
 import { formatKenyanPhoneInput, normalizeKenyanPhone } from '../../lib/phone';
 import { authCopy } from '../../i18n/auth';
 import FieldError from '../../components/ui/FieldError';
@@ -14,24 +16,33 @@ const copy = adminCopy.members;
 
 export default function CooperativeAdminOnboardingPage() {
   const { currentUser } = useAuth();
-  const roleOptions = getAssignableFarmMemberRoles(currentUser);
+  const roleOptions = assignableRoleOptions(currentUser);
+  // Farm hand first when the backend lets this user give it, else the first role it lists.
+  const initialRole = roleOptions.some((option) => option.value === 'FARM_HAND') ? 'FARM_HAND' : (roleOptions[0]?.value ?? '');
   const [manualInvite, setManualInvite] = useState({
     full_name: '',
     email: '',
     phone_number: '',
-    role: 'FARM_HAND',
+    role: initialRole,
   });
-  const [csvDefaultRole, setCsvDefaultRole] = useState('FARM_HAND');
   const [csvFile, setCsvFile] = useState(null);
   const [createdInvite, setCreatedInvite] = useState(null);
   const [isInviting, setIsInviting] = useState(false);
   const [isUploadingCsv, setIsUploadingCsv] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [phoneError, setPhoneError] = useState('');
+  const [nameError, setNameError] = useState('');
+  // Rows of the last CSV import the backend didn't add, in its words (`errors`).
+  const [csvRowErrors, setCsvRowErrors] = useState([]);
 
   const handleManualInvite = async (event) => {
     event.preventDefault();
     setMessage({ type: '', text: '' });
+    setNameError('');
+    if (!manualInvite.full_name.trim()) {
+      setNameError(authCopy.fields.fullNameRequired);
+      return;
+    }
     const phoneNumber = normalizeKenyanPhone(manualInvite.phone_number);
     if (!phoneNumber) {
       setPhoneError(authCopy.fields.phoneInvalid);
@@ -43,15 +54,19 @@ export default function CooperativeAdminOnboardingPage() {
       const invite = await onboardingApi.inviteMember({
         ...manualInvite,
         full_name: manualInvite.full_name.trim(),
-        email: manualInvite.email.trim(),
+        // Optional: the phone is the member's required contact (as on the backend).
+        email: manualInvite.email.trim() || undefined,
         phone_number: phoneNumber,
       });
 
       setCreatedInvite(invite);
-      setManualInvite({ full_name: '', email: '', phone_number: '', role: 'FARM_HAND' });
+      setManualInvite({ full_name: '', email: '', phone_number: '', role: initialRole });
       setMessage({ type: 'success', text: copy.inviteCreated });
     } catch (error) {
-      setMessage({ type: 'danger', text: getApiErrorMessage(error, copy.inviteFailed) });
+      // A missing name or a phone number as the name (BR-033) is shown under the name.
+      const fieldErrors = getServerFieldErrors(error);
+      if (fieldErrors.full_name) setNameError(fieldErrors.full_name);
+      else setMessage({ type: 'danger', text: getApiErrorMessage(error, copy.inviteFailed) });
     } finally {
       setIsInviting(false);
     }
@@ -66,13 +81,20 @@ export default function CooperativeAdminOnboardingPage() {
     }
 
     setMessage({ type: '', text: '' });
+    setCsvRowErrors([]);
     setIsUploadingCsv(true);
+    const form = event.currentTarget;
 
     try {
-      await onboardingApi.importMembersCsv(csvFile, { default_role: csvDefaultRole });
+      // Each row's role comes from the file; there is no default role (BR-043).
+      const result = await onboardingApi.importMembersCsv(csvFile);
       setCsvFile(null);
-      event.currentTarget.reset();
-      setMessage({ type: 'success', text: copy.csvQueued });
+      form.reset();
+      const rowErrors = Array.isArray(result?.errors) ? result.errors : [];
+      setCsvRowErrors(rowErrors);
+      setMessage(rowErrors.length
+        ? { type: 'warning', text: copy.csvPartly(result?.created_count ?? 0, rowErrors.length) }
+        : { type: 'success', text: copy.csvDone(result?.created_count ?? 0) });
     } catch (error) {
       setMessage({ type: 'danger', text: getApiErrorMessage(error, copy.csvFailed) });
     } finally {
@@ -97,12 +119,19 @@ export default function CooperativeAdminOnboardingPage() {
             <label className="block text-field-label text-ink-muted">
               {copy.fullName}
               <input
+                id="member-invite-name"
                 className="input-machined w-full text-control mt-2"
                 value={manualInvite.full_name}
-                onChange={(event) => setManualInvite((prev) => ({ ...prev, full_name: event.target.value }))}
+                onChange={(event) => {
+                  setNameError('');
+                  setManualInvite((prev) => ({ ...prev, full_name: event.target.value }));
+                }}
                 placeholder="Njeri Maina"
+                autoComplete="name"
                 required
+                {...fieldErrorProps('member-invite-name', nameError)}
               />
+              <FieldError id="member-invite-name" message={nameError} />
             </label>
 
             <label className="block text-field-label text-ink-muted">
@@ -110,11 +139,12 @@ export default function CooperativeAdminOnboardingPage() {
               <div className="relative mt-2">
                 <input
                   type="email"
+                  inputMode="email"
+                  autoComplete="email"
                   className="input-machined w-full text-control"
                   value={manualInvite.email}
                   onChange={(event) => setManualInvite((prev) => ({ ...prev, email: event.target.value }))}
                   placeholder="member@cooperative.org"
-                  required
                 />
               </div>
             </label>
@@ -179,19 +209,6 @@ export default function CooperativeAdminOnboardingPage() {
 
           <form onSubmit={handleCsvUpload} className="space-y-4">
             <label className="block text-field-label text-ink-muted">
-              {copy.defaultRole}
-              <select
-                className="input-machined w-full text-control mt-2"
-                value={csvDefaultRole}
-                onChange={(event) => setCsvDefaultRole(event.target.value)}
-              >
-                {roleOptions.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block text-field-label text-ink-muted">
               {copy.csvFile}
               <div className="mt-2 flex w-full items-center justify-between rounded-lg border border-dashed border-[#224f87]/35 bg-[#f8fbff] px-4 py-4">
                 <div>
@@ -220,6 +237,13 @@ export default function CooperativeAdminOnboardingPage() {
       {message.text && (
         <div className="mx-auto mt-6 max-w-6xl">
           <AlertBanner type={message.type || 'info'} title={copy.statusTitle} message={message.text} onDismiss={() => setMessage({ type: '', text: '' })} />
+          {csvRowErrors.length > 0 && (
+            <ul className="mt-3 space-y-1 text-body text-ink" aria-label={copy.csvRowErrorsLabel}>
+              {csvRowErrors.map((rowError) => (
+                <li key={`${rowError.row}-${rowError.code ?? rowError.error}`}>{copy.csvRow(rowError.row, describeImportRowError(rowError))}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
     </div>

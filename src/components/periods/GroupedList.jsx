@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ancestorKeys, buildGroupTree, defaultOpenKeys, expandAll } from '../../lib/groupTree';
 import { GROUP_LEVELS } from '../../lib/periodTotals';
-import { todayLocalIso } from '../../lib/localDate';
+import { farmToday } from '../../lib/localDate';
 import { GroupRowCard, GroupRowTable } from './GroupRow';
 import { LEVEL_STYLES } from './groupLevels';
 import { commonCopy } from '../../i18n/common';
@@ -16,7 +16,10 @@ import { commonCopy } from '../../i18n/common';
  *   columnTotals: { [columnId]: (totals) → node }, labelMeta?(totals) → node   (table)
  *   renderSummary(totals) → node                                              (cards)
  *   groupLabel?(node) → string   a group's name (default: groupLabel in lib/groupTree)
+ *   markToday?: true             labels the farm's current day group "Today"
  * }
+ * today: the farm's day (YYYY-MM-DD) from the response that carries the records
+ *   (`meta.farm_today`, BR-035); the session's `farm_today` when not given.
  * variant: 'cards' (div list) or 'table' (rows inside a <tbody>; pass `columns`).
  * focus: { key, nonce } opens that group and scrolls to it.
  */
@@ -31,6 +34,7 @@ export default function GroupedList({
   variant = 'cards',
   columns = [],
   focus,
+  today: listToday = null,
 }) {
   const containerRef = useRef(null);
   const levels = config.levels ?? GROUP_LEVELS;
@@ -48,8 +52,9 @@ export default function GroupedList({
     return map;
   }, [display]);
 
+  const today = listToday ?? farmToday();
   const [expanded, setExpanded] = useState(null);
-  const open = useMemo(() => expanded ?? defaultOpenKeys(tree, todayLocalIso()), [expanded, tree]);
+  const open = useMemo(() => expanded ?? defaultOpenKeys(tree, today), [expanded, tree, today]);
   const toggle = (key) => setExpanded(() => {
     const next = new Set(open);
     if (next.has(key)) next.delete(key); else next.add(key);
@@ -74,12 +79,15 @@ export default function GroupedList({
   }, [handledFocus, variant]);
 
   const [singular, plural] = config.noun;
+  // The farm's current day (its date from the backend's timezone), when the page asks for it.
+  const isToday = (node) => Boolean(config.markToday) && node.level === 'day' && node.keys.includes(today);
   const ariaLabel = (node) => {
     const count = node.totals?.count ?? null;
     const description = node.totals ? config.describeSummary(node.totals) : commonCopy.groups.totalsUnavailable;
-    return `${node.label}, ${count == null ? commonCopy.groups.countUnavailable : `${count} ${count === 1 ? singular : plural}`}, ${description}`;
+    const label = isToday(node) ? `${node.label}, ${commonCopy.groups.today}` : node.label;
+    return `${label}, ${count == null ? commonCopy.groups.countUnavailable : `${count} ${count === 1 ? singular : plural}`}, ${description}`;
   };
-  const rowProps = (node) => ({ node, config, isOpen: open.has(node.key), onToggle: () => toggle(node.key), ariaLabel: ariaLabel(node) });
+  const rowProps = (node) => ({ node, config, isOpen: open.has(node.key), onToggle: () => toggle(node.key), ariaLabel: ariaLabel(node), isToday: isToday(node) });
 
   const emptyDay = (node) => (node.records.length === 0
     ? <p className="px-4 py-3 text-meta text-ink-muted">{commonCopy.groups.emptyDay}</p>

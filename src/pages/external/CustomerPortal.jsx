@@ -6,7 +6,7 @@ import { normalizeStatement } from '../../lib/customerStatement';
 import { isFeatureEnabled } from '../../lib/featureFlags';
 import { formatMoneyText } from '../../components/ui/Money';
 import { Skeleton } from '../../components/ui';
-import { SITE } from '../../landing/content';
+import { SITE } from '../../site/config';
 import { financeCopy } from '../../i18n/finance';
 
 const STATUS_NOT_FOUND = 404;
