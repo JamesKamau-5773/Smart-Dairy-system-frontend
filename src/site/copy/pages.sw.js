@@ -64,7 +64,7 @@ export const pagesCopy = {
 
   breedingRecords: {
     title: 'Rekodi za Uzazi wa Ng’ombe wa Maziwa | Maziwa Smart', // REVIEW
-    description: 'Rekodi joto, upandishaji, vipimo vya mimba na kuzaa kwa kila ng’ombe, na umweke kila ng’ombe kwenye muda mfupi kati ya kuzaa.', // REVIEW
+    description: 'Rekodi joto, upandishaji, vipimo vya mimba na kuzaa kwa kila ng’ombe, na uone joto lake lijalo, tarehe ya kipimo cha mimba na ya kuzaa.', // REVIEW
     navLabel: 'Rekodi za uzazi', // REVIEW
     h1: 'Usikose joto, kipimo cha mimba wala kuzaa.', // REVIEW
     lead: 'Kila joto linalokosekana ni wiki bila ndama na bila maziwa. Historia ya uzazi ya kila ng’ombe ikiwa mahali pamoja, unajua yuko wapi kwenye mzunguko wake na nini kinafuata.', // REVIEW
@@ -133,9 +133,9 @@ export const pagesCopy = {
     description: 'Bei moja kwa kundi lako, kila kipengele kimejumuishwa. Bei yako inategemea tu idadi ya mifugo kwenye daftari la ng’ombe wako.', // REVIEW
     navLabel: 'Bei', // REVIEW
     h1: 'Bei moja kwa kundi lako. Kila kitu kimejumuishwa.', // REVIEW
-    lead: 'Bei yako inategemea tu idadi ya mifugo kwenye daftari la ng’ombe wako (ndama wakiwemo). Kila shamba linapata kila kipengele. Huchagui mpango: tunahesabu ng’ombe walio kwenye daftari lako malipo yanapofika.', // REVIEW
+    lead: 'Bei yako inategemea tu idadi ya mifugo kwenye daftari la ng’ombe wako (ndama wakiwemo). Kila shamba linapata kila kipengele. Huchagui mpango: tunahesabu mifugo iliyo kwenye daftari lako, ndama wakiwemo, malipo yanapofika.', // REVIEW
     tiers: { small: 'Kundi dogo', growing: 'Kundi linalokua', large: 'Kundi kubwa' }, // REVIEW
-    cows: (min, max) => (max == null ? `Ng’ombe ${min}+` : `Ng’ombe ${min}–${max}`), // REVIEW
+    animals: (min, max) => (max == null ? `Mifugo ${min}+` : `Mifugo ${min}–${max}`), // REVIEW
     monthly: (kes) => `KES ${kes} kwa mwezi`, // REVIEW
     yearly: (kes, months) => `au KES ${kes} kwa mwaka (miezi ${months} bure)`, // REVIEW
     perDay: (kes) => `takriban KES ${kes} kwa siku`, // REVIEW

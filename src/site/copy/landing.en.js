@@ -144,7 +144,7 @@ export const landingCopy = {
       { q: 'Does it work without network?', a: 'Yes. Record milk and other work offline; it saves to your account when your phone connects.' },
       { q: 'Is it in Kiswahili?', a: 'Yes. Every screen works in English and Kiswahili.' },
       { q: 'Can my workers use it?', a: 'Yes. Each worker gets their own login and sees only the pages you allow.' },
-      { q: 'Is my farm’s data private?', a: 'Your records are only visible to you and the people you give access to.' },
+      { q: 'Is my farm’s data private?', a: 'Your records are visible only to the people added to your farm’s account.' },
     ],
     subscriptionItems: [
       { q: 'How much does it cost?', a: ({ monthly }) => `It depends on your herd: KES ${monthly[0]}, ${monthly[1]} or ${monthly[2]} a month for small, growing and large herds. Every feature is included.` },

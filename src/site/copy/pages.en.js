@@ -71,7 +71,7 @@ export const pagesCopy = {
 
   breedingRecords: {
     title: 'Dairy breeding records | Maziwa Smart',
-    description: 'Record heat, service, pregnancy checks and calving per cow, and keep every cow on a tight calving interval.',
+    description: 'Record heat, service, pregnancy checks and calving per cow, and see her next heat window, pregnancy check date and expected calving date.',
     navLabel: 'Breeding records',
     h1: 'Never miss a heat, a pregnancy check or a calving.',
     lead: 'Every missed heat is weeks without a calf and without milk. With each cow’s breeding history in one place, you know where she is in her cycle and what comes next.',
@@ -143,9 +143,9 @@ export const pagesCopy = {
     description: 'One price for your herd, with every feature included. Your price depends only on how many animals are on your herd register.',
     navLabel: 'Pricing',
     h1: 'One price for your herd. Everything included.',
-    lead: 'Your price depends only on how many animals are on your herd register (calves included). Every farm gets every feature. You never pick a plan: we count your active cows when payment is due.',
+    lead: 'Your price depends only on how many animals are on your herd register (calves included). Every farm gets every feature. You never pick a plan: we count the active animals on your herd register, calves included, when payment is due.',
     tiers: { small: 'Small herd', growing: 'Growing herd', large: 'Large herd' },
-    cows: (min, max) => (max == null ? `${min}+ cows` : `${min}–${max} cows`),
+    animals: (min, max) => (max == null ? `${min}+ animals` : `${min}–${max} animals`),
     monthly: (kes) => `KES ${kes} a month`,
     yearly: (kes, months) => `or KES ${kes} a year (${months} months free)`,
     perDay: (kes) => `about KES ${kes} a day`,

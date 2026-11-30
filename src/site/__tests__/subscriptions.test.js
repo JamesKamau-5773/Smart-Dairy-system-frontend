@@ -125,13 +125,15 @@ describe('pricing page', () => {
     const html = renderPricing(true);
     const tier = (id) => region(html, `data-tier="${id}"`, '</li>');
     expect(tier('small')).toContain('>Small herd</h2>');
-    expect(tier('small')).toContain('>1–10 cows</p>');
+    expect(tier('small')).toContain('>1–10 animals</p>');
     expect(tier('small')).toContain('>KES 1,500 a month</p>');
     expect(tier('small')).toContain('>or KES 15,000 a year (2 months free)</p>');
     expect(tier('small')).toContain('>about KES 50 a day</p>');
-    expect(tier('growing')).toContain('>11–30 cows</p>');
+    expect(tier('growing')).toContain('>11–30 animals</p>');
     expect(tier('growing')).toContain('>about KES 83 a day</p>');
-    expect(tier('large')).toContain('>31+ cows</p>');
+    expect(tier('large')).toContain('>31+ animals</p>');
+    expect(html).toContain('we count the active animals on your herd register, calves included, when payment is due.');
+    expect(html).not.toMatch(/\d cows</);
     expect(tier('large')).toContain('>or KES 40,000 a year (2 months free)</p>');
     expect(tier('large')).toContain('>about KES 133 a day</p>');
     expect(html).toContain('Start with 30 days free. No card or M-Pesa needed. If you don’t renew, your farm becomes read-only: nothing is deleted, and paying unlocks it straight away.');

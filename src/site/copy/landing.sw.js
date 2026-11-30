@@ -138,7 +138,7 @@ export const landingCopy = {
       { q: 'Inafanya kazi bila mtandao?', a: 'Ndiyo. Rekodi maziwa na kazi nyingine bila mtandao; zinahifadhiwa kwenye akaunti yako simu yako ikiunganishwa.' }, // REVIEW
       { q: 'Inapatikana kwa Kiswahili?', a: 'Ndiyo. Kila skrini inafanya kazi kwa Kiingereza na Kiswahili.' }, // REVIEW
       { q: 'Wafanyakazi wangu wanaweza kuitumia?', a: 'Ndiyo. Kila mfanyakazi anapata akaunti yake ya kuingia na anaona tu kurasa unazomruhusu.' }, // REVIEW
-      { q: 'Data ya shamba langu ni ya faragha?', a: 'Rekodi zako zinaonekana kwako tu na kwa watu unaowapa ruhusa.' }, // REVIEW
+      { q: 'Data ya shamba langu ni ya faragha?', a: 'Rekodi zako zinaonekana tu kwa watu walioongezwa kwenye akaunti ya shamba lako.' }, // REVIEW
     ],
     subscriptionItems: [
       { q: 'Inagharimu kiasi gani?', a: ({ monthly }) => `Inategemea kundi lako: KES ${monthly[0]}, ${monthly[1]} au ${monthly[2]} kwa mwezi kwa kundi dogo, linalokua na kubwa. Kila kipengele kimejumuishwa.` }, // REVIEW

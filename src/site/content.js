@@ -105,7 +105,7 @@ const pricingContent = (text, start, today, prices) => ({
   tiers: prices.tiers.map(tierFigures).map((tier) => ({
     id: tier.id,
     name: text.tiers[tier.id],
-    cows: text.cows(tier.minCows, tier.maxCows),
+    animals: text.animals(tier.minCows, tier.maxCows),
     monthly: text.monthly(formatKes(tier.monthly)),
     yearly: text.yearly(formatKes(tier.yearly), tier.monthsFree),
     perDay: text.perDay(formatKes(tier.perDay)),

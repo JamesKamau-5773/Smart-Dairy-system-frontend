@@ -19,7 +19,7 @@ export const pricingPage = ({ h1, lead }, { tiers, terms, founding, start }) => 
     <ul class="grid gap-6 md:grid-cols-3">${each(tiers, (tier) => `
       <li class="flex flex-col gap-2 rounded-[14px] border border-ink-200 bg-white p-7" data-tier="${escapeHtml(tier.id)}">
         <h2 class="text-[19px] font-extrabold tracking-[-0.01em] text-ink-900">${escapeHtml(tier.name)}</h2>
-        <p class="text-[15px] text-ink-600">${escapeHtml(tier.cows)}</p>
+        <p class="text-[15px] text-ink-600">${escapeHtml(tier.animals)}</p>
         <p class="mt-3 text-[22px] font-extrabold text-ink-900">${escapeHtml(tier.monthly)}</p>
         <p class="text-[16px] leading-relaxed text-ink-700">${escapeHtml(tier.yearly)}</p>
         <p class="text-[16px] leading-relaxed text-ink-600">${escapeHtml(tier.perDay)}</p>
