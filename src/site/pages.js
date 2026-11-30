@@ -1,4 +1,5 @@
 import { LOCALES, PUBLISHED_LOCALES, SITE } from './config.js';
+import { subscriptionsLive } from './subscriptions.js';
 
 /**
  * The public pages: the one route list. The build renders every page in every language from
@@ -7,16 +8,19 @@ import { LOCALES, PUBLISHED_LOCALES, SITE } from './config.js';
  * routing change needed.
  *
  * - `path` is the English address; the Kiswahili one adds LOCALES.sw.pathPrefix (/sw).
- * - `template`: 'landing' (the home page) or 'content' (heading, sections, call to action).
+ * - `template`: 'landing' (the home page), 'content' (heading, proof points or sections, call to
+ *   action) or 'pricing'.
  * - `status`: 'draft' pages are built but noindex and left out of the sitemap, navigation,
- *   llms.txt and IndexNow until they are 'published'.
+ *   llms.txt and IndexNow until they are 'published'. The pricing page is published only while
+ *   SUBSCRIPTIONS_LIVE (config.js) is true.
  * - `lastmod` (optional, YYYY-MM-DD): when the page's content last changed, for the sitemap.
  * Titles, descriptions and text are in src/site/copy/pages.<locale>.js, keyed by `id`.
  *
- * @typedef {{ id: string, path: string, template: 'landing' | 'content', status: 'published' | 'draft', lastmod?: string }} Page
- * @type {readonly Page[]}
+ * @typedef {{ id: string, path: string, template: 'landing' | 'content' | 'pricing', status: 'published' | 'draft', lastmod?: string }} Page
+ * @param {{ subscriptionsLive?: boolean }} [options]  Overrides SUBSCRIPTIONS_LIVE, for tests.
+ * @returns {readonly Page[]}
  */
-export const PAGES = Object.freeze([
+export const sitePages = ({ subscriptionsLive: live } = {}) => Object.freeze([
   { id: 'home', path: '/', template: 'landing', status: 'published', lastmod: '2026-11-30' },
   // The outcome pages, in the order of the home page's outcome strip.
   { id: 'milkRecords', path: '/features/milk-records', template: 'content', status: 'published', lastmod: '2026-11-30' },
@@ -28,7 +32,11 @@ export const PAGES = Object.freeze([
   { id: 'feedPlanning', path: '/features/feed-planning', template: 'content', status: 'draft' },
   { id: 'worksOffline', path: '/features/works-offline', template: 'content', status: 'draft' },
   { id: 'about', path: '/about', template: 'content', status: 'draft' },
+  { id: 'pricing', path: '/pricing', template: 'pricing', status: subscriptionsLive(live) ? 'published' : 'draft' },
 ]);
+
+/** The public pages as the site is built: sitePages() with the configured launch flag. */
+export const PAGES = sitePages();
 
 export const LOCALE_CODES = Object.freeze(Object.keys(LOCALES));
 

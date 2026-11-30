@@ -42,7 +42,6 @@ export const siteCopy = {
       title: 'Product',
       features: 'Features',
       dashboard: 'Dashboard',
-      pricing: 'Pricing',
       faq: 'FAQ',
     },
     getStarted: {

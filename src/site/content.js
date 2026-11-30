@@ -7,10 +7,12 @@
  *
  * Design: design-reference/landing-reference.dc.html
  */
-import { APP_PATHS, LOCALES, SITE } from './config.js';
+import { APP_PATHS, LOCALES, PRICING, SITE } from './config.js';
 import { copyFor } from './copy/index.js';
 import { LOCALE_CODES, PAGES, homePath, isIndexable, localePath } from './pages.js';
-import { ctaLabel, subscriptionsLive as subscriptionsLiveFor } from './subscriptions.js';
+import {
+  ctaLabel, farmToday, formatKes, foundingOfferOpen, subscriptionsLive as subscriptionsLiveFor, tierFigures,
+} from './subscriptions.js';
 
 /**
  * @typedef {{ label: string, href: string }} Link
@@ -95,6 +97,25 @@ const SHOWCASE_TABS = [
 ];
 const STEP_CARDS = [{ icon: 'user-plus' }, { icon: 'clipboard-list' }, { icon: 'milk' }];
 
+/**
+ * The pricing page: the tiers with their formatted figures, the terms under them, and the
+ * founding offer while it is open on `today`. Every amount comes from PRICING (config.js).
+ */
+const pricingContent = (text, start, today, prices) => ({
+  tiers: prices.tiers.map(tierFigures).map((tier) => ({
+    id: tier.id,
+    name: text.tiers[tier.id],
+    cows: text.cows(tier.minCows, tier.maxCows),
+    monthly: text.monthly(formatKes(tier.monthly)),
+    yearly: text.yearly(formatKes(tier.yearly), tier.monthsFree),
+    perDay: text.perDay(formatKes(tier.perDay)),
+    offer: { name: text.tiers[tier.id], price: tier.monthly },
+  })),
+  terms: text.terms(prices.trialDays),
+  founding: foundingOfferOpen(prices.founding, today) ? { title: text.founding.title, text: text.founding.text(prices.founding) } : null,
+  start,
+});
+
 /** Contact links, built once from SITE. `email` is null while SITE.email is empty. */
 const contactLinks = (text) => ({
   phone: { label: text.phone, value: SITE.phoneDisplay, href: `tel:${SITE.phone.replace(/\s+/g, '')}` },
@@ -119,9 +140,14 @@ const languageLinks = (page, locale, publishedLocales) => LOCALE_CODES
  *   publishedLocales?: readonly string[],
  *   pages?: readonly import('./pages.js').Page[],
  *   subscriptionsLive?: boolean,
- * }} [options]  `subscriptionsLive` overrides SUBSCRIPTIONS_LIVE (config.js), for tests.
+ *   today?: string,
+ *   prices?: typeof PRICING,
+ * }} [options]  For tests: `subscriptionsLive` overrides SUBSCRIPTIONS_LIVE, `prices` PRICING
+ *   (config.js), and `today` (YYYY-MM-DD) the build day the founding offer is checked against.
  */
-export function pageContent(page, locale, { publishedLocales, pages: allPages = PAGES, subscriptionsLive } = {}) {
+export function pageContent(page, locale, {
+  publishedLocales, pages: allPages = PAGES, subscriptionsLive, today = farmToday(), prices = PRICING,
+} = {}) {
   const { site, landing, pages } = copyFor(locale);
   const onHome = page.path === '/';
   const home = homePath(locale);
@@ -133,6 +159,9 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
   const photo = (key) => ({ ...PHOTOS[key], alt: site.photos[key] });
   const live = subscriptionsLiveFor(subscriptionsLive);
   const publishedContentPages = allPages.filter((other) => other.template === 'content' && isIndexable(other, locale, publishedLocales));
+  // The pricing page joins the header and footer once it is published (SUBSCRIPTIONS_LIVE).
+  const pricingPage = allPages.find((other) => other.template === 'pricing');
+  const pricingLink = pricingPage && isIndexable(pricingPage, locale, publishedLocales) ? [{ label: site.nav.pricing, href: localePath(pricingPage, locale) }] : [];
 
   return {
     page,
@@ -151,6 +180,7 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
       navLabel: site.nav.label,
       links: [
         { label: site.nav.features, href: anchor(SECTION.features) },
+        ...pricingLink,
         { label: site.nav.faq, href: anchor(SECTION.faq) },
       ],
       languages: languageLinks(page, locale, publishedLocales),
@@ -228,6 +258,8 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
 
     faq: landing.faq,
 
+    pricing: page.template === 'pricing' ? pricingContent(pages.pricing, start, today, prices) : null,
+
     closingCta: {
       title: site.closingCta.title,
       // The home page closes on the price line once subscriptions are live.
@@ -246,6 +278,7 @@ export function pageContent(page, locale, { publishedLocales, pages: allPages = 
           links: [
             { label: site.footer.product.features, href: anchor(SECTION.features) },
             { label: site.footer.product.dashboard, href: anchor(SECTION.product) },
+            ...pricingLink,
             { label: site.footer.product.faq, href: anchor(SECTION.faq) },
             ...publishedContentPages.map((other) => ({ label: pages[other.id].navLabel, href: localePath(other, locale) })),
           ],

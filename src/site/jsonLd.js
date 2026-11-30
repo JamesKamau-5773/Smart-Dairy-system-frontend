@@ -56,6 +56,15 @@ const softwareApplication = (content) => {
   };
 };
 
+// The pricing page's tiers as offers: the monthly price of each, in KES.
+const offers = (content) => content.pricing.tiers.map((tier) => ({
+  '@type': 'Offer',
+  name: tier.offer.name,
+  price: tier.offer.price,
+  priceCurrency: 'KES',
+  url: pageUrl(content.page, content.locale),
+}));
+
 const faqPage = (content) => ({
   '@type': 'FAQPage',
   '@id': `${pageUrl(content.page, content.locale)}#faq`,
@@ -70,7 +79,8 @@ const faqPage = (content) => ({
 /**
  * schema.org structured data for a page, built only from its content so search results match
  * the visible page. Every page: Organization and WebSite. The home page (the only page with
- * the product description and FAQ) adds SoftwareApplication and FAQPage. No ratings or
+ * the product description and FAQ) adds SoftwareApplication and FAQPage; the pricing page adds
+ * SoftwareApplication with its tiers as offers. No ratings or
  * reviews are claimed.
  * @param {ReturnType<typeof import('./content.js').pageContent>} content
  */
@@ -80,6 +90,7 @@ export const buildJsonLd = (content) => ({
     organization(),
     website(content.lang),
     ...(content.page.template === 'landing' ? [softwareApplication(content), faqPage(content)] : []),
+    ...(content.page.template === 'pricing' ? [{ ...softwareApplication(content), offers: offers(content) }] : []),
   ],
 });
 

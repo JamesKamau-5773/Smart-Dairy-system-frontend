@@ -41,7 +41,6 @@ export const siteCopy = {
       title: 'Bidhaa', // REVIEW: "Product"
       features: 'Vipengele', // REVIEW
       dashboard: 'Dashibodi', // REVIEW: as in the app
-      pricing: 'Bei', // REVIEW
       faq: 'Maswali', // REVIEW
     },
     getStarted: {

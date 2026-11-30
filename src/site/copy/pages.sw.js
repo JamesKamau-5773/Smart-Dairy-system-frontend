@@ -127,4 +127,22 @@ export const pagesCopy = {
       { heading: 'Wasiliana nasi', body: [] }, // REVIEW
     ],
   },
+
+  pricing: {
+    title: 'Bei kwa kila ukubwa wa kundi | Maziwa Smart', // REVIEW
+    description: 'Bei moja kwa kundi lako, kila kipengele kimejumuishwa. Bei yako inategemea tu idadi ya mifugo kwenye daftari la ng’ombe wako.', // REVIEW
+    navLabel: 'Bei', // REVIEW
+    h1: 'Bei moja kwa kundi lako. Kila kitu kimejumuishwa.', // REVIEW
+    lead: 'Bei yako inategemea tu idadi ya mifugo kwenye daftari la ng’ombe wako (ndama wakiwemo). Kila shamba linapata kila kipengele. Huchagui mpango: tunahesabu ng’ombe walio kwenye daftari lako malipo yanapofika.', // REVIEW
+    tiers: { small: 'Kundi dogo', growing: 'Kundi linalokua', large: 'Kundi kubwa' }, // REVIEW
+    cows: (min, max) => (max == null ? `Ng’ombe ${min}+` : `Ng’ombe ${min}–${max}`), // REVIEW
+    monthly: (kes) => `KES ${kes} kwa mwezi`, // REVIEW
+    yearly: (kes, months) => `au KES ${kes} kwa mwaka (miezi ${months} bure)`, // REVIEW
+    perDay: (kes) => `takriban KES ${kes} kwa siku`, // REVIEW
+    terms: (trialDays) => `Anza na siku ${trialDays} bure. Huhitaji kadi wala M-Pesa. Usipolipia tena, shamba lako linakuwa la kusoma tu: hakuna kinachofutwa, na ukilipa linafunguka mara moja.`, // REVIEW
+    founding: {
+      title: 'Wakulima waanzilishi', // REVIEW
+      text: ({ farmCap, joinWithinDays, freeDays, priceLockMonths }) => `Uko kati ya mashamba ${farmCap} ya kwanza kujiunga ndani ya siku ${joinWithinDays} za kwanza? Pata siku ${freeDays} bure, na bei yako ifungwe kwa miezi ${priceLockMonths}.`, // REVIEW
+    },
+  },
 };

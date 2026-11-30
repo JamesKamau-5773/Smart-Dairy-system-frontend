@@ -4,6 +4,7 @@ import { dashboardPreview } from './sections/dashboardPreview.js';
 import { faq } from './sections/faq.js';
 import { hero } from './sections/hero.js';
 import { outcomes } from './sections/outcomes.js';
+import { pricingPage } from './sections/pricingPage.js';
 import { showcase } from './sections/showcase.js';
 import { siteFooter } from './sections/siteFooter.js';
 import { siteHeader } from './sections/siteHeader.js';
@@ -27,7 +28,13 @@ const contentMain = (content) => [
   closingCta({ copy: content.closingCta, photo: content.ctaPhoto }),
 ];
 
-const MAIN = { landing: landingMain, content: contentMain };
+/** The pricing page, then the closing call to action. */
+const pricingMain = (content) => [
+  pricingPage(content.meta, content.pricing),
+  closingCta({ copy: content.closingCta, photo: content.ctaPhoto }),
+];
+
+const MAIN = { landing: landingMain, content: contentMain, pricing: pricingMain };
 
 /**
  * A public page's <body> content: the shared top bar, header and footer around the page's

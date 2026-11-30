@@ -25,6 +25,7 @@ describe('route list', () => {
       '/features/feed-planning',
       '/features/works-offline',
       '/about',
+      '/pricing',
     ]);
   });
 
@@ -32,7 +33,7 @@ describe('route list', () => {
     expect(PAGES.filter((item) => item.status === 'published').map((item) => item.id)).toEqual([
       'home', ...OUTCOME_PAGES,
     ]);
-    ['feedPlanning', 'worksOffline', 'about'].forEach((id) => expect(page(id).status, id).toBe('draft'));
+    ['feedPlanning', 'worksOffline', 'about', 'pricing'].forEach((id) => expect(page(id).status, id).toBe('draft'));
   });
 
   it('keeps Kiswahili out of the index until it is reviewed', () => {

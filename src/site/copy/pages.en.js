@@ -135,4 +135,24 @@ export const pagesCopy = {
       { heading: 'Contact us', body: [] },
     ],
   },
+
+  // A draft until SUBSCRIPTIONS_LIVE is true. Amounts and day counts come from PRICING
+  // (src/site/config.js): the functions receive them, already formatted.
+  pricing: {
+    title: 'Pricing for every herd size | Maziwa Smart',
+    description: 'One price for your herd, with every feature included. Your price depends only on how many animals are on your herd register.',
+    navLabel: 'Pricing',
+    h1: 'One price for your herd. Everything included.',
+    lead: 'Your price depends only on how many animals are on your herd register (calves included). Every farm gets every feature. You never pick a plan: we count your active cows when payment is due.',
+    tiers: { small: 'Small herd', growing: 'Growing herd', large: 'Large herd' },
+    cows: (min, max) => (max == null ? `${min}+ cows` : `${min}–${max} cows`),
+    monthly: (kes) => `KES ${kes} a month`,
+    yearly: (kes, months) => `or KES ${kes} a year (${months} months free)`,
+    perDay: (kes) => `about KES ${kes} a day`,
+    terms: (trialDays) => `Start with ${trialDays} days free. No card or M-Pesa needed. If you don’t renew, your farm becomes read-only: nothing is deleted, and paying unlocks it straight away.`,
+    founding: {
+      title: 'Founding farmers',
+      text: ({ farmCap, joinWithinDays, freeDays, priceLockMonths }) => `One of the first ${farmCap} farms to join in the first ${joinWithinDays} days? Get ${freeDays} days free, with your price locked for ${priceLockMonths} months.`,
+    },
+  },
 };
