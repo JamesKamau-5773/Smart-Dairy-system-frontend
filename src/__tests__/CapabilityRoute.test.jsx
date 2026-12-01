@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CapabilityRoute } from '../App';
 import { useAuth } from '../contexts/AuthContext';
 import { can, CAPABILITY } from '../lib/capabilities';
+import { canInviteCooperativeMembers } from '../lib/cooperativeAccess';
 import { getDefaultLandingPath } from '../lib/landingPath';
 
 void React;
@@ -72,15 +73,21 @@ describe('unit helpers follow units.list from /me', () => {
 });
 
 describe('member onboarding follows members.invite from /me', () => {
-  const guard = (page) => <CapabilityRoute allow={(user) => can(user, CAPABILITY.MEMBERS_INVITE)}>{page}</CapabilityRoute>;
+  const guard = (page) => <CapabilityRoute allow={canInviteCooperativeMembers}>{page}</CapabilityRoute>;
 
-  it.each([['single-farm owner', farmOwner], ['farm admin', farmAdmin], ['cooperative admin', coopAdmin]])('lets the %s in when /me lists it', (_label, user) => {
+  it('lets a cooperative admin in when /me lists members.invite', () => {
+    const user = coopAdmin;
     renderAt('/cooperative-admin/members', withCaps(user, ['members.invite']), guard);
     expect(screen.getByText('Protected page')).toBeTruthy();
   });
 
-  it.each([['cooperative member farmer', coopMember], ['farm hand', farmHand]])('keeps a %s out when /me doesn’t list it', (_label, user) => {
-    renderAt('/cooperative-admin/members', withCaps(user, ['units.list']), guard);
+  it.each([
+    ['single-farm owner', farmOwner],
+    ['farm admin', farmAdmin],
+    ['cooperative member farmer', coopMember],
+    ['farm hand', farmHand],
+  ])('keeps a %s out', (_label, user) => {
+    renderAt('/cooperative-admin/members', withCaps(user, ['members.invite']), guard);
     expect(screen.queryByText('Protected page')).toBeNull();
   });
 });

@@ -52,7 +52,7 @@ describe('demo refusals', () => {
 
     // Several refusals at once still show a single prompt.
     await act(() => requestRefusedWith(403, { code: 'DEMO_READ_ONLY' }));
-    expect(screen.getAllByRole('button', { name: 'Create your free farm' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Create your farm' })).toHaveLength(1);
   });
 
   it('explains features the demo leaves out (DEMO_FEATURE_UNAVAILABLE)', async () => {
@@ -65,13 +65,13 @@ describe('demo refusals', () => {
     renderShell();
     await act(() => requestRefusedWith(403, { code: 'FORBIDDEN' }));
     await act(() => requestRefusedWith(500, { code: 'DEMO_READ_ONLY' }));
-    expect(screen.queryByRole('button', { name: 'Create your free farm' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create your farm' })).toBeNull();
   });
 
   it('signs up from the prompt only after ending the demo session', async () => {
     renderShell();
     await act(() => requestRefusedWith(403, { code: 'DEMO_READ_ONLY' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Create your free farm' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Create your farm' }));
 
     expect(await screen.findByText('at /register')).toBeTruthy();
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));

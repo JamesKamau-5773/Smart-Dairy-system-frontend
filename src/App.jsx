@@ -5,6 +5,7 @@ import { hasPageAccess } from './lib/roles';
 import { getDefaultLandingPath } from './lib/landingPath';
 import { AUTH_STATES, getAuthState, getGateRoute } from './lib/authState';
 import { can, CAPABILITY } from './lib/capabilities';
+import { canInviteCooperativeMembers } from './lib/cooperativeAccess';
 import { SHARED_STATEMENT_PREFIX } from './lib/sharedStatementRoute';
 import { useLocale } from './i18n/useLocale';
 import { authCopy } from './i18n/auth';
@@ -302,9 +303,10 @@ export default function App() {
             <Route
               path="cooperative-admin/members"
               element={(
-                // Admin screen: only after /me has confirmed the role in this page load.
+                // Cooperative member management requires a confirmed session and the cooperative
+                // member-invite capability.
                 <ConfirmedSessionGate>
-                  <CapabilityRoute allow={(user) => can(user, CAPABILITY.MEMBERS_INVITE)}>
+                  <CapabilityRoute allow={canInviteCooperativeMembers}>
                     {renderLazyPage(CooperativeAdminOnboardingPage, 'Loading member onboarding…')}
                   </CapabilityRoute>
                 </ConfirmedSessionGate>

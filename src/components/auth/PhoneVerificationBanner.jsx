@@ -32,7 +32,7 @@ export default function PhoneVerificationBanner() {
   const [dismissed, setDismissed] = useState(wasDismissed);
   const prompt = getPhonePrompt(currentUser);
 
-  if (!prompt || dismissed) return null;
+  if (currentUser?.is_demo === true || !prompt || dismissed) return null;
   const content = CONTENT[prompt];
 
   const dismiss = () => {

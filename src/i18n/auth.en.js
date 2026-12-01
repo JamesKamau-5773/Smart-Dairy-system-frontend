@@ -284,7 +284,7 @@ export const authCopy = {
     readyFor: (minutes) => `Your demo farm is ready. You have ${plural(minutes, { one: '{n} minute', other: '{n} minutes' })} to explore.`,
     failedTitle: 'The demo didn’t start',
     retry: 'Try again',
-    createFarm: 'Create your free farm',
+    createFarm: 'Create your farm',
     backHome: 'Back to home',
   },
 

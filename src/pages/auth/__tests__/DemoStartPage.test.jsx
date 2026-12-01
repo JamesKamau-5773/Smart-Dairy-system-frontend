@@ -110,7 +110,7 @@ describe('Launch live demo (/demo)', () => {
     renderDemo();
 
     expect(await screen.findByText(message)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Create your free farm' }).getAttribute('href')).toBe('/register');
+    expect(screen.getByRole('link', { name: 'Create your farm' }).getAttribute('href')).toBe('/register');
   });
 
   it('tries again from the failure screen', async () => {

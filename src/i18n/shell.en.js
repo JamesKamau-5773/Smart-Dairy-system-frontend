@@ -145,7 +145,7 @@ export const shellCopy = {
     endsIn: (time) => `Demo ends in ${time}`,
     minutes: (count) => `${count} min`,
     endingSoon: (minutes) => `Your demo ends in ${minutes === 1 ? '1 minute' : `${minutes} minutes`}. Create a free farm to keep your own records.`,
-    createFarm: 'Create your free farm',
+    createFarm: 'Create your farm',
     logIn: 'Log in',
     expiredTitle: 'Your demo has ended',
     expiredMessage: 'Demo sessions are short. Start the demo again, or create your own free farm to keep your records.',
