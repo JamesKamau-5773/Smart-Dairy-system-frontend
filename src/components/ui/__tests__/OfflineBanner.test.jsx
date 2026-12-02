@@ -7,6 +7,9 @@ import OfflineQueueInspector from '../OfflineQueueInspector';
 
 void React;
 
+const auth = vi.hoisted(() => ({ currentUser: null }));
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => auth }));
+
 const setNavigatorOnline = (value) => {
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => value });
 };
@@ -24,6 +27,7 @@ describe('OfflineBanner', () => {
   afterEach(async () => {
     cleanup();
     setNavigatorOnline(true);
+    auth.currentUser = null;
     await clearQueue();
   });
 
@@ -63,18 +67,36 @@ describe('OfflineBanner', () => {
     expect(await screen.findByText(/1 saved change couldn’t be sent and needs your attention/)).toBeTruthy();
   });
 
-  it('keeps a change held for NOT_STARTED as "verify your phone", never needing attention', async () => {
+  const holdNotStarted = async () => {
     const id = await offlineQueue.enqueue({ cowId: 'C-1', volume: 4, session: 'morning', milkingDate: '2026-06-02' });
     const [entry] = (await offlineQueue.getAll()).filter((item) => item.id === id);
     const { update } = await import('../../../lib/offlineMutationStore');
     await update({ ...entry, status: 'HELD', heldFor: 'SUBSCRIPTION_NOT_STARTED', lastError: { status: 403, code: 'SUBSCRIPTION_NOT_STARTED' } });
+  };
+
+  it('asks the owner to verify their phone for a change held for NOT_STARTED, never needing attention', async () => {
+    auth.currentUser = { id: 7, account_flags: { is_farm_owner: true } };
+    await holdNotStarted();
 
     render(<OfflineBanner />);
     expect(await screen.findByText(/1 saved change is kept on this phone\. Verify your phone to save it\./)).toBeTruthy();
+    expect(screen.queryByText(/Waiting for the farm owner/)).toBeNull();
     expect(screen.queryByText(/needs your attention/)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: /Review/ }));
     expect(await screen.findByText('Not sent yet: it is sent once the farm owner’s phone number is verified.')).toBeTruthy();
+  });
+
+  it.each([
+    ['someone else', { is_farm_owner: false }],
+    ['a session without the owner flag', {}],
+  ])('tells %s it waits for the farm owner', async (_who, flags) => {
+    auth.currentUser = { id: 8, account_flags: flags };
+    await holdNotStarted();
+
+    render(<OfflineBanner />);
+    expect(await screen.findByText(/1 saved change is kept on this phone\. Waiting for the farm owner to verify their phone\./)).toBeTruthy();
+    expect(screen.queryByText(/Verify your phone to save/)).toBeNull();
   });
 
   it('names a change stored before HELD existed (AWAITING_SIGN_IN) as waiting for a sign-in', async () => {

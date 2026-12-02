@@ -112,11 +112,16 @@ export const shellCopy = {
         ? 'Badiliko 1 lililohifadhiwa linasubiri uingie. Ingia ili lihifadhiwe.'
         : `Mabadiliko ${count} yaliyohifadhiwa yanasubiri uingie. Ingia ili yahifadhiwe.`), // REVIEW
       SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
-        ? 'Badiliko 1 lililohifadhiwa limebaki kwenye simu hii. Thibitisha simu yako ili lihifadhiwe.'
-        : `Mabadiliko ${count} yaliyohifadhiwa yamebaki kwenye simu hii. Thibitisha simu yako ili yahifadhiwe.`), // REVIEW
+        ? 'Badiliko 1 lililohifadhiwa limebaki kwenye simu hii. Inasubiri mmiliki wa shamba athibitishe simu yake.'
+        : `Mabadiliko ${count} yaliyohifadhiwa yamebaki kwenye simu hii. Inasubiri mmiliki wa shamba athibitishe simu yake.`), // REVIEW
       SUBSCRIPTION_READ_ONLY: (count) => (count === 1
         ? 'Badiliko 1 lililohifadhiwa limebaki kwenye simu hii hadi usajili wa shamba uhuishwe.'
         : `Mabadiliko ${count} yaliyohifadhiwa yamebaki kwenye simu hii hadi usajili wa shamba uhuishwe.`), // REVIEW
+    },
+    heldOwner: {
+      SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
+        ? 'Badiliko 1 lililohifadhiwa limebaki kwenye simu hii. Thibitisha simu yako ili lihifadhiwe.'
+        : `Mabadiliko ${count} yaliyohifadhiwa yamebaki kwenye simu hii. Thibitisha simu yako ili yahifadhiwe.`), // REVIEW
     },
     review: 'Angalia',
   },

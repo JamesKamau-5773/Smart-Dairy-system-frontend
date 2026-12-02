@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { AlertTriangle, CloudOff, Loader2 } from 'lucide-react';
 import { useOfflineQueue } from '../../hooks/useOfflineQueue';
 import { HOLD_REASON } from '../../lib/offlineMutationStore';
+import { forFarmOwner } from '../../lib/subscription';
+import { useAuth } from '../../contexts/AuthContext';
 import OfflineQueueInspector from './OfflineQueueInspector';
 import { shellCopy } from '../../i18n/shell';
 
@@ -15,6 +17,7 @@ const HELD_ORDER = [HOLD_REASON.SIGN_IN, HOLD_REASON.SUBSCRIPTION_NOT_STARTED, H
 export default function OfflineBanner() {
   const { online, pendingCount, needsAttentionCount, heldCounts, flushing } = useOfflineQueue();
   const heldFor = HELD_ORDER.find((reason) => heldCounts[reason] > 0);
+  const currentUser = useAuth()?.currentUser;
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
   let tone;
@@ -37,7 +40,7 @@ export default function OfflineBanner() {
   } else if (heldFor) {
     tone = 'border-warning-500/40 bg-warning-50 text-ink';
     Icon = CloudOff;
-    message = copy.held[heldFor](heldCounts[heldFor]);
+    message = forFarmOwner(currentUser, copy.heldOwner[heldFor], copy.held[heldFor])(heldCounts[heldFor]);
   } else if (pendingCount > 0) {
     tone = 'border-brand-200 bg-brand-50 text-brand-900';
     Icon = Loader2;

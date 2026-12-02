@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getSubscriptionState, isFarmWritable, notStartedPrompt, SUBSCRIPTION_REFUSALS } from '../subscription';
+import { forFarmOwner, getSubscriptionState, isFarmOwner, isFarmWritable, notStartedPrompt, SUBSCRIPTION_REFUSALS } from '../subscription';
 
 const withStatus = (status) => ({ id: 1, subscription: { status, tier: 'SMALL', days_left: null } });
 
@@ -53,5 +53,21 @@ describe('notStartedPrompt', () => {
   it('is null unless the farm is NOT_STARTED', () => {
     expect(notStartedPrompt({ subscription: { status: 'TRIAL' }, account_flags: { is_farm_owner: true } })).toBeNull();
     expect(notStartedPrompt({ subscription: null })).toBeNull();
+  });
+});
+
+describe('isFarmOwner and forFarmOwner', () => {
+  it('is the owner only when the backend says so', () => {
+    expect(isFarmOwner({ account_flags: { is_farm_owner: true } })).toBe(true);
+    expect(isFarmOwner({ account_flags: { is_farm_owner: false } })).toBe(false);
+    expect(isFarmOwner({ role: 'FARMER', account_flags: {} })).toBe(false);
+    expect(isFarmOwner(null)).toBe(false);
+  });
+
+  it('picks the owner words for the owner, the shared words otherwise or when there are none', () => {
+    const owner = { account_flags: { is_farm_owner: true } };
+    expect(forFarmOwner(owner, 'mine', 'shared')).toBe('mine');
+    expect(forFarmOwner(owner, undefined, 'shared')).toBe('shared');
+    expect(forFarmOwner({ account_flags: {} }, 'mine', 'shared')).toBe('shared');
   });
 });

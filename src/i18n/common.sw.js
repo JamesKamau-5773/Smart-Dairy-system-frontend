@@ -91,7 +91,7 @@ export const commonCopy = {
     },
     held: {
       SIGN_IN: { badge: 'Ingia ili kuhifadhi', detail: 'Bado haijatumwa: ingia tena na itatumwa.' }, // REVIEW
-      SUBSCRIPTION_NOT_STARTED: { badge: 'Thibitisha simu yako ili kuhifadhi', detail: 'Bado haijatumwa: itatumwa namba ya simu ya mmiliki wa shamba ikithibitishwa.' }, // REVIEW
+      SUBSCRIPTION_NOT_STARTED: { badge: 'Inasubiri mmiliki wa shamba athibitishe simu yake.', badgeOwner: 'Thibitisha simu yako ili ihifadhiwe.', detail: 'Bado haijatumwa: itatumwa namba ya simu ya mmiliki wa shamba ikithibitishwa.' }, // REVIEW
       SUBSCRIPTION_READ_ONLY: { badge: 'Inasubiri usajili kuhuishwa', detail: 'Bado haijatumwa: itatumwa usajili wa shamba ukihuishwa.' }, // REVIEW
     },
     rejected: (detail) => `Badiliko hili halikukubaliwa. ${detail} Rekebisha taarifa kwenye ukurasa husika, kisha ondoa nakala hii ikiwa huihitaji tena.`,

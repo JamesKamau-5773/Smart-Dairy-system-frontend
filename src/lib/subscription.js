@@ -44,6 +44,16 @@ export function getSubscriptionState(user) {
 export const isFarmWritable = (user) => !getSubscriptionState(user).viewOnly;
 
 /**
+ * True only when the backend names this user the farm's owner (`account_flags.is_farm_owner`,
+ * BR-045): the account whose phone verification starts the trial. Missing is not the owner;
+ * nothing here guesses it from the role.
+ */
+export const isFarmOwner = (user) => getAccountFlags(user).is_farm_owner === true;
+
+/** The owner's words when the backend names this user the owner and there are some, else `text`. */
+export const forFarmOwner = (user, ownerText, text) => (isFarmOwner(user) && ownerText != null ? ownerText : text);
+
+/**
  * What the NOT_STARTED banner asks of this user, or null when the farm is not NOT_STARTED:
  * 'verify_phone' for the farm's owner (the backend's `account_flags.is_farm_owner`, BR-045), whose
  * phone verification starts the trial; 'ask_owner' for everyone else, and whenever the backend did
@@ -51,5 +61,5 @@ export const isFarmWritable = (user) => !getSubscriptionState(user).viewOnly;
  */
 export function notStartedPrompt(user) {
   if (getSubscriptionState(user).status !== SUBSCRIPTION_STATUS.NOT_STARTED) return null;
-  return getAccountFlags(user).is_farm_owner === true ? 'verify_phone' : 'ask_owner';
+  return isFarmOwner(user) ? 'verify_phone' : 'ask_owner';
 }
