@@ -130,6 +130,9 @@ export const financeCopy = {
 
   profile: {
     notAvailable: 'Haipo',
+    // TODO(i18n-sw): English placeholders, need a Kiswahili translation.
+    statement: 'Statement',
+    statementHint: 'Sales, payments and balance for the dates you choose.',
     actionsForDelivery: (date) => `Vitendo vya mzigo wa ${date}`,
     edit: 'Hariri',
     delete: 'Futa',
@@ -630,6 +633,9 @@ export const financeCopy = {
     targetAfter: ' kwa kila shilingi unayotumia kupata mteja.',
   },
   reports: {
+    // TODO(i18n-sw): English placeholders, need a Kiswahili translation.
+    farmPerformance: 'Farm performance report',
+    farmPerformanceHint: 'Herd, production and finances for the dates in the filters.',
     periods: { daily: 'Kila siku', weekly: 'Kila wiki', monthly: 'Kila mwezi', custom: 'Chagua tarehe' },
     cards: {
       income: 'Mapato',

@@ -11,6 +11,12 @@ import DeliveryModal from '../../components/finance/DeliveryModal';
 import { Popover, PopoverContent, PopoverTrigger } from '../../components/ui/popover';
 import { formatMoneyText } from '../../components/ui/Money';
 import { formatDate } from '../../lib/dateFormat';
+import { farmToday, todayLocalIso } from '../../lib/localDate';
+import { CAPABILITY } from '../../lib/capabilities';
+import { useCan } from '../../hooks/useCan';
+import { REPORT_FILES, useReportDownload } from '../../hooks/useReportDownload';
+import ToolbarDateRange from '../../components/data/ToolbarDateRange';
+import ReportExportMenu from '../../components/reports/ReportExportMenu';
 import { financeCopy } from '../../i18n/finance';
 
 const copy = financeCopy.profile;
@@ -77,6 +83,20 @@ export default function CustomerProfile() {
   const confirmation = useConfirmation();
   const [isDeliveryModalOpen, setIsDeliveryModalOpen] = useState(false);
   const [editingDelivery, setEditingDelivery] = useState(null);
+
+  // The buyer statement file (GET /reports/buyer-statement): shown only when the backend lists
+  // `reports.financial` for this user. The range starts as this month on the farm's calendar.
+  const can = useCan();
+  const canDownloadStatement = can(CAPABILITY.REPORTS_FINANCIAL);
+  const [statementRange, setStatementRange] = useState(() => {
+    const today = farmToday() ?? todayLocalIso();
+    return { from: `${today.slice(0, 7)}-01`, to: today };
+  });
+  const statementDownload = useReportDownload({
+    path: REPORT_FILES.buyerStatement,
+    params: { buyer_id: customerId, start_date: statementRange.from, end_date: statementRange.to },
+    fileStem: `statement_buyer_${customerId}_${statementRange.from}_${statementRange.to}`,
+  });
 
   const { 
     data: customer, 
@@ -266,6 +286,19 @@ export default function CustomerProfile() {
           <p className="text-meta text-ink-muted mt-1">{copy.contractHint}</p>
         </div>
       </div>
+
+      {canDownloadStatement && (
+        <section aria-labelledby="buyer-statement-title" className="card-machined p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="buyer-statement-title" className="text-section-title text-ink">{copy.statement}</h2>
+            <p className="text-meta text-ink-muted mt-1">{copy.statementHint}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <ToolbarDateRange range={statementRange} onChange={setStatementRange} />
+            <ReportExportMenu report={statementDownload} />
+          </div>
+        </section>
+      )}
 
       <div className="card-machined overflow-hidden !p-0">
         <div className="p-6 border-b border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

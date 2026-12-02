@@ -164,6 +164,6 @@ export const milkCopy = {
     noData: 'No data available for the selected date range.',
     dailyRecords: 'Daily records',
     columns: { date: 'Date', produced: 'Produced (L)', sold: 'Sold (L)', unsold: 'Unsold (L)' },
-    dayMeta: (produced, sold, unsold) => `${produced} L produced / ${sold} L sold / ${unsold} L unsold`,
+    rangeTotal: 'Total for the range',
   },
 };

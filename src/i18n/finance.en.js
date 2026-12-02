@@ -130,6 +130,8 @@ export const financeCopy = {
 
   profile: {
     notAvailable: 'N/A',
+    statement: 'Statement',
+    statementHint: 'Sales, payments and balance for the dates you choose.',
     actionsForDelivery: (date) => `Actions for delivery on ${date}`,
     edit: 'Edit',
     delete: 'Delete',
@@ -641,6 +643,8 @@ export const financeCopy = {
     targetAfter: ' for every shilling spent gaining a customer.',
   },
   reports: {
+    farmPerformance: 'Farm performance report',
+    farmPerformanceHint: 'Herd, production and finances for the dates in the filters.',
     periods: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', custom: 'Custom' },
     cards: {
       income: 'Income',

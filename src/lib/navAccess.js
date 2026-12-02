@@ -10,5 +10,11 @@ export const canSeeProductionLog = (user) => hasPageAccess(user, 'production');
 /** Buyers list: the customers area. */
 export const canSeeBuyers = (user) => hasPageAccess(user, 'customers');
 
+/**
+ * Breeding: the backend's page gate refuses /api/v1/breeding/* (heats due included) without the
+ * `breeding` page, so anything that reads it is shown only with that page.
+ */
+export const canSeeBreeding = (user) => hasPageAccess(user, 'breeding');
+
 /** Ledger: the finance area. */
 export const canSeeLedger = (user) => hasPageAccess(user, 'finance');

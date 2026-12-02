@@ -20,24 +20,26 @@ export const breedingCopy = {
 
   hub: {
     eyebrow: 'Uzazi wa mifugo',
-    onHeat: (count) => `${count} wako kwenye joto`, // REVIEW: "on heat" = joto
     pendingChecks: (total, due) => `${plural(total, { one: 'Kipimo {n} kinasubiri', other: 'Vipimo {n} vinasubiri' })} · ${plural(due, { one: '{n} kimefika', other: '{n} vimefika' })}`,
+    // TODO(i18n-sw): English placeholder, needs a Kiswahili translation.
+    returnToHeatDue: (count) => `Watch for return to heat: ${count}`,
     straws: (count) => plural(count, { one: 'Mrija {n} kwenye tangi', other: 'Mirija {n} kwenye tangi' }), // REVIEW: straws (semen)
     recordHeat: 'Rekodi joto',
     logService: 'Rekodi huduma ya AI',
-    heatAlerts: 'Hatua inahitajika: Ng’ombe walio kwenye joto',
-    heatObserved: (intensity) => `Joto ${intensity.toLowerCase()} limeonekana`,
-    nextWindow: (start, end) => `Kipindi kijacho cha kuangalia: ${start} hadi ${end}`,
     logAi: 'Rekodi AI',
     served: (date) => `Alipandishwa: ${date}`,
     bull: (code) => `Fahali: ${code}`,
     expectedCalving: (date) => `Tarehe ya kuzaa: ${date}`,
     pregnancyCheck: (date) => `Kupima mimba: ${date}`,
+    // TODO(i18n-sw): English placeholder, needs a Kiswahili translation.
+    returnToHeatCheck: (date) => `Return to heat check: ${date}`,
     daysSinceAi: 'Siku tangu AI',
     saving: 'Inahifadhi...',
     markOpen: 'Hana mimba',
     confirmPregnant: 'Thibitisha mimba',
-    waitDays: (days) => `Subiri siku ${days}`,
+    // TODO(i18n-sw): English placeholders, need a Kiswahili translation.
+    watchReturnToHeat: 'Watch for return to heat',
+    checkNotDue: 'Check not due yet',
     editFor: (cow) => `Hariri huduma ya AI ya ${cow}`,
     edit: 'Hariri',
     marked: (outcome) => `Ng’ombe amewekwa: ${outcome}. Rekodi zimesasishwa.`,
@@ -176,5 +178,19 @@ export const breedingCopy = {
     failed: 'Imeshindwa kuhifadhi rekodi hii ya joto. Angalia taarifa kisha ujaribu tena.',
     recording: 'Inarekodi...',
     submit: 'Rekodi joto',
+  },
+  // TODO(i18n-sw): English placeholders, need a Kiswahili translation.
+  // Heats due (GET /api/v1/breeding/heats-due): the dashboard card, the Breeding Hub panel and
+  // the herdsman's alerts. Dates, counts and windows are the backend's.
+  heatsDue: {
+    title: (days) => `Heats due (next ${days} days)`,
+    chip: (count, days) => `${plural(count, { one: '{n} heat due', other: '{n} heats due' })} · next ${days} days`,
+    openNow: 'Open now',
+    opensIn: (days) => plural(days, { one: 'Opens in {n} day', other: 'Opens in {n} days' }),
+    window: (range) => `Window: ${range}`,
+    none: (days) => `No heats expected in the next ${days} days.`,
+    more: (count) => `+${count} more`,
+    openHub: 'Open Breeding Hub',
+    listLabel: 'heats due',
   },
 };

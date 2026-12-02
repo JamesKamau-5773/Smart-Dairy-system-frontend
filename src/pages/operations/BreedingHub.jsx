@@ -22,11 +22,13 @@ import {
   normalizeHerdOption,
   normalizeSemenInventory,
 } from '../../lib/breedingUtils';
-import { breedingApi, getApiErrorMessage, herdApi } from '../../lib/backendApi';
-import { formatCowIdentity, resolveCowIdentityFromHerd } from '../../lib/cowIdentity';
+import { breedingApi, getApiErrorMessage, herdApi, normalizeBreedingLogsPage } from '../../lib/backendApi';
+import { formatCowIdentity } from '../../lib/cowIdentity';
+import { useHeatsDue } from '../../hooks/useHeatsDue';
+import HeatDueSummary from '../../components/breeding/HeatDueSummary';
 import { useTenant } from '../../hooks/useTenant';
 import { ChevronRight } from 'lucide-react';
-import { toLocalIsoDate } from '../../lib/localDate';
+import { formatCount } from '../../lib/numberFormat';
 import { groupHistoryByMonth, historyFilters as breedingHistoryStatuses, outcomeLabel } from '../../lib/breedingHistory';
 import { SemenSourceBadge } from '../../components/breeding/BreedingBadges';
 import FilterPanel from '../../components/data/FilterPanel';
@@ -53,10 +55,13 @@ function BreedingHeader({ metrics, onLogService, onRecordHeat }) {
         {/* Compact KPI Chips */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center rounded-md bg-danger/10 px-3 py-1.5 text-meta text-danger border border-danger/20">
-            {copy.onHeat(metrics.onHeat)}
+            {breedingCopy.heatsDue.chip(formatCount(metrics.heatsDue), metrics.heatsDueDays)}
           </div>
           <div className="flex items-center rounded-md bg-surface-raised px-3 py-1.5 text-meta text-ink-strong border border-ink/10">
-            {copy.pendingChecks(metrics.pendingTotal, metrics.pendingDueNow)}
+            {copy.pendingChecks(metrics.pendingTotal, formatCount(metrics.pregnancyCheckDue))}
+          </div>
+          <div className="flex items-center rounded-md bg-surface-raised px-3 py-1.5 text-meta text-ink-strong border border-ink/10">
+            {copy.returnToHeatDue(formatCount(metrics.returnToHeatCheckDue))}
           </div>
           <div className="flex items-center rounded-md bg-brand/5 px-3 py-1.5 text-meta text-brand border border-brand/10">
             {copy.straws(metrics.totalStraws ?? '—')}
@@ -96,26 +101,23 @@ function SimpleModalSection({ title, children }) {
 // ============================================================================
 // COMPONENT 2: Heat Alerts (Responsibility: Urgent action routing)
 // ============================================================================
-function HeatAlerts({ alerts, onLogService }) {
-  if (alerts.length === 0) return null;
+// Cows whose heat window is open or opens soon, herd-wide, from GET /api/v1/breeding/heats-due.
+function HeatAlerts({ items, days, onLogService }) {
+  if (items.length === 0) return null;
   const copy = breedingCopy.hub;
 
   return (
     <div className="card-machined border-danger/20 bg-danger/5 p-6 ">
       <h2 className="mb-4 text-section-title text-danger">
 
-  {copy.heatAlerts}
+  {breedingCopy.heatsDue.title(days)}
       </h2>
       <div className="space-y-3">
-        {alerts.map((alert) => (
-          <div key={alert.id} className="flex items-center justify-between rounded-lg bg-surface p-4  border border-danger/10">
-            <div>
-              <h3 className="text-section-title text-brand">{formatCowIdentity(alert)}</h3>
-              <p className="text-meta text-danger mt-1">{copy.heatObserved(breedingCopy.intensities[alert.intensity] ?? alert.intensity)}</p>
-              <p className="mt-1 text-meta text-ink-muted">{copy.nextWindow(alert.nextWindowStart, alert.nextWindowEnd)}</p>
-            </div>
+        {items.map((item) => (
+          <div key={item.cow_id} className="flex items-center justify-between gap-3 rounded-lg bg-surface p-4  border border-danger/10">
+            <HeatDueSummary item={item} />
             <div className="text-right">
-              <button type="button" onClick={() => onLogService(alert)} className="btn-command px-3 py-2 text-control">
+              <button type="button" onClick={() => onLogService(item)} className="btn-command px-3 py-2 text-control">
 
   {copy.logAi}
               </button>
@@ -132,7 +134,8 @@ function HeatAlerts({ alerts, onLogService }) {
 // ============================================================================
 function VetQueueItem({ log, onOutcome, onEdit, isUpdating }) {
   const copy = breedingCopy.hub;
-  const isReady = log.daysPostAI >= 45;
+  // Due flags are the backend's: return to heat days 21–44, pregnancy check from day 45.
+  const isReady = log.pregnancyCheckDue;
 
   return (
     <div className={`flex flex-col gap-4 rounded-lg border p-4 transition-colors ${
@@ -150,6 +153,12 @@ function VetQueueItem({ log, onOutcome, onEdit, isUpdating }) {
               <span>{copy.expectedCalving(log.expectedCalvingDate)}</span>
             </>
           )}
+          {log.returnToHeatCheckDate && (
+            <>
+              <span aria-hidden="true">•</span>
+              <span>{copy.returnToHeatCheck(log.returnToHeatCheckDate)}</span>
+            </>
+          )}
           {log.pregnancyCheckDate && (
             <>
               <span aria-hidden="true">•</span>
@@ -165,7 +174,7 @@ function VetQueueItem({ log, onOutcome, onEdit, isUpdating }) {
         <div>
           <span className="block text-label text-ink-muted">{copy.daysSinceAi}</span>
           <span className={`text-body-strong ${isReady ? 'text-brand' : 'text-ink-muted'}`}>
-            {log.daysPostAI}
+            {formatCount(log.daysPostAI)}
           </span>
         </div>
 
@@ -188,7 +197,7 @@ function VetQueueItem({ log, onOutcome, onEdit, isUpdating }) {
           </div>
         ) : (
           <div className="rounded-md border border-ink/10 bg-surface-raised px-4 py-2 text-meta text-ink-muted">
-            {copy.waitDays(45 - log.daysPostAI)}
+            {log.returnToHeatCheckDue ? copy.watchReturnToHeat : copy.checkNotDue}
           </div>
         )}
         <button
@@ -299,7 +308,8 @@ export default function BreedingHub() {
   const [isLogServiceOpen, setIsLogServiceOpen] = useState(false);
   const [selectedBreedingLog, setSelectedBreedingLog] = useState(null);
   const [isHeatObservationOpen, setIsHeatObservationOpen] = useState(false);
-  const [selectedHeatObservation, setSelectedHeatObservation] = useState(null);
+  // The cow a heat alert's "Log AI" opens the service form for.
+  const [heatCow, setHeatCow] = useState(null);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isInventoryOpen, setIsInventoryOpen] = useState(false);
   const [isRestockOpen, setIsRestockOpen] = useState(false);
@@ -372,16 +382,17 @@ export default function BreedingHub() {
   const breedingLogsQuery = useQuery({
     queryKey: ['breeding', 'logs', tenantId, farmId],
     queryFn: () => breedingApi.listLogs(),
+    // Also reads a list saved on this phone by an older version (a bare array).
+    select: normalizeBreedingLogsPage,
     enabled: !!tenantId && !!farmId,
   });
-  const breedingLogsData = breedingLogsQuery.data;
+  const breedingLogsData = breedingLogsQuery.data?.items;
+  const breedingLogsSummary = breedingLogsQuery.data?.summary ?? null;
   const logsLoadState = getListLoadState(breedingLogsQuery);
 
-  const { data: heatObservations = [] } = useQuery({
-    queryKey: ['breeding', 'heat-observations', tenantId, farmId],
-    queryFn: () => breedingApi.listHeatObservations(),
-    enabled: !!tenantId && !!farmId,
-  });
+  // Heats due in the next 7 days, herd-wide (the page itself needs the breeding page).
+  const heatsDue = useHeatsDue({ days: 7 });
+  const heatsDueItems = Array.isArray(heatsDue.data?.items) ? heatsDue.data.items : [];
 
   const normalizedBreedingLogs = useMemo(() => {
     if (!Array.isArray(breedingLogsData)) return null;
@@ -397,31 +408,14 @@ export default function BreedingHub() {
     [normalizedBreedingLogs],
   );
 
-  const breedingAlerts = useMemo(() => heatObservations
-    .filter((observation) => !observation.breeding_log_id)
-        .map((observation) => {
-          const identity = resolveCowIdentityFromHerd({
-            cowId: observation.cow_id,
-            cowTag: observation.cow_tag,
-            cowName: observation.cow_name,
-          }, herdOptions);
-
-          return {
-            id: observation.id,
-            cowId: String(observation.cow_id),
-            cowName: identity.name,
-            cowTag: identity.earTag,
-            observedAt: observation.observed_at,
-            intensity: observation.intensity,
-            nextWindowStart: observation.next_window_start,
-            nextWindowEnd: observation.next_window_end,
-          };
-        }), [heatObservations, herdOptions]);
 
   // Derived State for KPI Chips
   const metrics = {
-    onHeat: breedingAlerts.length,
-    pendingDueNow: vetQueue.filter((log) => log.daysPostAI >= 45).length,
+    heatsDue: heatsDue.data?.count ?? null,
+    heatsDueDays: heatsDue.data?.days ?? 7,
+    // Whole-herd counts from the backend, whatever page of records is loaded.
+    pregnancyCheckDue: breedingLogsSummary?.pregnancy_check_due_count ?? null,
+    returnToHeatCheckDue: breedingLogsSummary?.return_to_heat_check_due_count ?? null,
     pendingTotal: vetQueue.length,
     // TODO(BR-009): the backend should return the tank total; until then it is summed here,
     // and shown as "—" while the inventory is unknown.
@@ -452,29 +446,33 @@ export default function BreedingHub() {
     }
   };
 
-  const handleLogService = (heatObservation = null) => {
+  const handleLogService = (heatItem = null) => {
     setSelectedBreedingLog(null);
-    setSelectedHeatObservation(heatObservation);
+    setHeatCow(heatItem ? { cowId: String(heatItem.cow_id) } : null);
     setIsLogServiceOpen(true);
   };
 
   const handleEditPendingLog = (log) => {
-    setSelectedHeatObservation(null);
+    setHeatCow(null);
     setSelectedBreedingLog(log);
     setIsLogServiceOpen(true);
   };
 
   const handleLogServiceSuccess = async (_savedLog, message) => {
     setIsLogServiceOpen(false);
-    setSelectedHeatObservation(null);
+    setHeatCow(null);
     setSelectedBreedingLog(null);
     queryClient.invalidateQueries({ queryKey: ['breeding', 'heat-observations', tenantId, farmId] });
+    queryClient.invalidateQueries({ queryKey: ['breeding', 'heats-due', tenantId, farmId] });
     notifyInfo(message);
   };
 
   const handleHeatObservationSuccess = async (_observation, message) => {
     setIsHeatObservationOpen(false);
-    await queryClient.invalidateQueries({ queryKey: ['breeding', 'heat-observations', tenantId, farmId] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['breeding', 'heat-observations', tenantId, farmId] }),
+      queryClient.invalidateQueries({ queryKey: ['breeding', 'heats-due', tenantId, farmId] }),
+    ]);
     notifyInfo(message);
   };
 
@@ -553,7 +551,7 @@ export default function BreedingHub() {
         {/* LEFT COLUMN: ACTION & TRACKING */}
         <div className="space-y-6 lg:col-span-2">
 
-          <HeatAlerts alerts={breedingAlerts} onLogService={handleLogService} />
+          <HeatAlerts items={heatsDueItems} days={metrics.heatsDueDays} onLogService={handleLogService} />
 
           <div className="card-machined bg-surface p-6 border border-ink/5 ">
             <div className="mb-6 flex items-center justify-between border-b border-ink/10 pb-4">
@@ -653,13 +651,13 @@ export default function BreedingHub() {
         isOpen={isLogServiceOpen}
         onClose={() => {
           setIsLogServiceOpen(false);
-          setSelectedHeatObservation(null);
+          setHeatCow(null);
           setSelectedBreedingLog(null);
         }}
         title={selectedBreedingLog ? copy.editServiceTitle : copy.logService}
       >
         <LogAIServiceForm
-          key={selectedBreedingLog?.id || selectedHeatObservation?.id || 'new-ai-service'}
+          key={selectedBreedingLog?.id || (heatCow ? `heat-${heatCow.cowId}` : 'new-ai-service')}
           herdOptions={herdOptions}
           onSuccess={handleLogServiceSuccess}
           onError={(msg) => { setErrorMessage(msg); setShowError(true); }}
@@ -668,10 +666,8 @@ export default function BreedingHub() {
           initialData={selectedBreedingLog ? {
             ...selectedBreedingLog,
             cowId: formatCowIdentity(selectedBreedingLog, selectedBreedingLog.cowId),
-          } : selectedHeatObservation ? {
-            cowId: selectedHeatObservation.cowId,
-            aiDate: toLocalIsoDate(selectedHeatObservation.observedAt),
-            heatObservationId: selectedHeatObservation.id,
+          } : heatCow ? {
+            cowId: heatCow.cowId,
           } : {}}
         />
         <div className="flex justify-end gap-3 pt-4 border-t border-ink/10">
@@ -680,7 +676,7 @@ export default function BreedingHub() {
             disabled={isSaving}
             onClick={() => {
               setIsLogServiceOpen(false);
-              setSelectedHeatObservation(null);
+              setHeatCow(null);
               setSelectedBreedingLog(null);
             }}
             className="btn-secondary px-4 py-2 text-control"
