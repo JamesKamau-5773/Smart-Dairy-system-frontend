@@ -16,6 +16,10 @@ void React;
 
 vi.mock('@/hooks/useTenant', () => ({ useTenant: () => ({ tenantId: 't1', farmId: 'f1' }) }));
 
+// The signed-in user's capabilities from /auth/me; a farmer has `reports.financial`.
+const capabilityMocks = vi.hoisted(() => ({ allowed: new Set(['reports.financial']) }));
+vi.mock('@/hooks/useCan', () => ({ useCan: () => (action) => capabilityMocks.allowed.has(action) }));
+
 const apiClientMock = vi.mocked(apiClient);
 afterEach(cleanup);
 
@@ -94,6 +98,29 @@ describe('OperationsReportsPage', () => {
         },
       });
     });
+  });
+
+  it('downloads the farm performance report for the range in the filters', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Download' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Excel' }));
+
+    await waitFor(() => expect(apiClientMock.get).toHaveBeenCalledWith('/reports/farm-performance', {
+      params: { ...RANGE_PARAMS, format: 'xlsx' },
+      responseType: 'blob',
+    }));
+  });
+
+  it('shows no farm performance download without the backend’s reports.financial capability', async () => {
+    capabilityMocks.allowed = new Set();
+    try {
+      renderPage();
+      expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
+      expect(screen.queryByText('Farm performance report')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Download' })).toBeNull();
+    } finally {
+      capabilityMocks.allowed = new Set(['reports.financial']);
+    }
   });
 
   it('reads the URL range and requests all dashboard data with shared dates', async () => {

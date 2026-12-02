@@ -1,27 +1,22 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { useTenant } from '../../hooks/useTenant';
-import { QUERY_KEYS } from '../../providers/QueryProvider';
-import { inventoryApi } from '../../lib/backendApi';
-import { useAuth } from '../../contexts/AuthContext';
-import { Loader2 } from 'lucide-react';
 import { convertKgToLocal } from '../../lib/units';
 import { useRoutinePlans } from '../../hooks/useRoutinePlans';
 import { useUnitConversions } from '../../hooks/useUnitConversions';
 import { getListLoadState, hasRowsToShow } from '../../lib/listLoadState';
 import { CardSkeletons, ListLoadNotices } from '../../components/ui/ListLoadState';
 import AlertBanner from '../../components/ui/AlertBanner';
-import { reportError } from '../../lib/telemetry';
 import { dashboardCopy } from '../../i18n/dashboard';
 import { shellCopy } from '../../i18n/shell';
+import { breedingCopy } from '../../i18n/breeding';
+import { useHeatsDue } from '../../hooks/useHeatsDue';
+import HeatDueSummary from '../../components/breeding/HeatDueSummary';
 
 export default function HerdsmanView() {
   const copy = dashboardCopy.herdsman;
   // Calf form moved to Herd Registry to keep barn-floor UI focused.
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const queryClient = useQueryClient();
 
   // The routine the manager saved in the Daily Routine Planner, from the backend.
   const routineQuery = useRoutinePlans();
@@ -47,82 +42,19 @@ export default function HerdsmanView() {
     return copy.give(feed.numeric_quantity, 'kg', context);
   };
 
-  // Alerts from the farm system (Barn Floor Language)
-  const [priorityAlerts, setPriorityAlerts] = useState([]);
-
-  // Undoable optimistic dismiss for priority alerts: remove from UI immediately, show snackbar,
-  // and only persist after the undo window closes.
-  const [pendingDismissals, setPendingDismissals] = useState([]); // { id, alert }
-
-  const handlePriorityAlertComplete = (alert) => {
-    if (feedTaskMutation.isPending) return;
-
-    // Optimistically remove the alert so the herdsman sees immediate feedback
-    setPriorityAlerts((prev) => prev.filter((a) => a.id !== alert.id));
-
-    // Add to pending dismissals so the snackbar can offer Undo before persistence
-    setPendingDismissals((prev) => [...prev, { id: alert.id, alert }]);
-  };
-
-  const handleFinalizeDismissal = (id, alert) => {
-    setPendingDismissals((prev) => prev.filter((p) => p.id !== id));
-
-    feedTaskMutation.mutate(
-      {
-        cow: alert.cow.split(' ')[0],
-        status: alert.type,
-        concentrate: 'n/a',
-        numeric_quantity: 0,
-        inventory_item_id: null,
-      },
-      {
-        onError: (error) => {
-          setPriorityAlerts((prev) => [alert, ...prev]);
-          reportError(error, { where: 'HerdsmanView.dismissAlert' });
-          setErrorMessage(copy.dismissFailed);
-        },
-      }
-    );
-  };
-
-  const handleUndoDismissal = (id, alert) => {
-    setPendingDismissals((prev) => prev.filter((p) => p.id !== id));
-    setPriorityAlerts((prev) => [alert, ...prev]);
-  };
+  // Heats due in the next 7 days, herd-wide (GET /api/v1/breeding/heats-due). Asked only for
+  // users with the breeding page: the backend refuses the rest (farm hands by default), and for
+  // them the alerts are not shown at all.
+  const heatsDue = useHeatsDue({ days: 7 });
+  const heatsDueItems = Array.isArray(heatsDue.data?.items) ? heatsDue.data.items : [];
+  const heatsDueState = getListLoadState(heatsDue.query);
+  const heatsDueDays = heatsDue.data?.days ?? 7;
 
   // Feed plan for the herd (Barn Floor Language for roughage)
-  const [feedInstructions, setFeedInstructions] = useState([]);
+  // Never filled yet: no backend feed plan is read here (unchanged).
+  const [feedInstructions] = useState([]);
 
-  const { currentUser } = useAuth();
-  const { tenantId, farmId } = useTenant();
 
-  const feedTaskMutation = useMutation({
-    mutationFn: async (feedTask) => {
-      const payload = {
-        item_id: feedTask.inventory_item_id,
-        quantity: feedTask.numeric_quantity,
-        reference_note: `Automated deduction: ${feedTask.status} ration for ${feedTask.cow}`,
-        logged_by: currentUser?.id || null,
-      };
-
-      const response = await inventoryApi.deduct(payload);
-      return { response, feedTask };
-    },
-    onSuccess: ({ response, feedTask }) => {
-      setFeedInstructions((prev) => prev.filter((f) => f.cow !== feedTask.cow));
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.UNIT_COST(tenantId, farmId) });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.DASHBOARD_SUMMARY(tenantId, farmId) });
-      setSuccessMessage(copy.feedLogged(feedTask.cow));
-
-      if (response?.reorder_alert) {
-        setErrorMessage(copy.lowStock(feedTask.concentrate, response.new_balance, response.unit));
-      }
-    },
-    onError: (error) => {
-      reportError(error, { where: 'HerdsmanView.logFeeding' });
-        setErrorMessage(copy.feedFailed);
-    },
-  });
 
   return (
     <div className="animate-reveal space-y-8 max-w-6xl mx-auto">
@@ -169,27 +101,21 @@ export default function HerdsmanView() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-ink/10 bg-surface/90 p-4 ">
-          <div>
+        {heatsDue.allowed && (
+          <div className="rounded-2xl border border-ink/10 bg-surface/90 p-4 ">
             <div>
-              <p className="text-label text-ink-muted">{copy.activeAlerts}</p>
-              <p className="mt-2 text-stat-value text-ink">{priorityAlerts.length}</p>
+              <div>
+                <p className="text-label text-ink-muted">{copy.activeAlerts}</p>
+                <p className="mt-2 text-stat-value text-ink">{hasRowsToShow(heatsDueState) ? heatsDue.data?.count ?? '—' : '—'}</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
         <div className="rounded-2xl border border-ink/10 bg-surface/90 p-4 ">
           <div>
             <div>
               <p className="text-label text-ink-muted">{copy.feedTasks}</p>
               <p className="mt-2 text-stat-value text-ink">{feedInstructions.length}</p>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-2xl border border-ink/10 bg-surface/90 p-4 ">
-          <div>
-            <div>
-              <p className="text-label text-ink-muted">{copy.undoQueue}</p>
-              <p className="mt-2 text-stat-value text-ink">{pendingDismissals.length}</p>
             </div>
           </div>
         </div>
@@ -296,67 +222,32 @@ export default function HerdsmanView() {
         </div>
 
         <div className="space-y-7">
-          <div className="flex items-center justify-between gap-4">
-            <h2 className="text-section-title text-brand">
-
-    {copy.needsAttention}
-            </h2>
-            <span className="bg-danger text-white text-badge px-3 py-1.5 rounded-full whitespace-nowrap">
-              {copy.alertCount(priorityAlerts.length)}
-            </span>
-          </div>
-
-          <div className="space-y-5">
-            {priorityAlerts.map((alert) => (
-              <div key={alert.id} className="card-machined p-5 bg-surface flex flex-col lg:flex-row lg:items-center justify-between gap-5 border-l-4 border-l-brand hover:bg-surface-raised transition-colors ">
-                <div className="flex items-start gap-4 flex-1">
-                  <div className={`p-3 rounded-lg flex-shrink-0 ${
-                    alert.type === 'heat' ? 'bg-accent/20 text-accent-dark' :
-                    alert.type === 'vet' ? 'bg-danger/10 text-danger' :
-                    'bg-ink/10 text-ink-muted'
-                  }`}>
-                    {alert.icon}
-                  </div>
-                  <div className="min-w-0">
-                    <Link to={`/operations/animal/${alert.cow.split(' ')[0]}`} className="text-body-strong text-brand hover:underline">
-                      {alert.cow}
-                    </Link>
-                    <p className="text-body text-ink-muted mt-1.5">{alert.message}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 lg:flex-col lg:items-end flex-shrink-0">
-                  <span className="text-badge text-ink/60 bg-surface-warm px-2.5 py-1 rounded tabular-nums">{alert.time}</span>
-                  <button
-                    onClick={() => handlePriorityAlertComplete(alert)}
-                    disabled={feedTaskMutation.isPending}
-                    className="flex items-center gap-1.5 text-control text-brand hover:text-brand-dark transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    {feedTaskMutation.isPending && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {copy.done}
-                  </button>
-                </div>
+          {heatsDue.allowed && (
+            <section aria-labelledby="herdsman-alerts-title" className="space-y-5">
+              <div className="flex items-center justify-between gap-4">
+                <h2 id="herdsman-alerts-title" className="text-section-title text-brand">{copy.needsAttention}</h2>
+                {hasRowsToShow(heatsDueState) && (
+                  <span className="bg-danger text-white text-badge px-3 py-1.5 rounded-full whitespace-nowrap">
+                    {copy.alertCount(heatsDue.data?.count ?? heatsDueItems.length)}
+                  </span>
+                )}
               </div>
-            ))}
-          </div>
+              <p className="text-meta text-ink-muted">{breedingCopy.heatsDue.title(heatsDueDays)}</p>
 
-          {/* Undo snackbars for pending dismissals */}
-          <div className="fixed bottom-6 right-6 z-50 flex w-[min(92vw,420px)] flex-col-reverse gap-3">
-            {pendingDismissals.map((p) => (
-              <AlertBanner
-                key={p.id}
-                type="info"
-                compact
-                title={copy.logged(p.alert.cow)}
-                message={copy.undoHint}
-                action={{
-                  label: copy.undo,
-                  onClick: () => handleUndoDismissal(p.id, p.alert),
-                }}
-                onAutoDismiss={() => handleFinalizeDismissal(p.id, p.alert)}
-                autoDismiss={6000}
-                className=""
-              />
-            ))}
-          </div>
+              {heatsDueState !== 'ready' && (
+                <ListLoadNotices state={heatsDueState} label={breedingCopy.heatsDue.listLabel} error={heatsDue.query.error} onRetry={() => heatsDue.query.refetch()} />
+              )}
+              {heatsDueState === 'loading' && <div aria-busy="true"><CardSkeletons rows={2} /></div>}
+              {hasRowsToShow(heatsDueState) && heatsDueItems.length === 0 && (
+                <p className="text-body text-ink-muted">{breedingCopy.heatsDue.none(heatsDueDays)}</p>
+              )}
+              {hasRowsToShow(heatsDueState) && heatsDueItems.map((item) => (
+                <div key={item.cow_id} className="card-machined p-5 bg-surface border-l-4 border-l-brand">
+                  <HeatDueSummary item={item} />
+                </div>
+              ))}
+            </section>
+          )}
 
           <div className="mt-10 p-6 bg-brand/8 border border-brand/25 rounded-xl flex flex-col gap-4 ">
             <div>

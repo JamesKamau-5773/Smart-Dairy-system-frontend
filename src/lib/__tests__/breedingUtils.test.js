@@ -56,6 +56,36 @@ describe('breedingUtils', () => {
     expect(normalized.pregnancyCheckDate).toBe('2026-09-01');
   });
 
+  it('reads days since AI, both check dates and the due flags from the backend', () => {
+    const normalized = normalizeBreedingLog({
+      id: 7,
+      insemination_date: '2026-08-11',
+      days_post_ai: 30,
+      return_to_heat_check_date: '2026-09-01',
+      pregnancy_check_date: '2026-09-25',
+      return_to_heat_check_due: true,
+      pregnancy_check_due: false,
+      status: 'Pending',
+    });
+
+    expect(normalized).toMatchObject({
+      daysPostAI: 30,
+      returnToHeatCheckDate: '2026-09-01',
+      pregnancyCheckDate: '2026-09-25',
+      returnToHeatCheckDue: true,
+      pregnancyCheckDue: false,
+    });
+  });
+
+  it('does not count days since AI from the AI date when the backend sends none', () => {
+    const normalized = normalizeBreedingLog({ id: 8, insemination_date: '2025-01-01', status: 'Pending' });
+
+    expect(normalized.daysPostAI).toBeNull();
+    expect(normalized.returnToHeatCheckDate).toBeNull();
+    expect(normalized.returnToHeatCheckDue).toBe(false);
+    expect(normalized.pregnancyCheckDue).toBe(false);
+  });
+
   it('normalizes backend fields needed to edit a pending service', () => {
     expect(normalizeBreedingLog({
       id: 9,

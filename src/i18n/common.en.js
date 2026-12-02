@@ -185,4 +185,30 @@ export const commonCopy = {
     anyDay: 'Any day',
     clear: 'Clear',
   },
+  // The shared Download control for report files (ReportExportMenu).
+  reportExport: {
+    download: 'Download',
+    preparing: 'Preparing…',
+    menuLabel: 'Download format',
+    formats: { pdf: 'PDF', xlsx: 'Excel', docx: 'Word', csv: 'CSV' },
+    sharePdf: 'Share PDF',
+    failed: 'Could not download the file.',
+    shareFailed: 'Could not share the file.',
+    shareTapAgain: 'The PDF is ready. Tap Share PDF again to send it.',
+  },
+  // The notifications panel (header bell). Each message comes from the backend in the user's
+  // language and is shown as sent.
+  notifications: {
+    open: (count) => (count ? `Notifications, ${count} unread` : 'Notifications'),
+    title: 'Notifications',
+    markAllRead: 'Mark all as read',
+    loadMore: 'Load more',
+    loadingMore: 'Loading…',
+    empty: 'No notifications yet.',
+    unread: 'Unread',
+    relatedDate: (date) => `For ${date}`,
+    offline: 'You are offline. Notifications can be marked as read when you are back online.',
+    listLabel: 'notifications',
+    markFailed: 'Could not mark as read. Try again.',
+  },
 };

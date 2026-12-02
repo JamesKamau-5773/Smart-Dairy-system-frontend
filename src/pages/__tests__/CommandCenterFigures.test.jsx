@@ -22,6 +22,8 @@ vi.mock('../../lib/backendApi', async (importOriginal) => {
   };
 });
 vi.mock('../../hooks/useTenant', () => ({ useTenant: () => ({ tenantId: 't1', farmId: 'f1' }) }));
+// No breeding page: the heats-due card (tested on its own) stays out of these figures.
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'FARMER', page_access: ['dashboard'] } }) }));
 vi.mock('../../components/dashboard/MilkTrendChart', () => ({ default: () => null }));
 
 const renderDashboard = () => render(
