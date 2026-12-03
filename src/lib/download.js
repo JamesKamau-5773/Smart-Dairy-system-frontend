@@ -29,3 +29,18 @@ export function filenameFromContentDisposition(header) {
   const name = plain ? (plain[2] ?? plain[1]).trim() : '';
   return name || null;
 }
+
+/** Whether this browser can hand these files to another app (navigator.canShare). */
+export function canShareFiles(files) {
+  try {
+    return Boolean(navigator.canShare?.({ files }));
+  } catch {
+    return false;
+  }
+}
+
+/** Whether this browser can hand a PDF to another app (WhatsApp, email). */
+export function canSharePdf() {
+  if (typeof File === 'undefined') return false;
+  return canShareFiles([new File([''], 'file.pdf', { type: 'application/pdf' })]);
+}

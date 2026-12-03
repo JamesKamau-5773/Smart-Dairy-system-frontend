@@ -4,6 +4,7 @@ import { useLedgerCategories } from '../../hooks/useLedgerCategories';
 import { useLedgerData } from '../../hooks/useLedgerData';
 import { useLedgerFilters } from '../../hooks/useLedgerFilters';
 import { useLedgerRecordActions } from '../../hooks/useLedgerRecordActions';
+import { useReceiptPdfActions } from '../../hooks/useReceiptPdfActions';
 import { todayLocalIso } from '../../lib/localDate';
 import { formatCount } from '../../lib/numberFormat';
 import DataSection from '../../components/data/DataSection';
@@ -36,6 +37,7 @@ const FinancialLedger = () => {
   const filters = useLedgerFilters({ today });
   const { rows, kpis, groupTotals } = useLedgerData({ filters: filters.query, range: filters.range });
   const actions = useLedgerRecordActions();
+  const receiptPdf = useReceiptPdfActions(actions.receipt.value);
   const [entryFormType, setEntryFormType] = useState(null);
   // The table from xl up; below it the list, whose rows open a record's sheet.
   const isTable = useMediaQuery(TABLE_QUERY);
@@ -153,10 +155,10 @@ const FinancialLedger = () => {
           receipt={actions.receipt.value}
           isOpen
           onClose={actions.receipt.close}
-          onDownload={actions.receipt.download}
-          onShare={actions.receipt.share}
-          isDownloading={actions.receipt.isDownloading}
-          isSharing={actions.receipt.isSharing}
+          onDownload={receiptPdf.download}
+          onShare={receiptPdf.share}
+          isDownloading={receiptPdf.isDownloading}
+          isSharing={receiptPdf.isSharing}
         />
       )}
     </div>
