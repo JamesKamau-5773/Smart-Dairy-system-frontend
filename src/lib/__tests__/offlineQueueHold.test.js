@@ -41,6 +41,25 @@ describe('offline queue: a view-only farm holds changes (one mechanism with the 
     expect(entries.some((entry) => entry.status === 'NEEDS_ATTENTION')).toBe(false);
   });
 
+  it('holds a queued milk verify refused on replay, with its key, and reports the answer so lists refresh', async () => {
+    await offlineQueue.enqueueRequest({ method: 'PATCH', url: '/production/yield/y0/verify', headers: { 'Idempotency-Key': 'verify-key-1' } });
+    const request = vi.spyOn(apiClient, 'request').mockRejectedValue(readOnly());
+
+    const result = await offlineQueue.flush();
+
+    expect(keyOf(request.mock.calls[0])).toBe('verify-key-1');
+    // The server answered: QueryProvider refreshes on `refused`, so the row shows its status again.
+    expect(result).toMatchObject({ synced: 0, refused: 1 });
+    expect((await offlineQueue.getAll())[0]).toMatchObject({ status: 'HELD', heldFor: 'SUBSCRIPTION_READ_ONLY' });
+  });
+
+  it('reports nothing refused when the connection drops on replay (no answer, nothing to refresh)', async () => {
+    await offlineQueue.enqueueRequest({ method: 'PATCH', url: '/production/yield/y0/verify' });
+    vi.spyOn(apiClient, 'request').mockRejectedValue(Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }));
+
+    expect(await offlineQueue.flush()).toMatchObject({ synced: 0, refused: 0 });
+  });
+
   it('holds a 402 SUBSCRIPTION_READ_ONLY the same way, under its own reason', async () => {
     await offlineQueue.enqueue(milk('C-1'));
     vi.spyOn(apiClient, 'request').mockRejectedValue(readOnly());

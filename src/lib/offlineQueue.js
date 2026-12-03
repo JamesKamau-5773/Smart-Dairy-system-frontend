@@ -102,6 +102,8 @@ async function runFlush() {
   if (!navigator.onLine || !entries.some(isDue)) return { synced: 0, pending: entries.length };
   emitFlushing(true);
   let synced = 0;
+  // Changes the server answered but did not save (held or needing attention).
+  let refused = 0;
   try {
     for (const entry of entries) {
       if (!isDue(entry)) continue;
@@ -111,11 +113,12 @@ async function runFlush() {
         synced += 1;
       } catch (error) {
         await markFailure(entry, error);
+        if (error?.response) refused += 1;
         // No connection, no session or a view-only farm: the rest would fail the same way.
         if (!error?.response || holdReasonFor(error)) break;
       }
     }
-    return { synced, pending: (await getAll()).length };
+    return { synced, refused, pending: (await getAll()).length };
   } finally {
     emitFlushing(false);
   }

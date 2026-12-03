@@ -40,6 +40,21 @@ describe('apiClient offline transport', () => {
     expect(entries[0].request.headers['Idempotency-Key']).toMatch(/^web:/);
   });
 
+  it('queues a milk verify made offline with the key its request was sent with', async () => {
+    let sentKey;
+    const response = await apiClient.patch('/production/yield/y0/verify', undefined, {
+      adapter: (config) => {
+        sentKey = config.headers['Idempotency-Key'];
+        return rejectRequest(config, Object.assign(new Error('Network Error'), { code: 'ERR_NETWORK' }));
+      },
+    });
+
+    expect(isQueuedOffline(response.data)).toBe(true);
+    const [entry] = await offlineQueue.getAll();
+    expect(entry.request).toMatchObject({ method: 'PATCH', url: '/production/yield/y0/verify' });
+    expect(entry.request.headers['Idempotency-Key']).toBe(sentKey);
+  });
+
   it('does not queue server-side validation failures', async () => {
     await expect(apiClient.post('/herd', {}, {
       adapter: (config) => rejectRequest(

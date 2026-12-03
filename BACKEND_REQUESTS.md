@@ -1264,3 +1264,67 @@ the trial grant), on `GET /api/auth/me` and every answer that starts a session.
 **Until it is sent:** everyone sees "Ask the farm owner to verify their phone number", and the
 existing phone banner stays visible, so an unverified owner is still asked to verify. Nothing is
 guessed from the role.
+
+## BR-047 — Verify answer: who verified, and the cow-day's status
+
+**Status:** Open · **Raised:** 2026-12-04 (frontend `production-log-verify`) · **Backend:** `app/api/operations.py` `verify_production_yield`, `_serialize_milk_session`, `app/services/milk_lists.py` (day status) · **Frontend:** `hooks/useVerifyMilkRecord.js`, `lib/milkRecords.js` (`verifiedAt`), `components/operations/milkLog/milkLogColumns.jsx` (`milkLogDetails`), `pages/operations/productionLog.jsx` (sheet)
+
+`PATCH /api/production/yield/:id/verify` answers with the updated record. The Production Log
+shows its status and `verified_at` from that answer. Two things are missing:
+
+1. **`verified_by_name`**: `verified_by` is a user id, which can't be shown to a farmer.
+2. **`day_status`**: the Production Log's rows are cow-days (`GET /production/yield/daily`), and a
+   cow-day's `status` is its most serious session's (`milk_lists.py`). The frontend never applies
+   that rule, so after each verify it reads the day again
+   (`GET /production/yield/daily?date_from=<day>&date_to=<day>`, all cows, ~23 KB) to get the
+   row's status.
+
+**Request:** on the verify answer (and on every record `_serialize_milk_session` sends, so the
+lists agree):
+
+- `verified_by_name`: string or null. The verifier's display name, using the same rule as
+  `recorded_by_name` (BR-033: never an email or phone number).
+- `day_status`: `VERIFIED` | `RECORDED` | `FLAGGED` | `ISOLATED`. The status of this record's
+  cow-day (same cow, same farm day) after the verify, as `/production/yield/daily` would send it.
+
+**Until it is sent:** the session and details show "Verified" and the time only, with no name;
+the row's status comes from the one-day re-read above. When `day_status` arrives, that re-read is
+dropped (TODO(BR-047) in `useVerifyMilkRecord.js`).
+
+## BR-048 — Daily milk list: smaller pages
+
+**Status:** Open · **Raised:** 2026-12-04 (frontend `production-log-verify`) · **Backend:** `GET /api/production/yield/daily` (`app/services/milk_lists.py` `daily_page`, `_serialize_milk_session`) · **Frontend:** `lib/backendApi.js` `listDailyYield`, `hooks/useProductionData.js`
+
+The Production Log opens on the current year (1 Jan to today) and reads every page of
+`/production/yield/daily` (`per_page=100`). Each cow-day is ~2.5 KB, because every session embeds
+the whole serialized record (`bucket`, `milker_*`, `recorded_*`, `avg_litres`, `vs_avg_litres`,
+`anomaly_detected`, `is_saleable`, `timestamp`…) next to the day's own fields.
+
+Measured on the local backend (2026-12-04, local DB, 3 runs each):
+
+| Request (2026-01-01 to 2026-12-04) | Size | Time |
+|---|---|---|
+| daily page 1 of 7 (demo farm, 635 cow-days) | 245 KB | 52–194 ms |
+| daily pages 2–7 | ~254 KB each (~1.75 MB in all) | 57–62 ms each |
+| daily, one day | 23 KB | 19–24 ms |
+| daily, one month (page 1) | 254 KB | 57–66 ms |
+| `yield?per_page=1` (counts) | 1.4 KB | 19–28 ms |
+| `group-totals?levels=year,month,day` | 16 KB | 24–36 ms |
+| `summary?period=year` | 1.9 KB | 20–29 ms |
+
+From the browser, each daily page takes 0.4–2 s. The table shows only the newest day groups on
+screen.
+
+**Request:**
+
+1. **A slim session entry on the daily list:** `id`, `amount`, `status`, `record_count`,
+   `milker_name`, `recorded_by_name`, `recorded_by_is_milker`, `recorded_via`, `timestamp`,
+   `verified_at`, `verified_by_name` (BR-047). Leave out what the day already carries (`bucket`,
+   cow fields, averages) and what the list doesn't show (`anomaly_detected`, `is_saleable`, ids of
+   people).
+2. **Pages that stay fast for a whole year:** check `daily_page`'s per-page cost (the
+   `milk_row_context` work per page) on a farm with a year of data.
+
+**Until it is sent:** the frontend reads the same pages as today. Whether it should load only the
+visible window (newest month first, older months on demand, with the group totals giving every
+header) is a separate frontend decision.

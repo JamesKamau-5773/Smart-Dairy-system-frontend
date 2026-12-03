@@ -38,6 +38,10 @@ export const QUERY_KEYS = {
   LEDGER_SUMMARY: (tenantId, farmId) => [tenantId, farmId, 'ledger_summary'],
   LEDGER_GROUP_TOTALS: (tenantId, farmId) => [tenantId, farmId, 'ledger_group_totals'],
   YIELD_ROWS: (tenantId, farmId) => ['production-yield-rows', tenantId, farmId],
+  // Under YIELD_ROWS, so a save refetches them: the cow-day lists (one entry per params) and the
+  // status counts (the yield list's `summary`).
+  YIELD_DAILY: (tenantId, farmId) => ['production-yield-rows', tenantId, farmId, 'daily'],
+  YIELD_TOTALS: (tenantId, farmId) => ['production-yield-rows', tenantId, farmId, 'totals'],
   PRODUCTION_PERIOD_SUMMARY: (tenantId, farmId) => [tenantId, farmId, 'production_period_summary'],
   PRODUCTION_GROUP_TOTALS: (tenantId, farmId) => [tenantId, farmId, 'production_group_totals'],
 };
@@ -97,8 +101,10 @@ export function QueryProvider({ children }) {
     const onOnline = () => {
       offlineQueue.flush()
         .then((result) => {
-          // Saved-offline changes are now on the server; refresh lists so they appear as real rows.
-          if (result?.synced > 0) queryClient.invalidateQueries();
+          // The server answered queued changes: refresh lists so they show its state. Saved ones
+          // appear as real rows; a held or refused one no longer shows as done (e.g. a verify
+          // shown ahead of its answer goes back to the server's status).
+          if (result?.synced > 0 || result?.refused > 0) queryClient.invalidateQueries();
         })
         .catch((e) => console.warn('offlineQueue flush failed', e));
     };

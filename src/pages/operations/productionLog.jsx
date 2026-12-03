@@ -26,12 +26,13 @@ import ToolbarDateRange from "../../components/data/ToolbarDateRange";
 import { productionGroupConfig } from "../../components/periods/periodConfigs";
 import { useInvalidateProduction } from "../../hooks/usePeriodTotals";
 import { useProductionData } from "../../hooks/useProductionData";
+import { useVerifyMilkRecord } from "../../hooks/useVerifyMilkRecord";
 import { formatLitres } from "../../lib/numberFormat";
 import { formatDayLabel } from "../../lib/dateFormat";
 import toast from "react-hot-toast";
 import { productionCopy as copy, sessionLabel } from "../../i18n/production";
 import { formatCowIdentity } from "../../lib/cowIdentity";
-import { formatFarmTime, todayLocalIso, toLocalIsoDate } from '../../lib/localDate';
+import { formatFarmTime, todayLocalIso } from '../../lib/localDate';
 import { normalizeDailyYieldRow, recordedSessions, sessionColumns, vsAverage } from '../../lib/milkRecords';
 import { farmMilkingSessions, MILKING_SESSIONS } from '../../lib/milkingSessions';
 import { enumLabel } from '../../lib/enumLabel';
@@ -39,7 +40,7 @@ import MilkRecordRow from '../../components/operations/milkLog/MilkRecordRow';
 import MilkRecordSheet from '../../components/operations/milkLog/MilkRecordSheet';
 import { reportError } from '../../lib/telemetry';
 import { PRODUCTION_SESSIONS, useProductionFilters } from '../../hooks/useProductionFilters';
-import { cowLabel, cowLabelText, milkHistoryPath, milkLogColumns, milkLogDetails, SessionLitres, sessionPeople } from '../../components/operations/milkLog/milkLogColumns';
+import { cowLabel, cowLabelText, farmMomentText, milkHistoryPath, milkLogColumns, milkLogDetails, SessionLitres, sessionPeople } from '../../components/operations/milkLog/milkLogColumns';
 
 function isDevEnvironment() {
   return Boolean(import.meta.env?.DEV);
@@ -74,6 +75,7 @@ export default function YieldLog() {
   const can = useCan();
   const canVerify = can(CAPABILITY.PRODUCTION_YIELD_VERIFY);
   const invalidateProduction = useInvalidateProduction();
+  const { verify, isVerifying } = useVerifyMilkRecord();
   const queryClient = useQueryClient();
   const [showFastLog, setShowFastLog] = useState(false);
   const [showCalfMilkFeed, setShowCalfMilkFeed] = useState(false);
@@ -243,31 +245,25 @@ export default function YieldLog() {
     }
   };
 
-  const handleVerifyEntry = async (row) => {
-    try {
-      await productionApi.verifyYield(row.id);
-      handleFastLogSaved(row.animalRefId);
-    } catch (error) {
-      reportError(error, { where: 'productionLog.verify' });
-      toast.error(getApiErrorMessage(error, copy.verifyFailed));
-    }
-  };
-
   // Each recorded session's actions, with the session in the label ("Verify Morning"), then the
   // cow's milk history. The same handlers and permission check on the table and the phone sheet.
   const sessionActions = (record, name) => {
     const session = sessionLabel(name);
     return {
-      verify: canVerify && record.status !== 'Verified' ? { key: `verify-${name}`, label: copy.verifySession(session), run: () => handleVerifyEntry(record) } : null,
+      verify: canVerify && record.status !== 'Verified' ? { key: `verify-${name}`, label: copy.verifySession(session), run: () => verify(record) } : null,
       edit: { key: `edit-${name}`, label: copy.editSession(session), run: () => openEditLog(record) },
       remove: { key: `delete-${name}`, label: copy.deleteSession(session), run: () => handleDeleteFromTable(record) },
     };
   };
 
+  // A cow-day with a session being verified is busy until the server's answer and day are back.
+  const isRowBusy = (row) => recordedSessions(row, sessionOrder).some(([, record]) => isVerifying(record.id));
+
   const actionsMenu = (row, size = 'h-8 w-8') => (
     <OverflowMenu
       label={copy.actionsFor(cowLabel(row))}
       size={size}
+      disabled={isRowBusy(row)}
       items={[
         ...recordedSessions(row, sessionOrder).flatMap(([name, record]) => {
           const actions = sessionActions(record, name);
@@ -295,6 +291,7 @@ export default function YieldLog() {
       row={row}
       toggleColumnId="lead"
       toggleLabel={copy.detailsFor(cowLabel(row))}
+      busy={isRowBusy(row)}
       className={ROW_CLASS}
       detailsClassName={DETAILS_CLASS}
     />
@@ -335,6 +332,7 @@ export default function YieldLog() {
           sessions: meta,
           status: exception,
         })}
+        busy={isRowBusy(row)}
         onOpen={() => setSheetRecordId(row.id)}
       />
     );
@@ -359,7 +357,6 @@ export default function YieldLog() {
       sections: recordedSessions(row, sessionOrder).map(([name, record]) => {
         const actions = sessionActions(record, name);
         const people = sessionPeople(record);
-        const recordedAtDay = record.recordedAt ? toLocalIsoDate(record.recordedAt) : null;
         const close = (run) => () => { closeSheet(); run(); };
         return {
           key: name,
@@ -370,7 +367,9 @@ export default function YieldLog() {
             { key: 'milkedBy', label: phoneCopy.milkedBy, value: people.milkedBy },
             { key: 'recordedBy', label: phoneCopy.recordedBy, value: people.recordedBy },
             // TODO(BR-029): shown once the backend sends `recorded_at`.
-            record.recordedAt && { key: 'recordedAt', label: phoneCopy.recordedAt, value: [formatDayLabel(recordedAtDay, { withYear: true }), formatFarmTime(record.recordedAt)].filter(Boolean).join(' · ') },
+            record.recordedAt && { key: 'recordedAt', label: phoneCopy.recordedAt, value: farmMomentText(record.recordedAt) },
+            // From the server's answer only; who verified it follows BR-047.
+            record.verifiedAt && { key: 'verifiedAt', label: phoneCopy.verifiedAt, value: farmMomentText(record.verifiedAt) },
           ].filter(Boolean),
           actions: [
             { key: actions.edit.key, label: actions.edit.label, onClick: close(actions.edit.run), primary: true },

@@ -41,7 +41,7 @@ export default function CommandCenter() {
   // All-time totals for the welcome checklist and milk milestones, from the backend. Keyed under
   // the milk rows, so every milk save refreshes it.
   const yieldTotalsQuery = useQuery({
-    queryKey: [...QUERY_KEYS.YIELD_ROWS(tenantId, farmId), 'totals'],
+    queryKey: QUERY_KEYS.YIELD_TOTALS(tenantId, farmId),
     queryFn: () => productionApi.yieldTotals(),
     enabled: !!farmId,
   });
