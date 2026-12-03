@@ -81,7 +81,7 @@ describe('subscription and demo error messages', () => {
   it.each([
     [402, 'SUBSCRIPTION_READ_ONLY', /subscription has ended, so its records can be viewed but not changed/],
     [403, 'SUBSCRIPTION_NOT_STARTED', /starts when the owner verifies their phone number/],
-    [403, 'DEMO_READ_ONLY', /This is a demo\. Create a free farm/],
+    [403, 'DEMO_READ_ONLY', /This is a demo\. Create your farm/],
     [403, 'DEMO_FEATURE_UNAVAILABLE', /isn’t available in the demo/],
   ])('%s %s → a clear message', (status, code, expected) => {
     expect(getPlanErrorMessage(refusal(status, code))).toMatch(expected);

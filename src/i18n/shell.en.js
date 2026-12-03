@@ -1,5 +1,6 @@
 // The raw English labels: this file is the English source, so it must not follow the language.
 import { labelsCopy as LABELS } from './labels.en';
+import { SIGN_UP } from './signUp';
 
 /**
  * Text for the signed-in app shell: header, menu, bottom navigation, connection banner and the
@@ -182,11 +183,11 @@ export const shellCopy = {
     // `time` is "12 min" or, in the last minutes, "4:59".
     endsIn: (time) => `Demo ends in ${time}`,
     minutes: (count) => `${count} min`,
-    endingSoon: (minutes) => `Your demo ends in ${minutes === 1 ? '1 minute' : `${minutes} minutes`}. Create a free farm to keep your own records.`,
-    createFarm: 'Create your farm',
+    endingSoon: (minutes) => `Your demo ends in ${minutes === 1 ? '1 minute' : `${minutes} minutes`}. ${SIGN_UP.en.label} to keep your own records.`,
+    createFarm: SIGN_UP.en.label,
     logIn: 'Log in',
     expiredTitle: 'Your demo has ended',
-    expiredMessage: 'Demo sessions are short. Start the demo again, or create your own free farm to keep your records.',
+    expiredMessage: `Demo sessions are short. Start the demo again, or ${SIGN_UP.en.inSentence} to keep your records.`,
     restart: 'Restart demo',
     restarting: 'Starting…',
     backHome: 'Back to home',

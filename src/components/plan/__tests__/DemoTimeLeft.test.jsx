@@ -53,7 +53,7 @@ describe('demo time left', () => {
 
     tick(3_000);
     expect(screen.getByText('Demo ends in 4:59')).toBeTruthy();
-    expect(await screen.findByText('Your demo ends in 5 minutes. Create a free farm to keep your own records.')).toBeTruthy();
+    expect(await screen.findByText('Your demo ends in 5 minutes. Create your farm to keep your own records.')).toBeTruthy();
 
     tick(60_000);
     expect(screen.getByText('Demo ends in 3:59')).toBeTruthy();

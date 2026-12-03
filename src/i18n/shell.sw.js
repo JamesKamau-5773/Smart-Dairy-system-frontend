@@ -1,3 +1,4 @@
+import { SIGN_UP } from './signUp';
 /**
  * Kiswahili for the app shell. Same keys as shell.en.js; anything missing falls back to English.
  * Lines marked REVIEW need checking by a native speaker before release.
@@ -176,11 +177,11 @@ export const shellCopy = {
     banner: 'Unatazama shamba la majaribio lenye data za mfano. Mabadiliko hayahifadhiwi.', // REVIEW
     endsIn: (time) => `Majaribio yanaisha baada ya ${time}`, // REVIEW
     minutes: (count) => `dak ${count}`, // REVIEW
-    endingSoon: (minutes) => `Majaribio yako yanaisha baada ya dakika ${minutes}. Fungua shamba lako bure ili kuhifadhi rekodi zako.`, // REVIEW
-    createFarm: 'Fungua shamba lako bure', // REVIEW
+    endingSoon: (minutes) => `Majaribio yako yanaisha baada ya dakika ${minutes}. ${SIGN_UP.sw.label} ili kuhifadhi rekodi zako.`, // REVIEW
+    createFarm: SIGN_UP.sw.label, // REVIEW
     logIn: 'Ingia',
     expiredTitle: 'Muda wa shamba la majaribio umeisha', // REVIEW
-    expiredMessage: 'Vipindi vya majaribio ni vifupi. Anzisha majaribio tena, au fungua shamba lako bure ili kuhifadhi rekodi zako.', // REVIEW
+    expiredMessage: `Vipindi vya majaribio ni vifupi. Anzisha majaribio tena, au ${SIGN_UP.sw.inSentence} ili kuhifadhi rekodi zako.`, // REVIEW
     restart: 'Anzisha majaribio tena', // REVIEW
     restarting: 'Inaanzisha…', // REVIEW
     backHome: 'Rudi mwanzo', // REVIEW

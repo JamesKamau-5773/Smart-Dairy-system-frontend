@@ -47,7 +47,7 @@ describe('demo refusals', () => {
     renderShell();
     await act(() => requestRefusedWith(403, { code: 'DEMO_READ_ONLY', error: 'raw backend text', demo: true }));
 
-    expect(await screen.findByText('This is a demo. Create a free farm to save your own records.')).toBeTruthy();
+    expect(await screen.findByText('This is a demo. Create your farm to save your own records.')).toBeTruthy();
     expect(screen.queryByText('raw backend text')).toBeNull();
 
     // Several refusals at once still show a single prompt.
@@ -58,7 +58,7 @@ describe('demo refusals', () => {
   it('explains features the demo leaves out (DEMO_FEATURE_UNAVAILABLE)', async () => {
     renderShell();
     await act(() => requestRefusedWith(403, { code: 'DEMO_FEATURE_UNAVAILABLE' }));
-    expect(await screen.findByText('This isn’t available in the demo. Create a free farm to use it.')).toBeTruthy();
+    expect(await screen.findByText('This isn’t available in the demo. Create your farm to use it.')).toBeTruthy();
   });
 
   it('ignores other refusals', async () => {
