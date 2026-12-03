@@ -54,6 +54,19 @@ html.js [data-showcase-panel]:not([data-active]) {
   display: none;
 }
 
+/* Phone menu (siteMenu.js): without JavaScript the Menu button is hidden and the menu shows
+ * open under the header, so its links stay reachable. */
+html:not(.js) [data-menu-toggle] {
+  display: none;
+}
+
+@media not all and (min-width: theme('screens.md')) {
+  html:not(.js) [data-site-menu] {
+    display: block;
+    position: static;
+  }
+}
+
 /* Motion runs only when the visitor has not asked for less. */
 @keyframes landing-rise {
   from { opacity: 0; transform: translateY(28px); }

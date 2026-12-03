@@ -28,5 +28,16 @@ export const farmToday = (now = new Date()) => new Intl.DateTimeFormat('en-CA', 
 /** Whether the founding offer is open on `today` (YYYY-MM-DD): an end date is set and not past. */
 export const foundingOfferOpen = (founding = PRICING.founding, today = farmToday()) => Boolean(founding.endsOn) && today <= founding.endsOn;
 
+/**
+ * The free trial a new farm is offered on `today`: the founding offer's days while it is open,
+ * otherwise the standard trial. The pricing page reads it; everywhere else (the hero's price line,
+ * the trial button, the FAQ) shows the standard PRICING.trialDays.
+ * @returns {{ days: number, foundingOpen: boolean }}
+ */
+export const activeTrial = (prices = PRICING, today = farmToday()) => {
+  const foundingOpen = foundingOfferOpen(prices.founding, today);
+  return { days: foundingOpen ? prices.founding.freeDays : prices.trialDays, foundingOpen };
+};
+
 /** The primary call to action's label in a language's site copy. */
 export const ctaLabel = (siteCopy, live) => (subscriptionsLive(live) ? siteCopy.cta.trial(PRICING.trialDays) : siteCopy.cta.create);

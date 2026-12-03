@@ -7,7 +7,7 @@ import { llmsTxt, robotsTxt, sitemapXml } from '../crawlerFiles.js';
 import { buildJsonLd } from '../jsonLd.js';
 import { PAGES, allVersions, sitePages } from '../pages.js';
 import { renderDocument } from '../renderDocument.js';
-import { ctaLabel, farmToday, formatKes, foundingOfferOpen, subscriptionsLive, tierFigures } from '../subscriptions.js';
+import { activeTrial, ctaLabel, farmToday, formatKes, foundingOfferOpen, subscriptionsLive, tierFigures } from '../subscriptions.js';
 import { siteCopy as siteEn } from '../copy/site.en.js';
 import { siteCopy as siteSw } from '../copy/site.sw.js';
 
@@ -70,6 +70,13 @@ describe('founding offer', () => {
     expect(foundingOfferOpen({ ...founding, endsOn: '' }, '2027-02-28')).toBe(false);
   });
 
+  it('sets the active trial: its days while open, the standard trial otherwise', () => {
+    const prices = { ...PRICING, founding: { ...PRICING.founding, endsOn: '2027-01-31' } };
+    expect(activeTrial(prices, '2027-01-31')).toEqual({ days: 60, foundingOpen: true });
+    expect(activeTrial(prices, '2027-02-01')).toEqual({ days: 30, foundingOpen: false });
+    expect(activeTrial(PRICING, '2027-01-31')).toEqual({ days: 30, foundingOpen: false });
+  });
+
   it('counts days in Kenya time', () => {
     expect(farmToday(new Date('2026-11-30T21:30:00Z'))).toBe('2026-12-01');
     expect(farmToday(new Date('2026-11-30T20:59:00Z'))).toBe('2026-11-30');
@@ -77,19 +84,26 @@ describe('founding offer', () => {
 });
 
 describe('home page by the flag', () => {
-  it('shows the note under the hero buttons and the price line in the closing section only while live', () => {
+  it('shows the price line under the hero buttons only while live', () => {
     const off = render(false);
     const on = render(true);
-    expect(off).not.toContain('No card or M-Pesa needed to start.');
-    expect(on).toContain('>No card or M-Pesa needed to start. English and Kiswahili.</p>');
-    expect(off).not.toContain('price of a litre');
-    expect(region(on, 'id="cta-title"', '</section>')).toContain('Run your dairy like a business, from about the price of a litre of milk a day.');
+    expect(off).not.toContain('Plans from KES');
+    expect(on).toContain('>Plans from KES 1,500/month. Try it free for 30 days, full access.</p>');
+    expect(off).toContain('>Trusted by commercial dairy farms across Nakuru and Kiambu.</p>');
   });
 
-  it('keeps the price line off the other pages', () => {
-    const milkRecords = PAGES.find((page) => page.id === 'milkRecords');
-    const html = renderDocument(template, pageContent(milkRecords, 'en', { subscriptionsLive: true }), { year: 2026 });
-    expect(html).not.toContain('price of a litre');
+  it('closes on the same headline and line with the flag on or off', () => {
+    const closing = (live) => {
+      const { title, intro } = pageContent(home, 'en', { subscriptionsLive: live }).closingCta;
+      return { title, intro };
+    };
+    expect(closing(true)).toEqual(closing(false));
+    expect(closing(true)).toEqual({ title: siteEn.closingCta.title, intro: siteEn.closingCta.intro });
+    for (const html of [render(false), render(true)]) {
+      const section = region(html, 'id="cta-title"', '</section>');
+      expect(section).toContain('>Run your farm like the business it is.</h2>');
+      expect(section).toContain('>A notebook can’t tell you which cow is costing you money. Record tomorrow morning’s milking on Maziwa Smart and run your farm on records, not memory.</p>');
+    }
   });
 });
 
@@ -149,6 +163,27 @@ describe('pricing page', () => {
     expect(renderPricing(true)).not.toContain('Founding farmers');
   });
 
+  it('keeps the hero on the standard trial days, with the founding offer open or closed', () => {
+    const prices = { ...PRICING, founding: { ...PRICING.founding, endsOn: '2027-01-31' } };
+    const heroDays = (today) => Number(renderDocument(template, pageContent(home, 'en', { subscriptionsLive: true, prices, today }), { year: 2026 })
+      .match(/Try it free for (\d+) days, full access\./)[1]);
+    expect(renderPricing(true, { prices, today: '2027-01-31' })).toContain('Get 60 days free');
+    expect(heroDays('2027-01-31')).toBe(PRICING.trialDays);
+    expect(heroDays('2027-02-01')).toBe(PRICING.trialDays);
+  });
+
+  it('takes the trial days in the button, the FAQ answer and the terms from PRICING', () => {
+    const days = PRICING.trialDays;
+    expect(homeWith(true)).toContain(`>Start your ${days}-day free trial</a>`);
+    expect(homeWith(true)).toContain(`No. You get ${days} days free, with no card or M-Pesa needed.`);
+    expect(renderPricing(true)).toContain(`Start with ${days} days free. No card or M-Pesa needed.`);
+    // Not typed into the copy: other trial days flow through to the FAQ answer and the terms.
+    const prices = { ...PRICING, trialDays: 21 };
+    expect(renderDocument(template, pageContent(home, 'en', { subscriptionsLive: true, prices }), { year: 2026 })).toContain('No. You get 21 days free,');
+    expect(renderPricing(true, { prices })).toContain('Start with 21 days free.');
+    expect(siteEn.cta.trial(21)).toBe('Start your 21-day free trial');
+  });
+
   it('lists the tiers as KES offers in its JSON-LD', () => {
     const node = buildJsonLd(pageContent(pricing(true), 'en', { subscriptionsLive: true }))['@graph'].find((item) => item['@type'] === 'SoftwareApplication');
     expect(node.offers).toEqual([
@@ -165,15 +200,15 @@ describe('FAQ by the flag', () => {
   it('leaves the cost and payment answers out while not live', () => {
     expect(questions(false)).toEqual([
       'Does it work without network?', 'Is it in Kiswahili?', 'Can my workers use it?', 'Is my farm’s data private?',
-      'What is Maziwa Smart?', 'Can I try it before I sign up?', 'Do I need a computer?', 'Can I give buyers a receipt?',
+      'Can I use these records to apply for a bank or SACCO loan?', 'What is Maziwa Smart?', 'Can I try it before I sign up?', 'Do I need a computer?', 'Can I give buyers a receipt?',
     ]);
     expect(jsonLdFaq(false).mainEntity.map((item) => item.name)).toEqual(questions(false));
-    expect(llmsTxt({ subscriptionsLive: false })).toContain('8 questions and answers');
+    expect(llmsTxt({ subscriptionsLive: false })).toContain('9 questions and answers');
   });
 
   it('adds them after the first four once live, with prices from PRICING, in the page and its JSON-LD', () => {
     expect(questions(true).slice(4, 8)).toEqual(COST);
-    expect(questions(true)).toHaveLength(12);
+    expect(questions(true)).toHaveLength(13);
     const answers = Object.fromEntries(pageContent(home, 'en', { subscriptionsLive: true }).faq.items.map((item) => [item.q, item.a]));
     expect(answers['How much does it cost?']).toBe('It depends on your herd: KES 1,500, 2,500 or 4,000 a month for small, growing and large herds. Every feature is included.');
     expect(answers['Do I need to pay to start?']).toBe('No. You get 30 days free, with no card or M-Pesa needed.');
@@ -182,7 +217,7 @@ describe('FAQ by the flag', () => {
       const shown = pageContent(home, locale, { subscriptionsLive: true }).faq.items;
       expect(jsonLdFaq(true, locale).mainEntity.map((item) => [item.name, item.acceptedAnswer.text])).toEqual(shown.map(({ q, a }) => [q, a]));
     }
-    expect(llmsTxt({ subscriptionsLive: true })).toContain('12 questions and answers');
+    expect(llmsTxt({ subscriptionsLive: true })).toContain('13 questions and answers');
   });
 });
 
