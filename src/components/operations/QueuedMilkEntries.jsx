@@ -8,7 +8,7 @@ import { formatCowIdentity } from '../../lib/cowIdentity';
 import { formatDate } from '../../lib/herdUtils';
 import { productionCopy, sessionLabel } from '../../i18n/production';
 import { toQueuedMilkRows } from '../../lib/queuedMilkRows';
-import { forFarmOwner } from '../../lib/subscription';
+import { forHoldReleaser } from '../../lib/subscription';
 import { useAuth } from '../../contexts/AuthContext';
 import { commonCopy } from '../../i18n/common';
 
@@ -17,10 +17,10 @@ export default function QueuedMilkEntries() {
   const { tenantId, farmId } = useTenant();
   const { entries, online, flushing } = useOfflineQueue();
   const currentUser = useAuth()?.currentUser;
-  // A held row's badge by its reason; the owner's words for NOT_STARTED when the backend names them.
+  // A held row's badge by its reason; the words for the user who can release it, where there are some.
   const heldBadge = (reason) => {
     const held = reason ? commonCopy.queue.held[reason] : null;
-    return held ? forFarmOwner(currentUser, held.badgeOwner, held.badge) : null;
+    return held ? forHoldReleaser(currentUser, reason, held.badgeCanAct, held.badge) : null;
   };
   const hasQueuedMilk = entries.some((entry) => /\/production\/yield$/.test(entry.request?.url || ''));
 

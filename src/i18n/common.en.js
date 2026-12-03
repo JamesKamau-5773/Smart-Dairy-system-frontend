@@ -96,9 +96,10 @@ export const commonCopy = {
     // A change held on this phone, by why it waits (HOLD_REASON): a short badge and a sentence.
     held: {
       SIGN_IN: { badge: 'Sign in to save', detail: 'Not sent yet: sign in again and it is sent.' },
-      // `badgeOwner` for the farm's owner (account_flags.is_farm_owner), `badge` for everyone else.
-      SUBSCRIPTION_NOT_STARTED: { badge: 'Waiting for the farm owner to verify their phone.', badgeOwner: 'Verify your phone to save it.', detail: 'Not sent yet: it is sent once the farm owner’s phone number is verified.' },
-      SUBSCRIPTION_READ_ONLY: { badge: 'Waiting for renewal', detail: 'Not sent yet: it is sent once the farm’s subscription is renewed.' },
+      // `badgeCanAct` for the user who can release the hold (lib/subscription.js forHoldReleaser:
+      // the owner for NOT_STARTED, subscription.pay for READ_ONLY), `badge` for everyone else.
+      SUBSCRIPTION_NOT_STARTED: { badge: 'Waiting for the farm owner to verify their phone.', badgeCanAct: 'Verify your phone to save it.', detail: 'Not sent yet: it is sent once the farm owner’s phone number is verified.' },
+      SUBSCRIPTION_READ_ONLY: { badge: 'Waiting for the farm to be renewed', badgeCanAct: 'Renew to save', detail: 'Not sent yet: it is sent once the farm’s subscription is renewed.' },
     },
     rejected: (detail) => `This change wasn’t accepted. ${detail} Correct the details on the right page, then remove this saved copy if you no longer need it.`,
     removeQuestion: 'Remove this unsent change?',

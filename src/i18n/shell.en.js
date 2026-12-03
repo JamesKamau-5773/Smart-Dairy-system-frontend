@@ -120,11 +120,14 @@ export const shellCopy = {
         ? '1 saved change is kept on this phone until the farm’s subscription is renewed.'
         : `${count} saved changes are kept on this phone until the farm’s subscription is renewed.`),
     },
-    // The farm's owner (account_flags.is_farm_owner) gets these instead, where there is one.
-    heldOwner: {
+    // The user who can release the hold (forHoldReleaser) gets these instead, where there is one.
+    heldCanAct: {
       SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
         ? '1 saved change is kept on this phone. Verify your phone to save it.'
         : `${count} saved changes are kept on this phone. Verify your phone to save them.`),
+      SUBSCRIPTION_READ_ONLY: (count) => (count === 1
+        ? '1 saved change is kept on this phone. Renew the subscription to save it.'
+        : `${count} saved changes are kept on this phone. Renew the subscription to save them.`),
     },
     review: 'Review',
   },

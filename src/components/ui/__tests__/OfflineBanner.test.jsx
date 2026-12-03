@@ -74,6 +74,31 @@ describe('OfflineBanner', () => {
     await update({ ...entry, status: 'HELD', heldFor: 'SUBSCRIPTION_NOT_STARTED', lastError: { status: 403, code: 'SUBSCRIPTION_NOT_STARTED' } });
   };
 
+  const holdReadOnly = async () => {
+    const id = await offlineQueue.enqueue({ cowId: 'C-1', volume: 4, session: 'morning', milkingDate: '2026-06-02' });
+    const [entry] = (await offlineQueue.getAll()).filter((item) => item.id === id);
+    const { update } = await import('../../../lib/offlineMutationStore');
+    await update({ ...entry, status: 'HELD', heldFor: 'SUBSCRIPTION_READ_ONLY', lastError: { status: 402, code: 'SUBSCRIPTION_READ_ONLY' } });
+  };
+
+  it('asks whoever has subscription.pay to renew for a change held for READ_ONLY', async () => {
+    auth.currentUser = { id: 7, account_flags: { is_farm_owner: false }, capabilities: ['subscription.pay'] };
+    await holdReadOnly();
+
+    render(<OfflineBanner />);
+    expect(await screen.findByText(/1 saved change is kept on this phone\. Renew the subscription to save it\./)).toBeTruthy();
+    expect(screen.queryByText(/needs your attention/)).toBeNull();
+  });
+
+  it('tells staff without subscription.pay a READ_ONLY change waits for the renewal, even the named owner', async () => {
+    auth.currentUser = { id: 8, role: 'FARMER', account_flags: { is_farm_owner: true }, capabilities: [] };
+    await holdReadOnly();
+
+    render(<OfflineBanner />);
+    expect(await screen.findByText(/1 saved change is kept on this phone until the farm’s subscription is renewed\./)).toBeTruthy();
+    expect(screen.queryByText(/Renew the subscription to save/)).toBeNull();
+  });
+
   it('asks the owner to verify their phone for a change held for NOT_STARTED, never needing attention', async () => {
     auth.currentUser = { id: 7, account_flags: { is_farm_owner: true } };
     await holdNotStarted();

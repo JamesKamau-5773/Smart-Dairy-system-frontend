@@ -51,9 +51,6 @@ export const isFarmWritable = (user) => !getSubscriptionState(user).viewOnly;
  */
 export const isFarmOwner = (user) => getAccountFlags(user).is_farm_owner === true;
 
-/** The owner's words when the backend names this user the owner and there are some, else `text`. */
-export const forFarmOwner = (user, ownerText, text) => (isFarmOwner(user) && ownerText != null ? ownerText : text);
-
 /**
  * What the NOT_STARTED banner asks of this user, or null when the farm is not NOT_STARTED:
  * 'verify_phone' for the farm's owner (the backend's `account_flags.is_farm_owner`, BR-045), whose
@@ -105,3 +102,18 @@ export function subscriptionNotice(user) {
       return null;
   }
 }
+
+// Who can release a change held for the farm's subscription (the hold reasons are the backend's
+// refusal codes, SUBSCRIPTION_REFUSALS): the owner, by verifying their phone (NOT_STARTED); whoever
+// may pay, by renewing (READ_ONLY). Nobody, for any other reason.
+const RELEASED_BY = Object.freeze({
+  SUBSCRIPTION_NOT_STARTED: isFarmOwner,
+  SUBSCRIPTION_READ_ONLY: canPayForFarm,
+});
+
+/** True when this user is the one who can release a change held for `reason`. */
+export const canReleaseHold = (user, reason) => RELEASED_BY[reason]?.(user) === true;
+
+/** `canActText` when this user can release a change held for `reason` and there is such text, else `text`. */
+export const forHoldReleaser = (user, reason, canActText, text) => (
+  canReleaseHold(user, reason) && canActText != null ? canActText : text);

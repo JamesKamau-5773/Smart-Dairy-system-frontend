@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canPayForFarm, forFarmOwner, getSubscriptionState, isFarmOwner, isFarmWritable, notStartedPrompt, subscriptionNotice,
+  canPayForFarm, canReleaseHold, forHoldReleaser, getSubscriptionState, isFarmOwner, isFarmWritable, notStartedPrompt, subscriptionNotice,
   SUBSCRIPTION_REFUSALS, TRIAL_PROMINENT_DAYS,
 } from '../subscription';
 
@@ -59,7 +59,7 @@ describe('notStartedPrompt', () => {
   });
 });
 
-describe('isFarmOwner and forFarmOwner', () => {
+describe('isFarmOwner', () => {
   it('is the owner only when the backend says so', () => {
     expect(isFarmOwner({ account_flags: { is_farm_owner: true } })).toBe(true);
     expect(isFarmOwner({ account_flags: { is_farm_owner: false } })).toBe(false);
@@ -67,11 +67,35 @@ describe('isFarmOwner and forFarmOwner', () => {
     expect(isFarmOwner(null)).toBe(false);
   });
 
-  it('picks the owner words for the owner, the shared words otherwise or when there are none', () => {
-    const owner = { account_flags: { is_farm_owner: true } };
-    expect(forFarmOwner(owner, 'mine', 'shared')).toBe('mine');
-    expect(forFarmOwner(owner, undefined, 'shared')).toBe('shared');
-    expect(forFarmOwner({ account_flags: {} }, 'mine', 'shared')).toBe('shared');
+});
+
+describe('canReleaseHold and forHoldReleaser', () => {
+  const owner = { account_flags: { is_farm_owner: true }, capabilities: [] };
+  const payer = { account_flags: { is_farm_owner: false }, capabilities: ['subscription.pay'] };
+  const staff = { role: 'FARMER', account_flags: {}, capabilities: [] };
+
+  it('NOT_STARTED is released by the owner the backend names', () => {
+    expect(canReleaseHold(owner, 'SUBSCRIPTION_NOT_STARTED')).toBe(true);
+    expect(canReleaseHold(payer, 'SUBSCRIPTION_NOT_STARTED')).toBe(false);
+    expect(canReleaseHold(staff, 'SUBSCRIPTION_NOT_STARTED')).toBe(false);
+  });
+
+  it('READ_ONLY is released by whoever has subscription.pay, never by role', () => {
+    expect(canReleaseHold(payer, 'SUBSCRIPTION_READ_ONLY')).toBe(true);
+    expect(canReleaseHold(owner, 'SUBSCRIPTION_READ_ONLY')).toBe(false);
+    expect(canReleaseHold(staff, 'SUBSCRIPTION_READ_ONLY')).toBe(false);
+  });
+
+  it('nobody releases a sign-in hold or an unknown reason', () => {
+    expect(canReleaseHold(owner, 'SIGN_IN')).toBe(false);
+    expect(canReleaseHold(payer, 'SOMETHING_ELSE')).toBe(false);
+    expect(canReleaseHold(payer, null)).toBe(false);
+  });
+
+  it('picks the can-act words for the releaser, the shared words otherwise or when there are none', () => {
+    expect(forHoldReleaser(payer, 'SUBSCRIPTION_READ_ONLY', 'mine', 'shared')).toBe('mine');
+    expect(forHoldReleaser(payer, 'SUBSCRIPTION_READ_ONLY', undefined, 'shared')).toBe('shared');
+    expect(forHoldReleaser(staff, 'SUBSCRIPTION_READ_ONLY', 'mine', 'shared')).toBe('shared');
   });
 });
 

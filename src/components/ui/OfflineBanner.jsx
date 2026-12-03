@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, CloudOff, Loader2 } from 'lucide-react';
 import { useOfflineQueue } from '../../hooks/useOfflineQueue';
 import { HOLD_REASON } from '../../lib/offlineMutationStore';
-import { forFarmOwner } from '../../lib/subscription';
+import { forHoldReleaser } from '../../lib/subscription';
 import { useAuth } from '../../contexts/AuthContext';
 import OfflineQueueInspector from './OfflineQueueInspector';
 import { shellCopy } from '../../i18n/shell';
@@ -40,7 +40,7 @@ export default function OfflineBanner() {
   } else if (heldFor) {
     tone = 'border-warning-500/40 bg-warning-50 text-ink';
     Icon = CloudOff;
-    message = forFarmOwner(currentUser, copy.heldOwner[heldFor], copy.held[heldFor])(heldCounts[heldFor]);
+    message = forHoldReleaser(currentUser, heldFor, copy.heldCanAct[heldFor], copy.held[heldFor])(heldCounts[heldFor]);
   } else if (pendingCount > 0) {
     tone = 'border-brand-200 bg-brand-50 text-brand-900';
     Icon = Loader2;
