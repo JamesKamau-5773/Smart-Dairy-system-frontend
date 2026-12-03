@@ -177,4 +177,15 @@ export const breedingCopy = {
     recording: 'Inarekodi...',
     submit: 'Rekodi joto',
   },
+
+  heatsDue: {
+    title: 'Tahadhari za joto', // REVIEW
+    listLabel: 'tahadhari za joto', // REVIEW
+    count: (count) => plural(count, { one: 'Ng’ombe {n}', other: 'Ng’ombe {n}' }),
+    openUntil: (end) => `Yuko kwenye kipindi cha joto sasa, hadi ${end}.`, // REVIEW
+    opensOn: (start, days) => (days === 1 ? `Anatarajiwa kuingia kwenye joto kesho, ${start}.` : `Anatarajiwa kuingia kwenye joto kuanzia ${start}, baada ya siku ${days}.`), // REVIEW
+    none: (days) => `Hakuna ng’ombe anayetarajiwa kuingia kwenye joto katika siku ${days} zijazo.`, // REVIEW
+    logHeat: 'Rekodi joto',
+    openPage: (page) => `Fungua ${page}`, // REVIEW
+  },
 };

@@ -12,6 +12,7 @@ import { ListLoadNotices } from '../components/ui/ListLoadState';
 // Components
 const MilkTrendChart = lazy(() => import('../components/dashboard/MilkTrendChart'));
 import ManagerInboxWidget from '../components/dashboard/ManagerInboxWidget';
+import HeatsDueCard from '../components/dashboard/HeatsDueCard';
 import WelcomeChecklist from '../components/dashboard/WelcomeChecklist';
 import MilestoneBanner from '../components/dashboard/MilestoneBanner';
 import StatCard from '../components/dashboard/StatCard';
@@ -79,8 +80,9 @@ export default function CommandCenter() {
         milkLoaded={yieldTotalsQuery.isSuccess}
       />
 
-      <section>
+      <section className="space-y-8">
         <ManagerInboxWidget />
+        <HeatsDueCard />
       </section>
 
       {daily.isError && (

@@ -1478,6 +1478,18 @@ export const breedingApi = {
   createHeatObservation(payload) {
     return apiClient.post('/v1/breeding/heat-observations', payload).then((response) => toObject(response.data));
   },
+  /**
+   * Heat alerts: cows whose predicted heat window is open or opens within the backend's default
+   * days (`breeding.heats_due.view`, not the breeding page). Items keep the backend's fields:
+   * cow_id, name, tag_number, window_start, window_end, days_until_start, is_open, basis.
+   */
+  heatsDue() {
+    return apiClient.get('/v1/breeding/heats-due').then((response) => {
+      const data = toObject(response.data) ?? {};
+      const items = toArray(data.items);
+      return { asOf: data.as_of ?? null, days: data.days ?? null, count: data.count ?? items.length, items };
+    });
+  },
   listLogs() {
     return apiClient.get('/operations/breeding-logs').then((response) => extractBreedingLogsArray(response.data));
   },

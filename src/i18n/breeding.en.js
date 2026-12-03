@@ -175,4 +175,16 @@ export const breedingCopy = {
     recording: 'Recording...',
     submit: 'Record heat observation',
   },
+
+  // Heat alerts: cows whose predicted heat window is open or opens soon (Farm Task View, dashboard).
+  heatsDue: {
+    title: 'Heat alerts',
+    listLabel: 'heat alerts',
+    count: (count) => plural(count, { one: '{n} cow', other: '{n} cows' }),
+    openUntil: (end) => `In her heat window now, until ${end}.`,
+    opensOn: (start, days) => (days === 1 ? `Heat expected tomorrow, ${start}.` : `Heat expected from ${start}, in ${days} days.`),
+    none: (days) => `No cows expected on heat in the next ${days} days.`,
+    logHeat: 'Log heat',
+    openPage: (page) => `Open ${page}`,
+  },
 };

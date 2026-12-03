@@ -6,6 +6,8 @@
 
 /** Every action name in capabilities.md. */
 export const CAPABILITY = Object.freeze({
+  BREEDING_HEAT_OBSERVATION_CREATE: 'breeding.heat_observation.create',
+  BREEDING_HEATS_DUE_VIEW: 'breeding.heats_due.view',
   FARM_SETTINGS_UPDATE: 'farm.settings.update',
   INVENTORY_ITEM_ARCHIVE: 'inventory.item.archive',
   INVENTORY_ITEM_DATA_FIX: 'inventory.item.data_fix',
@@ -18,9 +20,12 @@ export const CAPABILITY = Object.freeze({
   MILK_HOLD_RECORD: 'milk.hold.record',
   MILK_RELEASE: 'milk.release',
   MILK_TEST_RECORD: 'milk.test.record',
+  NOTIFICATIONS_VIEW: 'notifications.view',
   PRODUCTION_YIELD_VERIFY: 'production.yield.verify',
+  REPORTS_FINANCIAL: 'reports.financial',
   STAFF_ONBOARD: 'staff.onboard',
   STAFF_PASSWORD_RESET: 'staff.password_reset',
+  SUBSCRIPTION_PAY: 'subscription.pay',
   TASKS_COMPLETE: 'tasks.complete',
   UNITS_LIST: 'units.list',
   UNITS_SAVE: 'units.save',

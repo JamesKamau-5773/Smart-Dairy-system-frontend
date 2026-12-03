@@ -11,6 +11,8 @@ export const FARM_HAND_PAGE_ACCESS = Object.freeze(['production', 'tasks', 'herd
 
 /** A single-farm owner (FARMER, every page): every action. */
 export const OWNER_CAPABILITIES = Object.freeze([
+  'breeding.heat_observation.create',
+  'breeding.heats_due.view',
   'farm.settings.update',
   'inventory.item.archive',
   'inventory.item.data_fix',
@@ -23,19 +25,22 @@ export const OWNER_CAPABILITIES = Object.freeze([
   'milk.hold.record',
   'milk.release',
   'milk.test.record',
+  'notifications.view',
   'production.yield.verify',
+  'reports.financial',
   'staff.onboard',
   'staff.password_reset',
+  'subscription.pay',
   'tasks.complete',
   'units.list',
   'units.save',
 ]);
 
-/** A farm hand (production, tasks, herd, feeding): no finance or safety page by default. */
-export const FARM_HAND_CAPABILITIES = Object.freeze(['member_dashboard.view', 'tasks.complete', 'units.list']);
+/** A farm hand (production, tasks, herd, feeding): no finance or safety page by default; heat alerts and heat records by their own gate. */
+export const FARM_HAND_CAPABILITIES = Object.freeze(['breeding.heat_observation.create', 'breeding.heats_due.view', 'member_dashboard.view', 'tasks.complete', 'units.list']);
 
 /** A vet (herd, breeding, medical): releases milk since B9; no safety or feeding page by default. */
-export const VET_CAPABILITIES = Object.freeze(['member_dashboard.view', 'milk.release']);
+export const VET_CAPABILITIES = Object.freeze(['breeding.heat_observation.create', 'breeding.heats_due.view', 'member_dashboard.view', 'milk.release']);
 
 /** A cooperative admin (ADMIN, every page). */
 export const COOP_ADMIN_CAPABILITIES = OWNER_CAPABILITIES;

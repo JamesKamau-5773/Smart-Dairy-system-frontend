@@ -22,6 +22,7 @@ vi.mock('../../lib/backendApi', async (importOriginal) => {
   };
 });
 vi.mock('../../hooks/useTenant', () => ({ useTenant: () => ({ tenantId: 't1', farmId: 'f1' }) }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { id: 1, role: 'FARMER' } }) }));
 vi.mock('../../components/dashboard/MilkTrendChart', () => ({ default: () => null }));
 
 const renderDashboard = () => render(

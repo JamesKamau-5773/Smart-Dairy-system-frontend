@@ -5,7 +5,7 @@ import { useTenant } from '../../hooks/useTenant';
 import { QUERY_KEYS } from '../../providers/QueryProvider';
 import { inventoryApi } from '../../lib/backendApi';
 import { useAuth } from '../../contexts/AuthContext';
-import { Loader2 } from 'lucide-react';
+import { Flame, Loader2 } from 'lucide-react';
 import { convertKgToLocal } from '../../lib/units';
 import { useRoutinePlans } from '../../hooks/useRoutinePlans';
 import { useUnitConversions } from '../../hooks/useUnitConversions';
@@ -15,6 +15,42 @@ import AlertBanner from '../../components/ui/AlertBanner';
 import { reportError } from '../../lib/telemetry';
 import { dashboardCopy } from '../../i18n/dashboard';
 import { shellCopy } from '../../i18n/shell';
+import { breedingCopy } from '../../i18n/breeding';
+import { heatsDueKey, useHeatsDue } from '../../hooks/useHeatsDue';
+import { canLogHeat } from '../../lib/navAccess';
+import { isQueuedOffline, queuedOfflineMessage } from '../../lib/offlinePolicy';
+import { normalizeHerdOption } from '../../lib/breedingUtils';
+import { formatCowIdentity } from '../../lib/cowIdentity';
+import BaseModal from '../../components/ui/BaseModal';
+import HeatDueSummary from '../../components/breeding/HeatDueSummary';
+import { LogHeatObservationForm } from '../../components/forms/breeding';
+
+const ALERT_TONES = {
+  heat: 'bg-accent/20 text-accent-dark',
+  vet: 'bg-danger/10 text-danger',
+};
+
+/** One "Needs attention" card: the alert's icon, its cow (linked to the cow's record), its text and actions. */
+function AttentionCard({ type, icon, cow, cowTo, children, actions }) {
+  return (
+    <div className="card-machined p-5 bg-surface flex flex-col lg:flex-row lg:items-center justify-between gap-5 border-l-4 border-l-brand hover:bg-surface-raised transition-colors ">
+      <div className="flex items-start gap-4 flex-1">
+        <div className={`p-3 rounded-lg flex-shrink-0 ${ALERT_TONES[type] ?? 'bg-ink/10 text-ink-muted'}`}>
+          {icon}
+        </div>
+        <div className="min-w-0">
+          <Link to={cowTo} className="text-body-strong text-brand hover:underline">
+            {cow}
+          </Link>
+          {children}
+        </div>
+      </div>
+      <div className="flex items-center gap-3 lg:flex-col lg:items-end flex-shrink-0">
+        {actions}
+      </div>
+    </div>
+  );
+}
 
 export default function HerdsmanView() {
   const copy = dashboardCopy.herdsman;
@@ -49,6 +85,14 @@ export default function HerdsmanView() {
 
   // Alerts from the farm system (Barn Floor Language)
   const [priorityAlerts, setPriorityAlerts] = useState([]);
+
+  // Heat alerts from the backend, for anyone it gives heat alerts (farm hands included); the
+  // heat alert whose "Log heat" form is open.
+  const { allowed: showHeatAlerts, query: heatsDueQuery } = useHeatsDue();
+  const heatsDueLoadState = getListLoadState(heatsDueQuery);
+  const heatsDue = heatsDueQuery.data?.items ?? [];
+  const activeAlertCount = (heatsDueQuery.data?.count ?? 0) + priorityAlerts.length;
+  const [heatToLog, setHeatToLog] = useState(null);
 
   // Undoable optimistic dismiss for priority alerts: remove from UI immediately, show snackbar,
   // and only persist after the undo window closes.
@@ -95,6 +139,16 @@ export default function HerdsmanView() {
 
   const { currentUser } = useAuth();
   const { tenantId, farmId } = useTenant();
+  const heatCopy = breedingCopy.heatsDue;
+
+  // A logged heat moves the cow's next window on (the backend works it out), so the alerts are
+  // refetched, never changed here. Offline the form's request is queued: say so, and the refetch
+  // waits for the connection.
+  const handleHeatLogged = (observation, message) => {
+    setHeatToLog(null);
+    setSuccessMessage(isQueuedOffline(observation) ? queuedOfflineMessage() : message);
+    queryClient.invalidateQueries({ queryKey: heatsDueKey(tenantId, farmId) });
+  };
 
   const feedTaskMutation = useMutation({
     mutationFn: async (feedTask) => {
@@ -169,14 +223,16 @@ export default function HerdsmanView() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {showHeatAlerts && (
         <div className="rounded-2xl border border-ink/10 bg-surface/90 p-4 ">
           <div>
             <div>
               <p className="text-label text-ink-muted">{copy.activeAlerts}</p>
-              <p className="mt-2 text-stat-value text-ink">{priorityAlerts.length}</p>
+              <p className="mt-2 text-stat-value text-ink">{activeAlertCount}</p>
             </div>
           </div>
         </div>
+        )}
         <div className="rounded-2xl border border-ink/10 bg-surface/90 p-4 ">
           <div>
             <div>
@@ -296,35 +352,51 @@ export default function HerdsmanView() {
         </div>
 
         <div className="space-y-7">
+          {showHeatAlerts && (<>
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-section-title text-brand">
 
     {copy.needsAttention}
             </h2>
             <span className="bg-danger text-white text-badge px-3 py-1.5 rounded-full whitespace-nowrap">
-              {copy.alertCount(priorityAlerts.length)}
+              {copy.alertCount(activeAlertCount)}
             </span>
           </div>
 
           <div className="space-y-5">
+            <ListLoadNotices state={heatsDueLoadState} label={heatCopy.listLabel} error={heatsDueQuery.error} onRetry={heatsDueQuery.refetch} />
+            {heatsDueLoadState === 'loading' && <CardSkeletons rows={2} />}
+            {hasRowsToShow(heatsDueLoadState) && heatsDue.length === 0 && priorityAlerts.length === 0 && (
+              <p className="text-body text-ink-muted">{heatCopy.none(heatsDueQuery.data?.days)}</p>
+            )}
+            {heatsDue.map((item) => (
+              <AttentionCard
+                key={`heat-${item.cow_id}`}
+                type="heat"
+                icon={<Flame size={20} aria-hidden="true" />}
+                cow={formatCowIdentity(item)}
+                cowTo={`/operations/animal/${item.cow_id}`}
+                actions={canLogHeat(currentUser) && (
+                  <button
+                    type="button"
+                    onClick={() => setHeatToLog(item)}
+                    className="flex items-center gap-1.5 text-control text-brand hover:text-brand-dark transition-colors"
+                  >
+                    {heatCopy.logHeat}
+                  </button>
+                )}
+              >
+                <HeatDueSummary item={item} className="text-body text-ink-muted mt-1.5" />
+              </AttentionCard>
+            ))}
             {priorityAlerts.map((alert) => (
-              <div key={alert.id} className="card-machined p-5 bg-surface flex flex-col lg:flex-row lg:items-center justify-between gap-5 border-l-4 border-l-brand hover:bg-surface-raised transition-colors ">
-                <div className="flex items-start gap-4 flex-1">
-                  <div className={`p-3 rounded-lg flex-shrink-0 ${
-                    alert.type === 'heat' ? 'bg-accent/20 text-accent-dark' :
-                    alert.type === 'vet' ? 'bg-danger/10 text-danger' :
-                    'bg-ink/10 text-ink-muted'
-                  }`}>
-                    {alert.icon}
-                  </div>
-                  <div className="min-w-0">
-                    <Link to={`/operations/animal/${alert.cow.split(' ')[0]}`} className="text-body-strong text-brand hover:underline">
-                      {alert.cow}
-                    </Link>
-                    <p className="text-body text-ink-muted mt-1.5">{alert.message}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 lg:flex-col lg:items-end flex-shrink-0">
+              <AttentionCard
+                key={alert.id}
+                type={alert.type}
+                icon={alert.icon}
+                cow={alert.cow}
+                cowTo={`/operations/animal/${alert.cow.split(' ')[0]}`}
+                actions={<>
                   <span className="text-badge text-ink/60 bg-surface-warm px-2.5 py-1 rounded tabular-nums">{alert.time}</span>
                   <button
                     onClick={() => handlePriorityAlertComplete(alert)}
@@ -333,10 +405,13 @@ export default function HerdsmanView() {
                   >
                     {feedTaskMutation.isPending && <Loader2 size={14} className="animate-spin" aria-hidden="true" />} {copy.done}
                   </button>
-                </div>
-              </div>
+                </>}
+              >
+                <p className="text-body text-ink-muted mt-1.5">{alert.message}</p>
+              </AttentionCard>
             ))}
           </div>
+          </>)}
 
           {/* Undo snackbars for pending dismissals */}
           <div className="fixed bottom-6 right-6 z-50 flex w-[min(92vw,420px)] flex-col-reverse gap-3">
@@ -370,6 +445,16 @@ export default function HerdsmanView() {
           </div>
         </div>
       </div>
+
+      <BaseModal closeOnBackdrop isOpen={heatToLog !== null} onClose={() => setHeatToLog(null)} title={breedingCopy.hub.heatTitle}>
+        {heatToLog && (
+          <LogHeatObservationForm
+            herdOptions={[normalizeHerdOption(heatToLog)]}
+            initialCowId={normalizeHerdOption(heatToLog).id}
+            onSuccess={handleHeatLogged}
+          />
+        )}
+      </BaseModal>
 
       {/* Calf creation moved to Herd Registry. */}
     </div>
