@@ -14,7 +14,7 @@ import { staffCopy } from '../../i18n/staff';
 
 /**
  * The role and pages the dialog starts from: the staff member's own role when this user may give
- * it (BR-043), else a farm hand, else the first role offered; their pages, else the role's
+ * it (assignable_staff_roles, BR-044), else a farm hand, else the first role offered; their pages, else the role's
  * defaults (the session's).
  */
 function startingAccess(staff, user) {

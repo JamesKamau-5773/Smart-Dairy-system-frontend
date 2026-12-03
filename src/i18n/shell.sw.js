@@ -107,9 +107,22 @@ export const shellCopy = {
       : `Mabadiliko ${count} yaliyohifadhiwa hayakuweza kutumwa na yanahitaji uangalizi wako.`), // REVIEW
     sending: (count) => `Umerudi mtandaoni. Inatuma ${saved(count)}…`,
     queued: (count) => `Inasubiri kutuma ${saved(count)}…`,
-    signInToSave: (count) => (count === 1
-      ? 'Badiliko 1 lililohifadhiwa linasubiri uingie. Ingia ili lihifadhiwe.'
-      : `Mabadiliko ${count} yaliyohifadhiwa yanasubiri uingie. Ingia ili yahifadhiwe.`), // REVIEW
+    held: {
+      SIGN_IN: (count) => (count === 1
+        ? 'Badiliko 1 lililohifadhiwa linasubiri uingie. Ingia ili lihifadhiwe.'
+        : `Mabadiliko ${count} yaliyohifadhiwa yanasubiri uingie. Ingia ili yahifadhiwe.`), // REVIEW
+      SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
+        ? 'Badiliko 1 lililohifadhiwa limebaki kwenye simu hii. Inasubiri mmiliki wa shamba athibitishe simu yake.'
+        : `Mabadiliko ${count} yaliyohifadhiwa yamebaki kwenye simu hii. Inasubiri mmiliki wa shamba athibitishe simu yake.`), // REVIEW
+      SUBSCRIPTION_READ_ONLY: (count) => (count === 1
+        ? 'Badiliko 1 lililohifadhiwa limebaki kwenye simu hii hadi usajili wa shamba uhuishwe.'
+        : `Mabadiliko ${count} yaliyohifadhiwa yamebaki kwenye simu hii hadi usajili wa shamba uhuishwe.`), // REVIEW
+    },
+    heldOwner: {
+      SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
+        ? 'Badiliko 1 lililohifadhiwa limebaki kwenye simu hii. Thibitisha simu yako ili lihifadhiwe.'
+        : `Mabadiliko ${count} yaliyohifadhiwa yamebaki kwenye simu hii. Thibitisha simu yako ili yahifadhiwe.`), // REVIEW
+    },
     review: 'Angalia',
   },
 
@@ -134,6 +147,12 @@ export const shellCopy = {
     name: 'Maziwa Smart',
     endorsed: 'Maziwa Smart, inayoendeshwa na Jivu Systems', // REVIEW
     home: 'Ukurasa wa mwanzo wa Maziwa Smart', // REVIEW
+  },
+
+  subscription: {
+    notStartedOwner: 'Thibitisha namba yako ya simu ili uanze kutumia shamba lako.', // REVIEW
+    notStartedOwnerAction: 'Thibitisha namba ya simu', // REVIEW
+    notStartedMember: 'Muombe mmiliki wa shamba athibitishe namba yake ya simu.', // REVIEW
   },
 
   demo: {

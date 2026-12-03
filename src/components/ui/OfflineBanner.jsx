@@ -1,14 +1,23 @@
 import { useState } from 'react';
 import { AlertTriangle, CloudOff, Loader2 } from 'lucide-react';
 import { useOfflineQueue } from '../../hooks/useOfflineQueue';
+import { HOLD_REASON } from '../../lib/offlineMutationStore';
+import { forFarmOwner } from '../../lib/subscription';
+import { useAuth } from '../../contexts/AuthContext';
 import OfflineQueueInspector from './OfflineQueueInspector';
 import { shellCopy } from '../../i18n/shell';
 
 const { offline: copy } = shellCopy;
 
+// The held reason the banner names when changes wait for more than one: a sign-in first (nothing
+// is sent without one), then the farm's state.
+const HELD_ORDER = [HOLD_REASON.SIGN_IN, HOLD_REASON.SUBSCRIPTION_NOT_STARTED, HOLD_REASON.SUBSCRIPTION_READ_ONLY];
+
 /** Plain-language connection notice shown above every app page while it matters. */
 export default function OfflineBanner() {
-  const { online, pendingCount, needsAttentionCount, awaitingSignInCount, flushing } = useOfflineQueue();
+  const { online, pendingCount, needsAttentionCount, heldCounts, flushing } = useOfflineQueue();
+  const heldFor = HELD_ORDER.find((reason) => heldCounts[reason] > 0);
+  const currentUser = useAuth()?.currentUser;
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
   let tone;
@@ -28,10 +37,10 @@ export default function OfflineBanner() {
     tone = 'border-danger-500/30 bg-danger-50 text-danger-900';
     Icon = AlertTriangle;
     message = copy.needsAttention(needsAttentionCount);
-  } else if (awaitingSignInCount > 0) {
+  } else if (heldFor) {
     tone = 'border-warning-500/40 bg-warning-50 text-ink';
     Icon = CloudOff;
-    message = copy.signInToSave(awaitingSignInCount);
+    message = forFarmOwner(currentUser, copy.heldOwner[heldFor], copy.held[heldFor])(heldCounts[heldFor]);
   } else if (pendingCount > 0) {
     tone = 'border-brand-200 bg-brand-50 text-brand-900';
     Icon = Loader2;

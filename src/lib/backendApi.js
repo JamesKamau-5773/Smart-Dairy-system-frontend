@@ -11,7 +11,7 @@ import { toLoginPayload } from './identifier';
 import { normalizeNutritionRequestPayload } from './feedUtils';
 import { todayLocalIso } from './localDate';
 import { getApiErrorMessage } from './apiErrors';
-import { notifyDemoRefusal } from './demoRefusal';
+import { notifyDemoRefusal, notifySubscriptionRefusal } from './demoRefusal';
 import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
 import { personName } from './personName';
 import { filenameFromContentDisposition } from './download';
@@ -52,6 +52,7 @@ authClient.interceptors.request.use((config) => {
 // prompt as everywhere else.
 authClient.interceptors.response.use((response) => response, (error) => {
   notifyDemoRefusal(error);
+  notifySubscriptionRefusal(error);
   if (notifyPlatformRefusal(error)) return heldRequest();
   return Promise.reject(error);
 });

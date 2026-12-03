@@ -119,10 +119,8 @@ export const errorsCopy = {
   fileUnavailable: 'Faili halipatikani', // REVIEW
 
   plan: {
-    PLAN_LIMIT_REACHED: 'Kikomo cha mpango wako kwa hili kimefikiwa. Boresha mpango wako ili kuongeza zaidi. Ulichokwisha hifadhi hakiathiriwi.', // REVIEW: "boresha" = upgrade
-    planLimitFor: (limit, resource) => `Mpango wako unaruhusu ${resource} ${limit}. Boresha mpango wako ili kuongeza zaidi. Ulichokwisha hifadhi hakiathiriwi.`, // REVIEW: resource name arrives in English
-    FEATURE_NOT_IN_PLAN: 'Hili halimo kwenye mpango wako. Boresha mpango wako ili ulitumie.', // REVIEW
-    SUBSCRIPTION_EXPIRED: 'Usajili wako umeisha, kwa hiyo hili halikuhifadhiwa. Uhuishe ili uendelee kurekodi. Rekodi zako ziko salama.', // REVIEW
+    SUBSCRIPTION_READ_ONLY: 'Hili halikuhifadhiwa. Usajili wa shamba lako umeisha, kwa hiyo rekodi zinaweza kutazamwa lakini si kubadilishwa. Rekodi zako ziko salama.', // REVIEW
+    SUBSCRIPTION_NOT_STARTED: 'Hili halikuhifadhiwa. Shamba lako linaanza mmiliki atakapothibitisha namba yake ya simu; hadi hapo unaweza kutazama rekodi lakini si kuzibadilisha.', // REVIEW
     DEMO_READ_ONLY: 'Hili ni shamba la majaribio. Fungua shamba lako bure ili kuhifadhi rekodi zako.', // REVIEW
     DEMO_FEATURE_UNAVAILABLE: 'Hili halipatikani kwenye shamba la majaribio. Fungua shamba lako bure ili ulitumie.', // REVIEW
   },

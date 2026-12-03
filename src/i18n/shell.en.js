@@ -108,9 +108,24 @@ export const shellCopy = {
       : `${count} saved changes couldn’t be sent and need your attention.`),
     sending: (count) => `Back online. Sending ${count} saved ${count === 1 ? 'change' : 'changes'}…`,
     queued: (count) => `Waiting to send ${count} saved ${count === 1 ? 'change' : 'changes'}…`,
-    signInToSave: (count) => (count === 1
-      ? '1 saved change is waiting for you to sign in. Sign in to save it.'
-      : `${count} saved changes are waiting for you to sign in. Sign in to save them.`),
+    // Held changes by reason (HOLD_REASON); never "needs attention".
+    held: {
+      SIGN_IN: (count) => (count === 1
+        ? '1 saved change is waiting for you to sign in. Sign in to save it.'
+        : `${count} saved changes are waiting for you to sign in. Sign in to save them.`),
+      SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
+        ? '1 saved change is kept on this phone. Waiting for the farm owner to verify their phone.'
+        : `${count} saved changes are kept on this phone. Waiting for the farm owner to verify their phone.`),
+      SUBSCRIPTION_READ_ONLY: (count) => (count === 1
+        ? '1 saved change is kept on this phone until the farm’s subscription is renewed.'
+        : `${count} saved changes are kept on this phone until the farm’s subscription is renewed.`),
+    },
+    // The farm's owner (account_flags.is_farm_owner) gets these instead, where there is one.
+    heldOwner: {
+      SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
+        ? '1 saved change is kept on this phone. Verify your phone to save it.'
+        : `${count} saved changes are kept on this phone. Verify your phone to save them.`),
+    },
     review: 'Review',
   },
 
@@ -136,6 +151,13 @@ export const shellCopy = {
     name: 'Maziwa Smart',
     endorsed: 'Maziwa Smart, powered by Jivu Systems',
     home: 'Maziwa Smart home',
+  },
+
+  // The farm's subscription (backend Phase 2b): the NOT_STARTED banner. Neutral words, no prices.
+  subscription: {
+    notStartedOwner: 'Verify your phone number to start using your farm.',
+    notStartedOwnerAction: 'Verify phone number',
+    notStartedMember: 'Ask the farm owner to verify their phone number.',
   },
 
   // The public demo: banner, the sign-up prompt after a refused change, and the ended-session sheet.

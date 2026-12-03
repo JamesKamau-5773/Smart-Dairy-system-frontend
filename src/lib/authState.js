@@ -42,6 +42,9 @@ const DEFAULT_FLAGS = Object.freeze({
   linked_providers: [],
   // The account has no real name (BR-033): ask for one (NamePromptSheet).
   name_required: false,
+  // The farm's owner (BR-045): the account whose phone verification starts the trial. Missing
+  // (an older backend) is not the owner: nothing here guesses it from the role.
+  is_farm_owner: false,
 });
 
 export function getAccountFlags(user) {
@@ -50,12 +53,15 @@ export function getAccountFlags(user) {
 
 /**
  * 'add' | 'verify' | null — whether to nudge an otherwise active user about
- * their phone. Missing flags (older backend) never trigger the nudge.
+ * their phone, from the backend's flags only: `needs_phone` asks to add one,
+ * `phone_verified: false` to verify it. An empty `phone_number` alone never
+ * asks (the demo has none and `needs_phone: false`, backend B2). Missing flags
+ * (older backend) never trigger the nudge.
  */
 export function getPhonePrompt(user) {
   if (!user?.account_flags) return null;
   const flags = getAccountFlags(user);
-  if (flags.needs_phone || !user.phone_number) return 'add';
+  if (flags.needs_phone === true) return 'add';
   if (flags.phone_verified === false) return 'verify';
   return null;
 }

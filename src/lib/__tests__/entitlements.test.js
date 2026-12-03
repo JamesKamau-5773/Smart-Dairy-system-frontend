@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { featureAccess, limitFor, normalizeEntitlements } from '../entitlements';
 import { isFeatureEnabled } from '../featureFlags';
-import { getPlanErrorMessage } from '../apiErrors';
+import { getPlanErrorMessage, isSubscriptionRefusal } from '../apiErrors';
 import { getApiErrorMessage } from '../backendApi';
 import { RECEIPT_MAX_BYTES, RECEIPT_MAX_PER_ENTRY, receiptLimits } from '../receiptAttachments';
 
@@ -75,24 +75,32 @@ describe('isFeatureEnabled', () => {
   });
 });
 
-describe('plan and demo error messages', () => {
+describe('subscription and demo error messages', () => {
   const refusal = (status, code, extra = {}) => ({ response: { status, data: { code, error: 'raw backend text', ...extra } } });
 
   it.each([
-    [402, 'FEATURE_NOT_IN_PLAN', /isn’t included in your plan/],
-    [402, 'SUBSCRIPTION_EXPIRED', /subscription has ended/],
+    [402, 'SUBSCRIPTION_READ_ONLY', /subscription has ended, so its records can be viewed but not changed/],
+    [403, 'SUBSCRIPTION_NOT_STARTED', /starts when the owner verifies their phone number/],
     [403, 'DEMO_READ_ONLY', /This is a demo\. Create a free farm/],
     [403, 'DEMO_FEATURE_UNAVAILABLE', /isn’t available in the demo/],
-    [402, 'PLAN_LIMIT_REACHED', /limit for this has been reached/],
   ])('%s %s → a clear message', (status, code, expected) => {
     expect(getPlanErrorMessage(refusal(status, code))).toMatch(expected);
     // Every page gets it through the shared message path.
     expect(getApiErrorMessage(refusal(status, code), 'fallback')).toMatch(expected);
   });
 
-  it('names the limit when the backend says which', () => {
-    expect(getPlanErrorMessage(refusal(402, 'PLAN_LIMIT_REACHED', { limit: 50, resource: 'cows' })))
-      .toBe('Your plan allows 50 cows. Upgrade your plan to add more. Nothing you already saved is affected.');
+  it('knows only the codes of errors.md: the removed plan codes get no plan message', () => {
+    for (const code of ['PLAN_LIMIT_REACHED', 'FEATURE_NOT_IN_PLAN', 'SUBSCRIPTION_EXPIRED']) {
+      expect(getPlanErrorMessage(refusal(402, code))).toBeNull();
+    }
+  });
+
+  it('matches a subscription code only with its own status', () => {
+    expect(isSubscriptionRefusal(refusal(402, 'SUBSCRIPTION_READ_ONLY'))).toBe(true);
+    expect(isSubscriptionRefusal(refusal(403, 'SUBSCRIPTION_NOT_STARTED'))).toBe(true);
+    expect(isSubscriptionRefusal(refusal(403, 'SUBSCRIPTION_READ_ONLY'))).toBe(false);
+    expect(isSubscriptionRefusal(refusal(402, 'SUBSCRIPTION_NOT_STARTED'))).toBe(false);
+    expect(isSubscriptionRefusal(refusal(403, 'FORBIDDEN'))).toBe(false);
   });
 
   it('leaves other errors alone', () => {
