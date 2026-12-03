@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTenant } from '../hooks/useTenant';
 import { useAuth } from '../contexts/AuthContext';
-import { ChevronDown, UserCircle, Menu } from 'lucide-react';
+import { ChevronDown, UserCircle, Menu, Wallet } from 'lucide-react';
 import OfflineIndicator from '../components/ui/OfflineIndicator';
 import OfflineQueueInspector from '../components/ui/OfflineQueueInspector';
 import Confirmation, { useConfirmation } from '../components/ui/Confirmation';
@@ -14,6 +14,8 @@ import { shellCopy } from '../i18n/shell';
 import { roleName } from '../lib/roleName';
 import { personName } from '../lib/personName';
 import { accountCopy } from '../i18n/account';
+import { subscriptionCopy } from '../i18n/subscription';
+import { canPayForFarm, SUBSCRIPTION_PAGE_PATH } from '../lib/subscription';
 import { pageOwnsHeading } from '../lib/pageHeadings';
 import { activeNavRoute } from '../lib/navRoutes';
 import { humanizeEnum } from '../lib/enumLabel';
@@ -72,6 +74,7 @@ export default function Header({ onMenuClick = () => {} }) {
   const pageTitle = navItem ? shellCopy.nav.items[navItem.id]
     : pathname === '/member/dashboard' ? copy.titles.dashboard
       : pathname === '/profile' ? accountCopy.title
+      : pathname === SUBSCRIPTION_PAGE_PATH ? subscriptionCopy.title
       : humanizeEnum(pathname.split('/').filter(Boolean).pop() ?? '') || copy.farmFallback;
 
   // The browser tab and history read "<Page> · Maziwa Smart".
@@ -127,6 +130,17 @@ export default function Header({ onMenuClick = () => {} }) {
                 <UserCircle size={16} className="text-brand" aria-hidden="true" />
                 {accountCopy.menuLink}
               </Link>
+              {canPayForFarm(currentUser) && (
+                <Link
+                  to={SUBSCRIPTION_PAGE_PATH}
+                  role="menuitem"
+                  onClick={() => setProfileOpen(false)}
+                  className="flex w-full items-center gap-2 rounded-button px-3 py-2 text-control text-ink hover:bg-brand-50"
+                >
+                  <Wallet size={16} className="text-brand" aria-hidden="true" />
+                  {subscriptionCopy.menuLink}
+                </Link>
+              )}
               {canSwitchLocale() && (
                 <div className="border-b border-ink/10 px-3 py-3">
                   <p className="mb-2 text-label text-ink-muted">{copy.language}</p>
