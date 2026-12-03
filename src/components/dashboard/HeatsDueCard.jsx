@@ -1,46 +1,59 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useHeatsDue } from '../../hooks/useHeatsDue';
+import { getListLoadState, hasRowsToShow } from '../../lib/listLoadState';
+import { CardSkeletons, ListLoadNotices } from '../ui/ListLoadState';
+import HeatDueSummary from '../breeding/HeatDueSummary';
 import { breedingCopy } from '../../i18n/breeding';
 import { shellCopy } from '../../i18n/shell';
-import { formatCowIdentity } from '../../lib/cowIdentity';
 import { canSeeBreeding } from '../../lib/navAccess';
-import HeatDueSummary from '../breeding/HeatDueSummary';
 
-const BREEDING_PATH = '/operations/breeding';
+const DAYS = 7;
+const PREVIEW = 3;
 
 /**
- * Dashboard: the cows expected on heat (useHeatsDue), for anyone with heat alerts; nothing while
- * none are due. The link to AI & Pregnancy shows only with the breeding page.
+ * The dashboard's "Heats due (next 7 days)": the backend's count and its first few cows, soonest
+ * first, or an empty state when none are due. Shown with heat alerts (breeding.heats_due.view);
+ * the link to AI & Pregnancy only with the breeding page.
  */
 export default function HeatsDueCard() {
   const copy = breedingCopy.heatsDue;
   const { currentUser } = useAuth();
-  const { allowed, query } = useHeatsDue();
-  const items = query.data?.items ?? [];
+  const { allowed, query, data } = useHeatsDue({ days: DAYS });
+  if (!allowed) return null;
 
-  if (!allowed || items.length === 0) return null;
+  const state = getListLoadState(query);
+  const days = data?.days ?? DAYS;
+  const items = Array.isArray(data?.items) ? data.items : [];
+  const shown = items.slice(0, PREVIEW);
 
   return (
-    <section className="space-y-4" aria-labelledby="heats-due-title">
-      <div className="flex items-center gap-3">
-        <h2 id="heats-due-title" className="text-section-title text-ink">{copy.title}</h2>
-        <span className="bg-danger text-surface text-badge px-3 py-1 rounded-full">{copy.count(query.data.count)}</span>
+    <section aria-labelledby="heats-due-title" className="card-machined bg-surface p-6 border border-ink/10">
+      <div className="flex items-start justify-between gap-4">
+        <h2 id="heats-due-title" className="text-section-title text-brand">{copy.title(days)}</h2>
+        {hasRowsToShow(state) && <p className="text-stat-value text-ink tabular-nums">{data?.count ?? '—'}</p>}
       </div>
-      <ul className="card-machined bg-surface border border-ink/10 divide-y divide-ink/10">
-        {items.map((item) => (
-          <li key={item.cow_id} className="p-5">
-            <Link to={`/operations/animal/${item.cow_id}`} className="text-body-strong text-brand hover:underline">
-              {formatCowIdentity(item)}
-            </Link>
-            <HeatDueSummary item={item} className="text-body text-ink-muted mt-1" />
-          </li>
-        ))}
-      </ul>
+
+      <div className="mt-4">
+        {state !== 'ready' && <ListLoadNotices state={state} label={copy.listLabel} error={query.error} onRetry={() => query.refetch()} />}
+        {state === 'loading' && <div aria-busy="true"><CardSkeletons rows={2} /></div>}
+        {hasRowsToShow(state) && items.length === 0 && <p className="text-body text-ink-muted">{copy.none(days)}</p>}
+        {hasRowsToShow(state) && shown.length > 0 && (
+          <ul className="divide-y divide-ink/10">
+            {shown.map((item) => (
+              <li key={item.cow_id} className="py-3 first:pt-0">
+                <HeatDueSummary item={item} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {hasRowsToShow(state) && items.length > shown.length && (
+          <p className="mt-2 text-meta text-ink-muted">{copy.more(items.length - shown.length)}</p>
+        )}
+      </div>
+
       {canSeeBreeding(currentUser) && (
-        <Link to={BREEDING_PATH} className="inline-flex items-center px-4 py-2 bg-brand text-surface text-meta rounded-lg hover:bg-brand/90 transition-colors">
-          {copy.openPage(shellCopy.nav.items.breeding)}
-        </Link>
+        <Link to="/operations/breeding" className="btn-secondary mt-4 inline-flex">{copy.openPage(shellCopy.nav.items.breeding)}</Link>
       )}
     </section>
   );

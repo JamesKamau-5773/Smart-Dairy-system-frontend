@@ -17,24 +17,23 @@ export const breedingCopy = {
 
   hub: {
     eyebrow: 'Herd reproduction',
-    onHeat: (count) => `${count} on heat`,
     pendingChecks: (total, due) => `${plural(total, { one: '{n} check pending', other: '{n} checks pending' })} · ${due} due`,
+    returnToHeatDue: (count) => `Watch for return to heat: ${count}`,
     straws: (count) => plural(count, { one: '{n} straw in tank', other: '{n} straws in tank' }),
     recordHeat: 'Record heat',
     logService: 'Log AI service',
-    heatAlerts: 'Action needed: Cows in heat',
-    heatObserved: (intensity) => `${intensity} heat observed`,
-    nextWindow: (start, end) => `Next watch window: ${start} to ${end}`,
     logAi: 'Log AI',
     served: (date) => `Served: ${date}`,
     bull: (code) => `Bull: ${code}`,
     expectedCalving: (date) => `Expected calving: ${date}`,
     pregnancyCheck: (date) => `Pregnancy check: ${date}`,
+    returnToHeatCheck: (date) => `Return to heat check: ${date}`,
     daysSinceAi: 'Days since AI',
     saving: 'Saving...',
     markOpen: 'Mark open',
     confirmPregnant: 'Confirm pregnant',
-    waitDays: (days) => plural(days, { one: 'Wait {n} day', other: 'Wait {n} days' }),
+    watchReturnToHeat: 'Watch for return to heat',
+    checkNotDue: 'Check not due yet',
     editFor: (cow) => `Edit AI service for ${cow}`,
     edit: 'Edit',
     marked: (outcome) => `Cow marked as ${outcome}. Records updated.`,
@@ -176,15 +175,19 @@ export const breedingCopy = {
     submit: 'Record heat observation',
   },
 
-  // Heat alerts: cows whose predicted heat window is open or opens soon (Farm Task View, dashboard).
+  // Heats due (GET /api/v1/breeding/heats-due): the dashboard card, the Breeding Hub panel and
+  // the herdsman's alerts. Dates, counts and windows are the backend's.
   heatsDue: {
-    title: 'Heat alerts',
-    listLabel: 'heat alerts',
-    count: (count) => plural(count, { one: '{n} cow', other: '{n} cows' }),
-    openUntil: (end) => `In her heat window now, until ${end}.`,
-    opensOn: (start, days) => (days === 1 ? `Heat expected tomorrow, ${start}.` : `Heat expected from ${start}, in ${days} days.`),
-    none: (days) => `No cows expected on heat in the next ${days} days.`,
+    title: (days) => `Heats due (next ${days} days)`,
+    chip: (count, days) => `${plural(count, { one: '{n} heat due', other: '{n} heats due' })} · next ${days} days`,
+    openNow: 'Open now',
+    opensIn: (days) => plural(days, { one: 'Opens in {n} day', other: 'Opens in {n} days' }),
+    window: (range) => `Window: ${range}`,
+    none: (days) => `No heats expected in the next ${days} days.`,
+    more: (count) => `+${count} more`,
+    listLabel: 'heats due',
     logHeat: 'Log heat',
+    // The link to a page, by the page's name in the menu ("Open AI & Pregnancy").
     openPage: (page) => `Open ${page}`,
   },
 };

@@ -12,11 +12,11 @@ import { ListLoadNotices } from '../components/ui/ListLoadState';
 // Components
 const MilkTrendChart = lazy(() => import('../components/dashboard/MilkTrendChart'));
 import ManagerInboxWidget from '../components/dashboard/ManagerInboxWidget';
-import HeatsDueCard from '../components/dashboard/HeatsDueCard';
 import WelcomeChecklist from '../components/dashboard/WelcomeChecklist';
 import MilestoneBanner from '../components/dashboard/MilestoneBanner';
 import StatCard from '../components/dashboard/StatCard';
 import InlineAlert from '../components/dashboard/InlineAlert';
+import HeatsDueCard from '../components/dashboard/HeatsDueCard';
 import { MILK_CARDS, MONEY_CARDS, statCardProps } from '../components/dashboard/dailySummaryCards';
 import { swahiliGreeting } from '../lib/welcomeProgress';
 import { todayLocalIso } from '../lib/localDate';
@@ -80,9 +80,8 @@ export default function CommandCenter() {
         milkLoaded={yieldTotalsQuery.isSuccess}
       />
 
-      <section className="space-y-8">
+      <section>
         <ManagerInboxWidget />
-        <HeatsDueCard />
       </section>
 
       {daily.isError && (
@@ -136,6 +135,9 @@ export default function CommandCenter() {
           ))}
         </div>
       </section>
+
+      {/* Shown with heat alerts (breeding.heats_due.view); HeatsDueCard decides. */}
+      <HeatsDueCard />
 
       <div className="card-machined bg-surface p-8 border border-ink/10">
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8 gap-4">

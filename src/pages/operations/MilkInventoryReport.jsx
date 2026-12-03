@@ -11,8 +11,18 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
-import GroupedDateRows from '@/components/ui/GroupedDateRows';
+import { formatLitres } from '@/lib/numberFormat';
 import { shellCopy } from '../../i18n/shell';
+
+// The page has no day/week/month control yet, so it always asks for day groups.
+const GROUP_BY = 'day';
+
+/** A litres figure for the chart: the backend's number, or null (a gap) when it sent none. */
+const toChartFigure = (value) => {
+  if (value === null || value === undefined || value === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+};
 
 export default function MilkInventoryReport() {
   const [date, setDate] = useState({
@@ -27,11 +37,11 @@ export default function MilkInventoryReport() {
   });
 
   const { data: reportData, isLoading, isError } = useQuery({
-    queryKey: ['milkInventoryReport', date],
+    queryKey: ['milkInventoryReport', date, GROUP_BY],
     queryFn: () => {
       const from = date.from ? format(date.from, 'yyyy-MM-dd') : undefined;
       const to = date.to ? format(date.to, 'yyyy-MM-dd') : undefined;
-      return reportsApi.getMilkInventory(from, to);
+      return reportsApi.getMilkInventory(from, to, GROUP_BY);
     },
     enabled: !!date.from && !!date.to,
   });
@@ -40,24 +50,17 @@ export default function MilkInventoryReport() {
     setVisibleLines(prev => ({ ...prev, [line]: !prev[line] }));
   };
 
-  const dailyRecords = useMemo(() => {
-    const dailyRecords = reportData?.daily_records;
-    if (!dailyRecords || !Array.isArray(dailyRecords)) return [];
-    return dailyRecords
-      .slice()
-      .sort((a, b) => new Date(a.date) - new Date(b.date))
-      .map(item => ({
-      date: String(item.date).slice(0, 10),
-      produced: item.total_produced ?? item.produced ?? 0,
-      sold: item.total_sold ?? item.sold ?? 0,
-      unsold: item.total_unsold ?? item.unsold ?? item.remaining ?? 0,
-      }));
-  }, [reportData]);
+  // Each group's totals and the grand totals are the backend's (GET /reports/milk-inventory):
+  // nothing is added up here. Groups arrive newest first; the chart reads them oldest first.
+  const groups = useMemo(() => (Array.isArray(reportData?.groups) ? reportData.groups : []), [reportData]);
+  const summary = reportData?.summary ?? null;
 
-  const chartData = useMemo(() => dailyRecords.map((record) => ({
-    ...record,
-    label: formatShortDate(record.date),
-  })), [dailyRecords]);
+  const chartData = useMemo(() => groups.slice().reverse().map((group) => ({
+    label: formatShortDate(group.start_date),
+    produced: toChartFigure(group.total_produced),
+    sold: toChartFigure(group.total_sold),
+    unsold: toChartFigure(group.total_unsold),
+  })), [groups]);
 
   const copy = milkCopy.inventoryReport;
   return (
@@ -185,46 +188,51 @@ export default function MilkInventoryReport() {
                 ))
               ) : isError ? (
                 <tr><td colSpan="4" className="p-6 text-center text-brand">{copy.loadFailed}</td></tr>
-              ) : chartData.length > 0 ? (
-                <GroupedDateRows
-                  items={dailyRecords}
-                  getDate={(record) => record.date}
-                  colSpan={4}
-                  renderGroupMeta={(items) => {
-                    const totals = items.reduce((sum, item) => ({
-                      produced: sum.produced + Number(item.produced || 0),
-                      sold: sum.sold + Number(item.sold || 0),
-                      unsold: sum.unsold + Number(item.unsold || 0),
-                    }), { produced: 0, sold: 0, unsold: 0 });
-                    return copy.dayMeta(totals.produced.toFixed(1), totals.sold.toFixed(1), totals.unsold.toFixed(1));
-                  }}
-                  renderItem={(record) => (
-                  <tr key={record.date} className="hover:bg-surface-raised transition-colors">
-                    <td className="p-4 text-body text-ink">{formatDate(record.date)}</td>
-                    <td className="p-4 text-body-strong text-ink text-right tabular-nums">{record.produced.toFixed(1)}</td>
-                    <td className="p-4 text-body-strong text-brand text-right tabular-nums">{record.sold.toFixed(1)}</td>
-                    <td className="p-4 text-body-strong text-brand-dark text-right tabular-nums">{record.unsold.toFixed(1)}</td>
+              ) : groups.length > 0 ? (
+                groups.map((group) => (
+                  <tr key={group.key ?? group.start_date} className="hover:bg-surface-raised transition-colors">
+                    <td className="p-4 text-body text-ink">{formatDate(group.start_date)}</td>
+                    <td className="p-4 text-body-strong text-ink text-right tabular-nums">{formatLitres(group.total_produced, { unit: false })}</td>
+                    <td className="p-4 text-body-strong text-brand text-right tabular-nums">{formatLitres(group.total_sold, { unit: false })}</td>
+                    <td className="p-4 text-body-strong text-brand-dark text-right tabular-nums">{formatLitres(group.total_unsold, { unit: false })}</td>
                   </tr>
-                  )}
-                />
+                ))
               ) : (
                 <tr><td colSpan="4" className="p-6 text-center text-ink-muted">{copy.noData}</td></tr>
               )}
             </tbody>
+            {!isLoading && !isError && groups.length > 0 && summary && (
+              <tfoot className="border-t border-ink/10 bg-surface-raised">
+                <tr>
+                  <th scope="row" className="p-4 text-label text-ink">{copy.rangeTotal}</th>
+                  <td className="p-4 text-body-strong text-ink text-right tabular-nums">{formatLitres(summary.total_produced, { unit: false })}</td>
+                  <td className="p-4 text-body-strong text-brand text-right tabular-nums">{formatLitres(summary.total_sold, { unit: false })}</td>
+                  <td className="p-4 text-body-strong text-brand-dark text-right tabular-nums">{formatLitres(summary.total_unsold, { unit: false })}</td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
         <div className="divide-y divide-ink/10 md:hidden">
           {isLoading ? Array.from({ length: 5 }).map((_, i) => <div key={i} className="p-4"><Skeleton className="h-20 w-full" /></div>)
             : isError ? <p className="p-5 text-center text-body text-brand">{copy.loadFailed}</p>
-              : dailyRecords.map((record) => (
-                <article key={record.date} className="grid grid-cols-2 gap-3 p-4 text-body">
-                  <div className="col-span-2 text-body-strong text-ink">{formatDate(record.date)}</div>
-                  <div><p className="text-meta text-ink-muted">{copy.lines.produced}</p><p className="mt-1 text-body-strong tabular-nums text-ink">{Number(record.produced || 0).toFixed(1)} L</p></div>
-                  <div><p className="text-meta text-ink-muted">{copy.lines.sold}</p><p className="mt-1 text-body-strong tabular-nums text-brand">{Number(record.sold || 0).toFixed(1)} L</p></div>
-                  <div className="col-span-2"><p className="text-meta text-ink-muted">{copy.lines.unsold}</p><p className="mt-1 text-body-strong tabular-nums text-ink">{Number(record.unsold || 0).toFixed(1)} L</p></div>
+              : groups.map((group) => (
+                <article key={group.key ?? group.start_date} className="grid grid-cols-2 gap-3 p-4 text-body">
+                  <div className="col-span-2 text-body-strong text-ink">{formatDate(group.start_date)}</div>
+                  <div><p className="text-meta text-ink-muted">{copy.lines.produced}</p><p className="mt-1 text-body-strong tabular-nums text-ink">{formatLitres(group.total_produced)}</p></div>
+                  <div><p className="text-meta text-ink-muted">{copy.lines.sold}</p><p className="mt-1 text-body-strong tabular-nums text-brand">{formatLitres(group.total_sold)}</p></div>
+                  <div className="col-span-2"><p className="text-meta text-ink-muted">{copy.lines.unsold}</p><p className="mt-1 text-body-strong tabular-nums text-ink">{formatLitres(group.total_unsold)}</p></div>
                 </article>
               ))}
-          {!isLoading && !isError && dailyRecords.length === 0 && <p className="p-5 text-center text-body text-ink-muted">{copy.noData}</p>}
+          {!isLoading && !isError && groups.length > 0 && summary && (
+            <article className="grid grid-cols-2 gap-3 bg-surface-raised p-4 text-body">
+              <div className="col-span-2 text-body-strong text-ink">{copy.rangeTotal}</div>
+              <div><p className="text-meta text-ink-muted">{copy.lines.produced}</p><p className="mt-1 text-body-strong tabular-nums text-ink">{formatLitres(summary.total_produced)}</p></div>
+              <div><p className="text-meta text-ink-muted">{copy.lines.sold}</p><p className="mt-1 text-body-strong tabular-nums text-brand">{formatLitres(summary.total_sold)}</p></div>
+              <div className="col-span-2"><p className="text-meta text-ink-muted">{copy.lines.unsold}</p><p className="mt-1 text-body-strong tabular-nums text-ink">{formatLitres(summary.total_unsold)}</p></div>
+            </article>
+          )}
+          {!isLoading && !isError && groups.length === 0 && <p className="p-5 text-center text-body text-ink-muted">{copy.noData}</p>}
         </div>
       </div>
     </div>

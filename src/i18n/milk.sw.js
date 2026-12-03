@@ -163,6 +163,7 @@ export const milkCopy = {
     noData: 'Hakuna data kwa kipindi ulichochagua.',
     dailyRecords: 'Rekodi za kila siku',
     columns: { date: 'Tarehe', produced: 'Yaliyozalishwa (L)', sold: 'Yaliyouzwa (L)', unsold: 'Yasiyouzwa (L)' },
-    dayMeta: (produced, sold, unsold) => `L ${produced} zimezalishwa / L ${sold} zimeuzwa / L ${unsold} hazijauzwa`,
+    // TODO(i18n-sw): English placeholder, needs a Kiswahili translation.
+    rangeTotal: 'Total for the range',
   },
 };

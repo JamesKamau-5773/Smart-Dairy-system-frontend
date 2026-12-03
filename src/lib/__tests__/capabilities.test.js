@@ -19,9 +19,8 @@ describe('can(user, action)', () => {
     expect(Object.values(CAPABILITY).sort()).toEqual([
       'breeding.heat_observation.create', 'breeding.heats_due.view',
       'farm.settings.update', 'inventory.item.archive', 'inventory.item.data_fix', 'inventory.item.restore', 'inventory.movement.record',
-      'ledger.correct', 'ledger.receipt_photo.add', 'member_dashboard.view', 'members.invite', 'milk.hold.record', 'milk.release', 'milk.test.record',
-      'notifications.view', 'production.yield.verify', 'reports.financial',
-      'staff.onboard', 'staff.password_reset', 'subscription.pay', 'tasks.complete', 'units.list', 'units.save',
+      'ledger.correct', 'ledger.receipt_photo.add', 'member_dashboard.view', 'members.invite', 'milk.hold.record', 'milk.release', 'milk.test.record', 'notifications.view', 'production.yield.verify',
+      'reports.financial', 'staff.onboard', 'staff.password_reset', 'subscription.pay', 'tasks.complete', 'units.list', 'units.save',
     ]);
   });
 });

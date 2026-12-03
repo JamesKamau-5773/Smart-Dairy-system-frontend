@@ -18,6 +18,8 @@ import { pageOwnsHeading } from '../lib/pageHeadings';
 import { activeNavRoute } from '../lib/navRoutes';
 import { humanizeEnum } from '../lib/enumLabel';
 import { documentTitle } from '../lib/documentTitle';
+import { can, CAPABILITY } from '../lib/capabilities';
+import NotificationsButton from '../components/notifications/NotificationsButton';
 
 const { header: copy } = shellCopy;
 
@@ -90,6 +92,8 @@ export default function Header({ onMenuClick = () => {} }) {
       
       <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
         <OfflineIndicator onOpenInspector={() => setSyncOpen(true)} />
+        {/* Only for users the backend lists `notifications.view` for. */}
+        {can(currentUser, CAPABILITY.NOTIFICATIONS_VIEW) && <NotificationsButton />}
         <div className="relative" ref={profileRef}>
           <button
             type="button"
