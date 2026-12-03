@@ -153,11 +153,24 @@ export const shellCopy = {
     home: 'Maziwa Smart home',
   },
 
-  // The farm's subscription (backend Phase 2b): the NOT_STARTED banner. Neutral words, no prices.
+  // The farm's subscription banner. NOT_STARTED (Phase 2b): neutral words, no prices. The rest
+  // (Phase 2) take `days` as the backend's days_left, today included.
   subscription: {
     notStartedOwner: 'Verify your phone number to start using your farm.',
     notStartedOwnerAction: 'Verify phone number',
     notStartedMember: 'Ask the farm owner to verify their phone number.',
+    trial: (days) => {
+      if (days == null) return 'Your farm is on its free trial.';
+      return days <= 1 ? 'Today is the last day of your free trial.' : `${days} days left in your free trial.`;
+    },
+    grace: (days) => (days == null || days <= 1
+      ? 'The subscription period has ended. Records can still be saved today.'
+      : `The subscription period has ended. Records can still be saved for ${days} days.`),
+    askOwnerToRenew: 'Ask the owner to renew.',
+    readOnlyOwner: 'This farm’s subscription has ended. Records can be viewed and downloaded, but not changed.',
+    readOnlyMember: 'This farm’s subscription has ended. Ask the owner to renew.',
+    howToPay: 'How to pay',
+    renew: 'Renew',
   },
 
   // The public demo: banner, the sign-up prompt after a refused change, and the ended-session sheet.

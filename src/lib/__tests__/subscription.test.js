@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { forFarmOwner, getSubscriptionState, isFarmOwner, isFarmWritable, notStartedPrompt, SUBSCRIPTION_REFUSALS } from '../subscription';
+import {
+  canPayForFarm, forFarmOwner, getSubscriptionState, isFarmOwner, isFarmWritable, notStartedPrompt, subscriptionNotice,
+  SUBSCRIPTION_REFUSALS, TRIAL_PROMINENT_DAYS,
+} from '../subscription';
 
 const withStatus = (status) => ({ id: 1, subscription: { status, tier: 'SMALL', days_left: null } });
 
@@ -69,5 +72,44 @@ describe('isFarmOwner and forFarmOwner', () => {
     expect(forFarmOwner(owner, 'mine', 'shared')).toBe('mine');
     expect(forFarmOwner(owner, undefined, 'shared')).toBe('shared');
     expect(forFarmOwner({ account_flags: {} }, 'mine', 'shared')).toBe('shared');
+  });
+});
+
+describe('subscriptionNotice', () => {
+  const PAY = 'subscription.pay';
+  const farm = (status, daysLeft, capabilities = []) => ({ subscription: { status, days_left: daysLeft }, capabilities });
+
+  it('is nothing for ACTIVE, EXEMPT, an unknown status or no subscription', () => {
+    for (const user of [farm('ACTIVE', 20, [PAY]), farm('EXEMPT', null), farm('SOMETHING_NEW', 3), { subscription: null }, null]) {
+      expect(subscriptionNotice(user)).toBeNull();
+    }
+  });
+
+  it('keeps a trial quiet until the backend says TRIAL_PROMINENT_DAYS or fewer are left', () => {
+    expect(TRIAL_PROMINENT_DAYS).toBe(7);
+    expect(subscriptionNotice(farm('TRIAL', 8))).toEqual({ kind: 'trial', daysLeft: 8, prominent: false, canPay: false });
+    expect(subscriptionNotice(farm('TRIAL', 7, [PAY]))).toEqual({ kind: 'trial', daysLeft: 7, prominent: true, canPay: true });
+    expect(subscriptionNotice(farm('TRIAL', 1)).prominent).toBe(true);
+  });
+
+  it('never invents days_left: a missing one stays null and the trial stays quiet', () => {
+    expect(subscriptionNotice(farm('TRIAL', undefined))).toEqual({ kind: 'trial', daysLeft: null, prominent: false, canPay: false });
+  });
+
+  it('reports grace and read-only with who may pay, from subscription.pay only', () => {
+    expect(subscriptionNotice(farm('GRACE', 3, [PAY]))).toEqual({ kind: 'grace', daysLeft: 3, canPay: true });
+    expect(subscriptionNotice(farm('READ_ONLY', 0, [PAY]))).toEqual({ kind: 'read_only', canPay: true });
+    expect(subscriptionNotice({ ...farm('READ_ONLY', 0), role: 'FARMER' })).toEqual({ kind: 'read_only', canPay: false });
+  });
+
+  it('passes NOT_STARTED through to notStartedPrompt', () => {
+    const user = { subscription: { status: 'NOT_STARTED' }, account_flags: { is_farm_owner: true } };
+    expect(subscriptionNotice(user)).toEqual({ kind: 'not_started', prompt: 'verify_phone' });
+  });
+
+  it('canPayForFarm reads the capability, never the role', () => {
+    expect(canPayForFarm({ capabilities: [PAY] })).toBe(true);
+    expect(canPayForFarm({ role: 'FARMER', capabilities: [] })).toBe(false);
+    expect(canPayForFarm({ role: 'FARMER' })).toBe(false);
   });
 });

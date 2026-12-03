@@ -153,6 +153,20 @@ export const shellCopy = {
     notStartedOwner: 'Thibitisha namba yako ya simu ili uanze kutumia shamba lako.', // REVIEW
     notStartedOwnerAction: 'Thibitisha namba ya simu', // REVIEW
     notStartedMember: 'Muombe mmiliki wa shamba athibitishe namba yake ya simu.', // REVIEW
+    trial: (days) => {
+      if (days == null) return 'Shamba lako liko kwenye kipindi cha majaribio bila malipo.'; // REVIEW
+      return days <= 1
+        ? 'Leo ni siku ya mwisho ya kipindi chako cha majaribio bila malipo.' // REVIEW
+        : `Zimebaki siku ${days} kwenye kipindi chako cha majaribio bila malipo.`; // REVIEW
+    },
+    grace: (days) => (days == null || days <= 1
+      ? 'Kipindi cha usajili kimeisha. Bado unaweza kuhifadhi rekodi leo.' // REVIEW
+      : `Kipindi cha usajili kimeisha. Bado unaweza kuhifadhi rekodi kwa siku ${days}.`), // REVIEW
+    askOwnerToRenew: 'Muombe mmiliki ahuishe usajili.', // REVIEW
+    readOnlyOwner: 'Usajili wa shamba hili umeisha. Rekodi zinaweza kuonwa na kupakuliwa, lakini haziwezi kubadilishwa.', // REVIEW
+    readOnlyMember: 'Usajili wa shamba hili umeisha. Muombe mmiliki ahuishe usajili.', // REVIEW
+    howToPay: 'Jinsi ya kulipa', // REVIEW
+    renew: 'Huisha usajili', // REVIEW
   },
 
   demo: {
