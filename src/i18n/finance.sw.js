@@ -314,10 +314,6 @@ export const financeCopy = {
     expenseCorrected: 'Matumizi yamerekebishwa. Rekodi ya awali imebatilishwa.',
     nothingChanged: 'Hakuna kilichobadilishwa.',
     nothingChangedRetry: 'Hakuna kilichobadilishwa. Jaribu tena.',
-    receiptShared: 'Risiti imetumwa.',
-    receiptCopied: 'Risiti imenakiliwa.',
-    shareFailed: 'Imeshindwa kutuma risiti.',
-    shareTapAgain: 'PDF ya risiti iko tayari. Gusa Tuma tena ili uitume.', // REVIEW
     actionsFor: (party, date) => `Vitendo vya ${party}, ${date}`,
     noDate: 'hakuna tarehe',
     viewReceipt: 'Angalia risiti',
@@ -445,23 +441,11 @@ export const financeCopy = {
     issuedOn: (date) => `Imetolewa ${date}`, // REVIEW
     statuses: { ISSUED: 'Imetolewa', VOIDED: 'Imebatilishwa' }, // REVIEW
     verificationHint: 'Alama ya PDF asili ya risiti. Nakala iliyobadilishwa haitalingana nayo.', // REVIEW
-    text: {
-      fallbackTitle: 'Risiti ya malipo',
-      official: 'Risiti rasmi ya malipo',
-      number: (value) => `Namba ya risiti: ${value}`,
-      status: (value) => `Hali: ${value}`,
-      farm: (value) => `Shamba: ${value}`,
-      issued: (value) => `Imetolewa: ${value}`,
-      transactionDate: (value) => `Tarehe ya muamala: ${value}`,
-      source: (value) => `Mteja / Chanzo: ${value}`,
-      category: (value) => `Aina: ${value}`,
-      method: (value) => `Njia ya malipo: ${value}`,
-      reference: (value) => `Kumbukumbu ya malipo: ${value}`,
-      description: (value) => `Maelezo: ${value}`,
-      amount: (value) => `Kiasi: ${value}`,
-      document: (value) => `Hati SHA-256: ${value}`,
-      shareTitle: (number) => `Risiti ${number}`,
-    },
+    shareTitle: (number) => `Risiti ${number}`,
+    shared: 'Risiti imetumwa.',
+    shareFailed: 'Imeshindwa kutuma risiti.',
+    shareTapAgain: 'PDF ya risiti iko tayari. Gusa Tuma tena ili uitume.', // REVIEW
+    downloadedToAttach: 'PDF ya risiti imepakuliwa. Iambatishe kwenye ujumbe wa WhatsApp au barua pepe ili uitume.', // REVIEW
   },
 
   receiptPhotos: {

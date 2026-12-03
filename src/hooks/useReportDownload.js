@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
 import { toast } from 'react-hot-toast';
 import { getApiErrorMessage, reportsApi } from '../lib/backendApi';
-import { downloadBlob } from '../lib/download';
-import { canSharePdf } from '../lib/receipt';
+import { canSharePdf, downloadBlob } from '../lib/download';
 import { commonCopy } from '../i18n/common';
 
 /** The formats the backend exports, in menu order (PDF first). */

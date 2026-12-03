@@ -317,11 +317,6 @@ export const financeCopy = {
     expenseCorrected: 'Expense corrected. The original entry is now voided.',
     nothingChanged: 'Nothing was changed.',
     nothingChangedRetry: 'Nothing was changed. Try again.',
-    receiptShared: 'Receipt shared.',
-    receiptCopied: 'Receipt copied.',
-    shareFailed: 'Could not share receipt.',
-    // The phone allows a share only right after a tap; a slow PDF download can outlast that.
-    shareTapAgain: 'The receipt PDF is ready. Tap Share again to send it.',
     actionsFor: (party, date) => `Actions for ${party}, ${date}`,
     noDate: 'no date',
     viewReceipt: 'View receipt',
@@ -451,24 +446,14 @@ export const financeCopy = {
     issuedOn: (date) => `Issued ${date}`,
     statuses: { ISSUED: 'Issued', VOIDED: 'Voided' },
     verificationHint: 'The fingerprint of the original receipt PDF. A changed copy will not match it.',
-    // The receipt as shared from the phone (lib/receipt.js).
-    text: {
-      fallbackTitle: 'Payment receipt',
-      official: 'Official payment receipt',
-      number: (value) => `Receipt number: ${value}`,
-      status: (value) => `Status: ${value}`,
-      farm: (value) => `Farm: ${value}`,
-      issued: (value) => `Issued: ${value}`,
-      transactionDate: (value) => `Transaction date: ${value}`,
-      source: (value) => `Customer / Source: ${value}`,
-      category: (value) => `Category: ${value}`,
-      method: (value) => `Payment method: ${value}`,
-      reference: (value) => `Payment reference: ${value}`,
-      description: (value) => `Description: ${value}`,
-      amount: (value) => `Amount: ${value}`,
-      document: (value) => `Document SHA-256: ${value}`,
-      shareTitle: (number) => `Receipt ${number}`,
-    },
+    // Sending the backend's PDF (hooks/useReceiptPdfActions.js).
+    shareTitle: (number) => `Receipt ${number}`,
+    shared: 'Receipt shared.',
+    shareFailed: 'Could not share receipt.',
+    // The phone allows a share only right after a tap; a slow PDF download can outlast that.
+    shareTapAgain: 'The receipt PDF is ready. Tap Share again to send it.',
+    // Where the device can't share files, the PDF is downloaded instead.
+    downloadedToAttach: 'Receipt PDF downloaded. Attach it to a WhatsApp or email message to send it.',
   },
 
   receiptPhotos: {
