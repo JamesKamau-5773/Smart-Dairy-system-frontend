@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CapabilityRoute } from '../App';
 import { useAuth } from '../contexts/AuthContext';
 import { can, CAPABILITY } from '../lib/capabilities';
-import { canInviteCooperativeMembers } from '../lib/cooperativeAccess';
 import { getDefaultLandingPath } from '../lib/landingPath';
 
 void React;
@@ -18,7 +17,6 @@ afterEach(cleanup);
 const ALL_PAGES = ['breeding', 'customers', 'dashboard', 'feed', 'feeding', 'finance', 'herd', 'inventory', 'medical', 'member_admin', 'payroll', 'production', 'reports', 'safety', 'staff', 'tasks'];
 const farmOwner = { id: 1, role: 'FARMER', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: null, farm_id: 'farm_1', page_access: ALL_PAGES };
 const farmAdmin = { id: 2, role: 'FARM_ADMIN', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: null, farm_id: 'farm_1', page_access: ALL_PAGES };
-const coopAdmin = { id: 3, role: 'ADMIN', tenant_type: 'cooperative', tenant_id: 'tenant_2', cooperative_id: 'tenant_2', farm_id: 'farm_2', page_access: ALL_PAGES };
 const coopMember = { id: 4, role: 'FARMER', tenant_type: 'cooperative', tenant_id: 'tenant_2', cooperative_id: 'tenant_2', farm_id: 'farm_3', page_access: ALL_PAGES };
 const farmHand = { id: 5, role: 'FARM_HAND', tenant_type: 'single', tenant_id: 'tenant_1', cooperative_id: null, farm_id: 'farm_1', page_access: ['production', 'tasks', 'herd', 'feeding'] };
 
@@ -72,25 +70,7 @@ describe('unit helpers follow units.list from /me', () => {
   });
 });
 
-describe('member onboarding follows members.invite from /me', () => {
-  const guard = (page) => <CapabilityRoute allow={canInviteCooperativeMembers}>{page}</CapabilityRoute>;
-
-  it('lets a cooperative admin in when /me lists members.invite', () => {
-    const user = coopAdmin;
-    renderAt('/cooperative-admin/members', withCaps(user, ['members.invite']), guard);
-    expect(screen.getByText('Protected page')).toBeTruthy();
-  });
-
-  it.each([
-    ['single-farm owner', farmOwner],
-    ['farm admin', farmAdmin],
-    ['cooperative member farmer', coopMember],
-    ['farm hand', farmHand],
-  ])('keeps a %s out', (_label, user) => {
-    renderAt('/cooperative-admin/members', withCaps(user, ['members.invite']), guard);
-    expect(screen.queryByText('Protected page')).toBeNull();
-  });
-});
+// Member onboarding (route and sidebar link together): CooperativeMemberAccess.test.jsx.
 
 describe('farm settings follow farm.settings.update from /me', () => {
   const guard = (page) => <CapabilityRoute allow={(user) => can(user, CAPABILITY.FARM_SETTINGS_UPDATE)}>{page}</CapabilityRoute>;

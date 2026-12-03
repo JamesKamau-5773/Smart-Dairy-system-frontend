@@ -52,7 +52,7 @@ export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }
   // capability; never the role. Paths, groups and order: lib/navRoutes.
   const canSee = {
     // An admin link: shown once /me has confirmed the capability in this page load, not from storage alone.
-    memberOnboarding: canInviteCooperativeMembers(currentUser) && page('member_admin') && sessionConfirmed,
+    memberOnboarding: canInviteCooperativeMembers(currentUser) && sessionConfirmed,
     commandCenter: page('dashboard'),
     production: canSeeProductionLog(currentUser),
     milkUsage: page('production'),
