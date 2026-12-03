@@ -105,6 +105,7 @@ test.describe('Content-Security-Policy (report-only)', () => {
 
     await test.step('register a farm', async () => {
       await page.goto('/register');
+      await page.getByLabel('Full name').fill('Wanjiru Kamau');
       await page.getByLabel('Farm name').fill('CSP Farm');
       await page.getByLabel('Phone number').fill('0712345678');
       await page.getByLabel('Password', { exact: true }).fill('Maziwa1234a');
