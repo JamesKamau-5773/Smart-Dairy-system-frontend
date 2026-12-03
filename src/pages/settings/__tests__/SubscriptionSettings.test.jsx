@@ -6,9 +6,10 @@ import { setFarmTimeZone } from '../../../lib/localDate';
 const auth = vi.hoisted(() => ({ currentUser: null, refreshUser: vi.fn() }));
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => auth }));
 
-// The contract's example (frontend-impact-phase-2.md S1), for a farm whose public id is tenant_12.
+// The contract's example (frontend-impact-phase-2.md S1, farm_code from phase-4 S1).
 const subscription = (overrides = {}) => ({
   status: 'TRIAL',
+  farm_code: 'MS-0012',
   tier: 'MEDIUM',
   active_cows: 11,
   trial_ends_at: '2027-03-01T20:59:59Z',
@@ -70,12 +71,19 @@ describe('Subscription page', () => {
     expect(screen.queryByText('Founding farm price')).toBeNull();
   });
 
-  it('says how to pay with the farm reference, and never invents a number or till', () => {
+  it('says how to pay with the backend’s farm code, never the tenant id, and never invents a number or till', () => {
     renderPage();
     const pay = screen.getByRole('region', { name: 'How to pay' });
     expect(within(pay).getByText('Payment details will be shown here.')).toBeTruthy();
-    expect(within(pay).getByText('tenant_12')).toBeTruthy();
+    expect(within(pay).getByText('Farm code')).toBeTruthy();
+    expect(within(pay).getByText('MS-0012')).toBeTruthy();
+    expect(pay.textContent).not.toContain('tenant_12');
     expect(pay.textContent).not.toMatch(/till|paybill|07\d{8}|\+254/i);
+  });
+
+  it('shows no farm code when the backend sent none', () => {
+    renderPage(subscription({ farm_code: null }));
+    expect(screen.queryByText('Farm code')).toBeNull();
   });
 
   it('shows no plan when the session has no subscription yet', () => {

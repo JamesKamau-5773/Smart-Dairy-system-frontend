@@ -34,7 +34,7 @@ export const subscriptionCopy = {
     title: 'Jinsi ya kulipa', // REVIEW
     instructionsPending: 'Maelezo ya malipo yataonyeshwa hapa.', // REVIEW
     reference: 'Namba ya shamba', // REVIEW
-    referenceHint: 'Taja namba hii unapolipa ili malipo yarekodiwe kwa shamba hili.', // REVIEW
+    referenceHint: 'Taja namba hii ya shamba unapolipa ili malipo yarekodiwe kwa shamba hili.', // REVIEW
     recordedByHand: 'Kwa sasa malipo yanarekodiwa kwa mkono. Ukurasa huu utabadilika malipo yako yakirekodiwa.', // REVIEW
   },
 };

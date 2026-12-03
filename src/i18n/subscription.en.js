@@ -34,8 +34,8 @@ export const subscriptionCopy = {
   pay: {
     title: 'How to pay',
     instructionsPending: 'Payment details will be shown here.',
-    reference: 'Farm reference',
-    referenceHint: 'Quote this reference with your payment so it is recorded against this farm.',
+    reference: 'Farm code',
+    referenceHint: 'Quote this code with your payment so it is recorded against this farm.',
     recordedByHand: 'Payments are recorded by hand for now. This page updates once your payment is recorded.',
   },
 };

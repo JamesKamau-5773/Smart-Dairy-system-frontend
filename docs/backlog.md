@@ -18,6 +18,8 @@ came from. Larger work and anything the backend must do first lives in BACKEND_R
   Other write forms (milk log, add cow, expenses, …) stay visible and are refused with the
   subscription message; read `getSubscriptionState(user).viewOnly` (`lib/subscription.js`) to
   hide or disable them in one place.
+  - Example: Record Milk shows on READ_ONLY farms (402 on press). Seen on the Production Log
+    in the frontend Phase 2 full-stack run (2026-12-04).
 
 ## Public site
 
