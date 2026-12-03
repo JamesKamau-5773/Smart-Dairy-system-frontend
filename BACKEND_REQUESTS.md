@@ -343,6 +343,12 @@ Add to `GET /api/animals/<id>/milk-history`:
 
 **Status:** Open · **Raised:** 2026-11-09 (UX audit Phase 5) · **Frontend:** `useEntitlements`, `DemoBanner`, `LockedFeature`, `receiptAttachments.receiptLimits`, `apiErrors.getPlanErrorMessage`
 
+> **Note (frontend Phase 2, 2026-12-04):** the subscription part of this request is overtaken by
+> backend Phase 2 (`session.subscription`, `402 SUBSCRIPTION_READ_ONLY`, `subscription.pay`):
+> there are no plan limits and every tier has every feature, so `PLAN_LIMIT_REACHED`,
+> `FEATURE_NOT_IN_PLAN` and `SUBSCRIPTION_EXPIRED` below are not expected. Left Open for the
+> owner to close or narrow (demo status is already on the session as `is_demo`).
+
 Maziwa Smart has paid plans and a demo account, but the backend sends nothing about either, so
 the app can't show a plan, a limit, a locked feature or a demo marker. The frontend is ready
 and shows nothing until this arrives (it never assumes a plan); the backend enforces access.
@@ -1264,3 +1270,27 @@ the trial grant), on `GET /api/auth/me` and every answer that starts a session.
 **Until it is sent:** everyone sees "Ask the farm owner to verify their phone number", and the
 existing phone banner stays visible, so an unverified owner is still asked to verify. Nothing is
 guessed from the role.
+
+## BR-046 — The billed animal count must use the herd-register rule
+
+**Status:** Open · **Raised:** 2026-12-04 (frontend Phase 2) · **Backend:** `app/services/subscription_service.py` (`active_cows`) · **Frontend:** `pages/settings/SubscriptionSettings.jsx` ("Animals counted", shown as sent)
+
+The tier, and so the price, is set by the animals on the farm's register, calves included
+(`subscription.active_cows`). The backend counts every cow record that is not archived:
+
+- `app/services/subscription_service.py:210-213`: `Cow.query.filter_by(tenant_id=tenant_id,
+  is_active=True).count()`, used for the tier at lines 239 and 281.
+- The herd register's own rule is `Cow.in_herd` (`app/models/livestock.py:102-114`): active
+  **and** status neither `Sold` nor `Died`.
+- Only deleting an animal archives it (`app/api/operations.py:917`, `DELETE /api/animals/<id>`
+  sets `is_active = False`). Recording an animal as sold or dead changes its `status` and leaves
+  `is_active` true.
+
+So a farm with animals marked sold or dead, but not deleted, is counted and can be billed a higher
+tier than its herd. Calves are counted correctly (they are cow records with status `Calf`).
+
+**Request:** count with the `in_herd` rule (`Cow.query.filter(Cow.tenant_id == tenant_id,
+Cow.in_herd).count()`) wherever `active_cows` sets the tier, and say so in
+`docs/contracts/frontend-impact-phase-2.md` S1 (`active_cows`: animals on the register, calves
+included, sold and dead animals never). No field changes; the frontend only shows the number.
+
