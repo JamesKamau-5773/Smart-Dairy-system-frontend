@@ -8,6 +8,9 @@ const tryAgainIn = (seconds) => (seconds < 60
   ? `Jaribu tena baada ya sekunde ${seconds}`
   : `Jaribu tena baada ya dakika ${Math.ceil(seconds / 60)}`); // REVIEW
 
+// The phone M-Pesa can't prompt: said for the code and for its `fields.phone` reason (Phase 4, P3).
+const NOT_MPESA = 'M-Pesa haiwezi kutuma ombi la malipo kwa nambari hii. Tumia nambari ya M-Pesa ya Safaricom.'; // REVIEW
+
 export const errorsCopy = {
   network: 'Hatukuweza kufikia seva. Angalia mtandao wako ujaribu tena.',
   generic: 'Kuna tatizo. Tafadhali jaribu tena.',
@@ -114,6 +117,12 @@ export const errorsCopy = {
     STORAGE_UNAVAILABLE: 'Faili halikuweza kuhifadhiwa, kwa hiyo hakuna kilichohifadhiwa. Tafadhali jaribu tena.', // REVIEW
     STORAGE_NOT_CONFIGURED: 'Kupakia faili bado hakujawekwa kwenye seva, kwa hiyo hakuna kilichohifadhiwa.', // REVIEW
     FILE_NOT_AVAILABLE: 'Faili hili halipatikani.', // REVIEW
+
+    // Subscription payment by M-Pesa (backend Phase 4, P5).
+    SUBSCRIPTION_PAYMENT_PENDING: 'Kuna malipo yanayosubiri jibu kwenye simu. Angalia simu, au jaribu tena baada ya dakika chache.', // REVIEW
+    MPESA_REQUEST_FAILED: 'M-Pesa haikuweza kuanzisha malipo. Hakuna pesa iliyokatwa; tafadhali jaribu tena.', // REVIEW
+    MPESA_PHONE_REJECTED: NOT_MPESA,
+    MPESA_NOT_CONFIGURED: 'Malipo ya M-Pesa hayapatikani kwa sasa. Tafadhali jaribu tena baadaye.', // REVIEW
   },
 
   reference: (requestId) => `Namba ya kumbukumbu: ${requestId}`, // REVIEW
@@ -144,6 +153,7 @@ export const errorsCopy = {
     in_future: 'Tarehe hii haiwezi kuwa ya baadaye.',
     duplicate: 'Hii tayari inatumika.',
     not_found: 'Hii haipo tena. Chagua nyingine.',
+    not_mpesa: NOT_MPESA,
   },
   rules: {
     required: 'Sehemu hii inahitajika',

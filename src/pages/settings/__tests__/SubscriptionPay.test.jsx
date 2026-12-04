@@ -126,5 +126,34 @@ describe('Subscription page: the M-Pesa pay form (backend Phase 4)', () => {
     expect(screen.queryByRole('button', { name: /^Pay / })).toBeNull();
     expect(screen.getByText('Payment details will be shown here.')).toBeTruthy();
     expect(screen.getByText('MS-0012')).toBeTruthy();
+    expect(screen.getByText('M-Pesa payments are not available right now. Please try again later.')).toBeTruthy();
+  });
+
+  it.each([
+    ['M-Pesa’s not_mpesa field reason', { code: 'MPESA_PHONE_REJECTED', error: 'Rejected.', fields: { phone: 'not_mpesa' } }],
+    ['the code alone', { code: 'MPESA_PHONE_REJECTED', error: 'Rejected.' }],
+  ])('MPESA_PHONE_REJECTED: says under the phone field to use a Safaricom M-Pesa number (%s)', async (_case, body) => {
+    api.start.mockRejectedValue(apiError(422, body));
+    renderPage();
+    await act(async () => { fireEvent.click(payButton()); });
+    await waitFor(() => expect(screen.getByLabelText('M-Pesa phone number').getAttribute('aria-invalid')).toBe('true'));
+    expect(document.getElementById('pay-phone-error').textContent)
+      .toBe('M-Pesa can’t send a payment prompt to this number. Use a Safaricom M-Pesa number.');
+  });
+
+  it('MPESA_REQUEST_FAILED: says nothing was charged and keeps the form for another try', async () => {
+    api.start.mockRejectedValue(apiError(502, { code: 'MPESA_REQUEST_FAILED', error: 'Upstream.' }));
+    renderPage();
+    await act(async () => { fireEvent.click(payButton()); });
+    expect(await screen.findByText('M-Pesa could not start the payment. Nothing was charged; please try again.')).toBeTruthy();
+    expect(payButton().disabled).toBe(false);
+  });
+
+  it('SUBSCRIPTION_PAYMENT_PENDING without a payment id: says one is waiting on the phone', async () => {
+    api.start.mockRejectedValue(apiError(409, { code: 'SUBSCRIPTION_PAYMENT_PENDING', error: 'Pending.' }));
+    renderPage();
+    await act(async () => { fireEvent.click(payButton()); });
+    expect(await screen.findByText('A payment is already waiting for an answer on the phone. Check the phone, or try again in a few minutes.')).toBeTruthy();
+    expect(api.get).not.toHaveBeenCalled();
   });
 });

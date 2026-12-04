@@ -12,6 +12,9 @@ const tryAgainIn = (seconds) => {
   return `Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 };
 
+// The phone M-Pesa can't prompt: said for the code and for its `fields.phone` reason (Phase 4, P3).
+const NOT_MPESA = 'M-Pesa can’t send a payment prompt to this number. Use a Safaricom M-Pesa number.';
+
 export const errorsCopy = {
   network: 'We couldn’t reach the server. Check your connection and try again.',
   generic: 'Something went wrong. Please try again.',
@@ -123,6 +126,12 @@ export const errorsCopy = {
     STORAGE_UNAVAILABLE: 'The file couldn’t be stored, so nothing was saved. Please try again.',
     STORAGE_NOT_CONFIGURED: 'File uploads aren’t set up on the server yet, so nothing was saved.',
     FILE_NOT_AVAILABLE: 'This file isn’t available.',
+
+    // Subscription payment by M-Pesa (backend Phase 4, P5). Nothing is charged on any of these.
+    SUBSCRIPTION_PAYMENT_PENDING: 'A payment is already waiting for an answer on the phone. Check the phone, or try again in a few minutes.',
+    MPESA_REQUEST_FAILED: 'M-Pesa could not start the payment. Nothing was charged; please try again.',
+    MPESA_PHONE_REJECTED: NOT_MPESA,
+    MPESA_NOT_CONFIGURED: 'M-Pesa payments are not available right now. Please try again later.',
   },
 
   // A 500 also shows the request's X-Request-ID, so the farmer can quote it to support.
@@ -155,6 +164,7 @@ export const errorsCopy = {
     in_future: 'This date can’t be in the future.',
     duplicate: 'This is already used.',
     not_found: 'This no longer exists. Choose another.',
+    not_mpesa: NOT_MPESA,
   },
   checkField: 'Check this field.',
   checkRow: 'Check this row.',
