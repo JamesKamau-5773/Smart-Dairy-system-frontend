@@ -20,6 +20,10 @@ vi.mock('../../lib/backendApi', async (importOriginal) => ({
 const DAY = '2026-11-15';
 const morning = (extra = {}) => ({ id: 'y0', session: 'Morning', amount: 6, status: 'RECORDED', verified_by: null, verified_at: null, record_count: 2, ...extra });
 const cowDay = (sessions, extra = {}) => ({ key: `${DAY}|Joyce`, day: DAY, cow_id: 'Joyce', sessions: { Morning: null, Evening: null, ...sessions }, status: 'RECORDED', ...extra });
+// Another cow the same day, and Joyce the next day.
+const DAY2 = '2026-11-16';
+const sofiaDay = () => ({ key: `${DAY}|Sofia`, day: DAY, cow_id: 'Sofia', sessions: { Morning: null, Evening: { id: 'y2', session: 'Evening', status: 'RECORDED' } }, status: 'RECORDED' });
+const nextDay = () => ({ key: `${DAY2}|Joyce`, day: DAY2, cow_id: 'Joyce', sessions: { Morning: { id: 'y3', session: 'Morning', status: 'RECORDED' }, Evening: null }, status: 'RECORDED' });
 const serverRecord = { id: 'y0', session: 'Morning', amount: 6, status: 'VERIFIED', verified_by: 9, verified_at: '2026-11-15T05:00:00+00:00', bucket: { day: DAY } };
 
 const yearKey = [...QUERY_KEYS.YIELD_DAILY('t1', 'f1'), { date_from: '2026-01-01', date_to: '2026-11-16' }];
@@ -35,7 +39,7 @@ const deferred = () => {
 let client;
 const setup = () => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { networkMode: 'always' } } });
-  client.setQueryData(yearKey, { items: [cowDay({ Morning: morning() })], farmToday: DAY, total: 1 });
+  client.setQueryData(yearKey, { items: [cowDay({ Morning: morning() }), sofiaDay(), nextDay()], farmToday: DAY, total: 3 });
   client.setQueryData(searchKey, { items: [cowDay({ Morning: morning() })], farmToday: DAY, total: 1 });
   const wrapper = ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return renderHook(() => useVerifyMilkRecord(), { wrapper });
@@ -54,7 +58,7 @@ describe('useVerifyMilkRecord', () => {
     api.verifyYield.mockReturnValue(verify.promise);
     const { result } = setup();
 
-    act(() => result.current.verify({ id: 'y0' }));
+    act(() => result.current.verify({ id: 'y0', day: DAY }));
 
     await waitFor(() => expect(cachedMorning().status).toBe('VERIFIED'));
     expect(cachedMorning(searchKey).status).toBe('VERIFIED');
@@ -71,7 +75,7 @@ describe('useVerifyMilkRecord', () => {
     api.verifyYield.mockResolvedValue(serverRecord);
     const { result } = setup();
 
-    act(() => result.current.verify({ id: 'y0' }));
+    act(() => result.current.verify({ id: 'y0', day: DAY }));
 
     await waitFor(() => expect(cachedDay().status).toBe('VERIFIED'));
     expect(cachedMorning()).toMatchObject({ verified_by: 9, verified_at: '2026-11-15T05:00:00+00:00', record_count: 2 });
@@ -87,11 +91,11 @@ describe('useVerifyMilkRecord', () => {
     const { result } = setup();
 
     act(() => {
-      result.current.verify({ id: 'y0' });
-      result.current.verify({ id: 'y0' });
+      result.current.verify({ id: 'y0', day: DAY });
+      result.current.verify({ id: 'y0', day: DAY });
     });
     await waitFor(() => expect(result.current.isVerifying('y0')).toBe(true));
-    act(() => result.current.verify({ id: 'y0' }));
+    act(() => result.current.verify({ id: 'y0', day: DAY }));
 
     expect(api.verifyYield).toHaveBeenCalledTimes(1);
     await act(async () => { verify.resolve(serverRecord); });
@@ -101,7 +105,7 @@ describe('useVerifyMilkRecord', () => {
     api.verifyYield.mockRejectedValue(Object.assign(new Error('boom'), { response: { status: 409, data: {} } }));
     const { result } = setup();
 
-    act(() => result.current.verify({ id: 'y0' }));
+    act(() => result.current.verify({ id: 'y0', day: DAY }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Couldn’t verify this milk record. Try again.'));
     expect(cachedMorning()).toEqual(morning());
@@ -117,7 +121,7 @@ describe('useVerifyMilkRecord', () => {
     api.verifyYield.mockRejectedValue(Object.assign(new Error('refused'), { response: { status, data: { code, error: 'raw' } } }));
     const { result } = setup();
 
-    act(() => result.current.verify({ id: 'y0' }));
+    act(() => result.current.verify({ id: 'y0', day: DAY }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining(message)));
     expect(cachedMorning().status).toBe('RECORDED');
@@ -127,11 +131,85 @@ describe('useVerifyMilkRecord', () => {
     api.verifyYield.mockResolvedValue({ queued: true, offline: true, queue_id: 'q1' });
     const { result } = setup();
 
-    act(() => result.current.verify({ id: 'y0' }));
+    act(() => result.current.verify({ id: 'y0', day: DAY }));
 
     await waitFor(() => expect(toast).toHaveBeenCalledWith('Saved on this phone. It will be sent when you’re back online.'));
     expect(cachedMorning()).toMatchObject({ status: 'VERIFIED', verified_by: null, verified_at: null });
     expect(api.listDailyYield).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  describe('verifies that overlap', () => {
+    const answers = {};
+    beforeEach(() => {
+      api.verifyYield.mockImplementation((id) => new Promise((resolve, reject) => { answers[id] = { resolve, reject }; }));
+    });
+    const answer = async (id, record) => { await act(async () => { answers[id].resolve(record); }); };
+    const refuse = async (id) => {
+      await act(async () => { answers[id].reject(Object.assign(new Error('no'), { response: { status: 409, data: {} } })); });
+    };
+
+    it('share one read of their day, after the last is answered; each stays busy until then', async () => {
+      const { result } = setup();
+      act(() => {
+        result.current.verify({ id: 'y0', day: DAY });
+        result.current.verify({ id: 'y2', day: DAY });
+      });
+      await waitFor(() => expect(api.verifyYield).toHaveBeenCalledTimes(2));
+
+      await answer('y0', serverRecord);
+      expect(api.listDailyYield).not.toHaveBeenCalled();
+      expect(result.current.isVerifying('y0')).toBe(true);
+
+      await answer('y2', { id: 'y2', status: 'VERIFIED', verified_at: '2026-11-15T05:01:00+00:00', bucket: { day: DAY } });
+
+      await waitFor(() => expect(result.current.isVerifying('y0') || result.current.isVerifying('y2')).toBe(false));
+      expect(api.listDailyYield.mock.calls).toEqual([[{ date_from: DAY, date_to: DAY }]]);
+    });
+
+    it('still read the day once when one of them is refused', async () => {
+      const { result } = setup();
+      act(() => {
+        result.current.verify({ id: 'y0', day: DAY });
+        result.current.verify({ id: 'y2', day: DAY });
+      });
+      await waitFor(() => expect(api.verifyYield).toHaveBeenCalledTimes(2));
+
+      await refuse('y2');
+      await answer('y0', serverRecord);
+
+      await waitFor(() => expect(api.listDailyYield).toHaveBeenCalledTimes(1));
+      expect(result.current.isVerifying('y2')).toBe(false);
+    });
+
+    it('read nothing when all of them are refused', async () => {
+      const { result } = setup();
+      act(() => {
+        result.current.verify({ id: 'y0', day: DAY });
+        result.current.verify({ id: 'y2', day: DAY });
+      });
+      await waitFor(() => expect(api.verifyYield).toHaveBeenCalledTimes(2));
+
+      await refuse('y0');
+      await refuse('y2');
+
+      await waitFor(() => expect(result.current.isVerifying('y2')).toBe(false));
+      expect(api.listDailyYield).not.toHaveBeenCalled();
+    });
+
+    it('on different days, read each day once', async () => {
+      const { result } = setup();
+      act(() => {
+        result.current.verify({ id: 'y0', day: DAY });
+        result.current.verify({ id: 'y3', day: DAY2 });
+      });
+      await waitFor(() => expect(api.verifyYield).toHaveBeenCalledTimes(2));
+
+      await answer('y0', serverRecord);
+      await answer('y3', { id: 'y3', status: 'VERIFIED', bucket: { day: DAY2 } });
+
+      await waitFor(() => expect(api.listDailyYield).toHaveBeenCalledTimes(2));
+      expect(api.listDailyYield.mock.calls).toEqual(expect.arrayContaining([[{ date_from: DAY, date_to: DAY }], [{ date_from: DAY2, date_to: DAY2 }]]));
+    });
   });
 });

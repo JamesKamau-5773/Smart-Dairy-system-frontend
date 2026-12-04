@@ -247,10 +247,10 @@ export default function YieldLog() {
 
   // Each recorded session's actions, with the session in the label ("Verify Morning"), then the
   // cow's milk history. The same handlers and permission check on the table and the phone sheet.
-  const sessionActions = (record, name) => {
+  const sessionActions = (row, record, name) => {
     const session = sessionLabel(name);
     return {
-      verify: canVerify && record.status !== 'Verified' ? { key: `verify-${name}`, label: copy.verifySession(session), run: () => verify(record) } : null,
+      verify: canVerify && record.status !== 'Verified' ? { key: `verify-${name}`, label: copy.verifySession(session), run: () => verify({ id: record.id, day: row.day }) } : null,
       edit: { key: `edit-${name}`, label: copy.editSession(session), run: () => openEditLog(record) },
       remove: { key: `delete-${name}`, label: copy.deleteSession(session), run: () => handleDeleteFromTable(record) },
     };
@@ -266,7 +266,7 @@ export default function YieldLog() {
       disabled={isRowBusy(row)}
       items={[
         ...recordedSessions(row, sessionOrder).flatMap(([name, record]) => {
-          const actions = sessionActions(record, name);
+          const actions = sessionActions(row, record, name);
           return [actions.verify, actions.edit, { ...actions.remove, tone: 'danger' }]
             .filter(Boolean)
             .map(({ run, ...item }) => ({ ...item, onSelect: run }));
@@ -355,7 +355,7 @@ export default function YieldLog() {
       ],
       // One section per recorded session, with that session's record and its actions.
       sections: recordedSessions(row, sessionOrder).map(([name, record]) => {
-        const actions = sessionActions(record, name);
+        const actions = sessionActions(row, record, name);
         const people = sessionPeople(record);
         const close = (run) => () => { closeSheet(); run(); };
         return {

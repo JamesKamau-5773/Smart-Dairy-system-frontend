@@ -553,4 +553,43 @@ describe('Production Log: Verify', () => {
     expect(within(morning).getByRole('button', { name: 'Verify Morning' })).toBeTruthy();
     expect(api.listDailyYield).toHaveBeenCalledTimes(1);
   });
+
+  it('opens with one request per endpoint and range', async () => {
+    renderLog();
+    await within(phoneList()).findByRole('button', { name: /^Joyce Joyce, / });
+    await waitFor(() => expect(api.getPeriodSummary).toHaveBeenCalled());
+
+    expect(api.listDailyYield.mock.calls).toEqual([[yearParams]]);
+    expect(api.yieldTotals.mock.calls).toEqual([[yearParams]]);
+    expect(api.getGroupTotals.mock.calls).toEqual([[{ ...yearParams, levels: 'year,month,day' }]]);
+    expect(api.getPeriodSummary.mock.calls).toEqual([[{ ...yearParams, period: 'year', anchor: '2026-01-01' }]]);
+    expect(api.listMilkDispositionsWithTotals).toHaveBeenCalledTimes(1);
+    expect(api.verifyYield).not.toHaveBeenCalled();
+  });
+
+  it('reads the day once for two cows verified together on that day', async () => {
+    const sofiaDay = () => cowDay('Sofia', '2026-11-15', { Evening: record('y2', 'Evening', { status: 'RECORDED' }) }, { status: 'RECORDED' });
+    api.listDailyYield.mockImplementation((params) => Promise.resolve(list(params.date_from === '2026-11-15' ? [verifiedDay(), sofiaDay()] : [recordedDay(), sofiaDay()])));
+    const answers = {};
+    api.verifyYield.mockImplementation((id) => new Promise((resolve) => { answers[id] = resolve; }));
+    renderLog();
+    const table = await screen.findByRole('table');
+    const verifyFrom = async (cow, item) => {
+      const cells = await cellsOf(table, cow);
+      fireEvent.click(within(cells[cells.length - 1]).getByRole('button', { name: `Milk actions for ${cow} · ${cow}` }));
+      await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: item })); });
+    };
+
+    await verifyFrom('Joyce', 'Verify Morning');
+    await verifyFrom('Sofia', 'Verify Evening');
+    await act(async () => { answers.y0({ ...verifiedDay().sessions.Morning, bucket: { day: '2026-11-15' } }); });
+    await act(async () => { answers.y2({ ...sofiaDay().sessions.Evening, status: 'VERIFIED', bucket: { day: '2026-11-15' } }); });
+
+    await waitFor(() => expect((document.querySelectorAll('tr[aria-busy]')).length).toBe(0));
+    expect(api.verifyYield).toHaveBeenCalledTimes(2);
+    expect(api.listDailyYield.mock.calls).toEqual([[yearParams], [{ date_from: '2026-11-15', date_to: '2026-11-15' }]]);
+    expect(api.yieldTotals).toHaveBeenCalledTimes(2);
+    expect(api.getGroupTotals).toHaveBeenCalledTimes(1);
+    expect(api.getPeriodSummary).toHaveBeenCalledTimes(1);
+  });
 });

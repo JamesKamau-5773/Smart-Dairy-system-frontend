@@ -7,6 +7,13 @@ import { isFarmWritable } from './subscription';
 const BASE_RETRY_DELAY_MS = 2000;
 const MAX_RETRY_DELAY_MS = 5 * 60 * 1000;
 
+/**
+ * Fired after a flush the server answered (changes saved, held or refused), whatever started it
+ * (back online, the retry timer, "Send now", the sign-out prompt, signing in): `detail` is
+ * `{ synced, refused }`. QueryProvider refreshes on it, so lists show the server's state.
+ */
+export const QUEUE_ANSWERED_EVENT = 'offlineQueue:answered';
+
 function emitFlushing(value) {
   window.dispatchEvent(new CustomEvent('offlineQueue:flushing', { detail: value }));
 }
@@ -117,6 +124,9 @@ async function runFlush() {
         // No connection, no session or a view-only farm: the rest would fail the same way.
         if (!error?.response || holdReasonFor(error)) break;
       }
+    }
+    if (synced + refused > 0) {
+      window.dispatchEvent(new CustomEvent(QUEUE_ANSWERED_EVENT, { detail: { synced, refused } }));
     }
     return { synced, refused, pending: (await getAll()).length };
   } finally {
