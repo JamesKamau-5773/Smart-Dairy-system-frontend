@@ -10,7 +10,8 @@ vi.mock('../../hooks/useSubscriptionBannerNotice', () => ({ useSubscriptionBanne
 vi.mock('../../hooks/useDemoBannerNotice', () => ({ useDemoBannerNotice: () => notices.demo }));
 vi.mock('../../hooks/usePhoneBannerNotice', () => ({ usePhoneBannerNotice: () => notices.phone }));
 const view = vi.hoisted(() => (id) => function StubView({ notice, compact }) {
-  return <p data-testid="banner" data-compact={String(compact)}>{`${id}:${notice.severity}`}<button type="button">{`${id} action`}</button></p>;
+  // Like the real banners: a live region with a control in it.
+  return <div role="alert" aria-live="polite" data-testid="banner" data-compact={String(compact)}>{`${id}:${notice.severity}`}<button type="button">{`${id} action`}</button></div>;
 });
 vi.mock('../../components/ui/OfflineBanner', () => ({ OfflineBannerView: view('offline') }));
 vi.mock('../../components/plan/SubscriptionBanner', () => ({ SubscriptionBannerView: view('subscription') }));
@@ -84,6 +85,24 @@ describe('ShellBannerStack', () => {
     expect(hide.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(hide);
     expect(visibleBanners()).toEqual(['subscription:blocking']);
+  });
+
+  it('phone: folded banners are display:none, out of the accessibility tree and its live regions, until shown', () => {
+    setWidth(false);
+    worstCase();
+    const { container } = renderStack();
+    const folded = [...container.querySelectorAll('[data-banner]')].filter((slot) => slot.hasAttribute('hidden'));
+    expect(folded.map((slot) => slot.dataset.banner)).toEqual(['offline', 'phone']);
+    folded.forEach((slot) => expect(getComputedStyle(slot).display).toBe('none'));
+    // Only the banner in full is reachable: one live region, one of the banners' controls.
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getAllByRole('alert', { hidden: true })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: / action$/ }).map((el) => el.textContent)).toEqual(['subscription action']);
+
+    fireEvent.click(screen.getByRole('button', { name: '2 more notices' }));
+    expect(container.querySelectorAll('[data-banner][hidden]')).toHaveLength(0);
+    expect(screen.getAllByRole('alert')).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: / action$/ })).toHaveLength(3);
   });
 
   it('phone: folds again on another page', () => {
