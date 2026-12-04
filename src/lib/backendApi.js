@@ -1052,6 +1052,11 @@ export const subscriptionPaymentsApi = {
     return apiClient.post('/subscription/payments', body, { headers: { 'Idempotency-Key': idempotencyKey } })
       .then((response) => toObject(response.data).payment ?? null);
   },
+  /** One read of a payment of this farm (P4). */
+  get(paymentId) {
+    return apiClient.get(`/subscription/payments/${encodeURIComponent(paymentId)}`)
+      .then((response) => toObject(response.data).payment ?? null);
+  },
 };
 
 export const farmSettingsApi = {

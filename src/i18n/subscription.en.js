@@ -45,6 +45,28 @@ export const subscriptionCopy = {
     pay: (amount) => `Pay ${amount}`,
     paying: 'Sending the prompt…',
     needsConnection: 'Paying needs an internet connection.',
+    // A started payment (P4). `result_code` gives the finer reason for a FAILED one.
+    status: {
+      checkPhone: 'Check your phone and enter your M-Pesa PIN.',
+      waiting: 'Waiting for M-Pesa…',
+      request: (amount, phone) => (phone ? `${amount} to ${phone}` : amount),
+      stillWaiting: 'Still waiting for M-Pesa.',
+      stillWaitingHint: 'The result will show here once M-Pesa answers. Check again in a moment.',
+      checkAgain: 'Check again',
+      checking: 'Checking…',
+      paid: 'Payment received. Thank you!',
+      paidUntil: (date) => `Your farm is paid until ${date}.`,
+      failed: 'The payment did not go through. Nothing was charged.',
+      failedReasons: {
+        1032: 'You cancelled the payment.',
+        1037: 'The phone could not be reached. Check it is on and try again.',
+        1: 'Not enough money in M-Pesa.',
+      },
+      expired: 'We got no answer from M-Pesa. If money left your account, contact support with your farm code.',
+      mismatch: 'The amount paid does not match the amount due. Support will settle it; quote your farm code.',
+      contactUs: (phone) => `Call or WhatsApp us on ${phone}.`,
+      tryAgain: 'Try again',
+    },
   },
   pay: {
     title: 'How to pay',

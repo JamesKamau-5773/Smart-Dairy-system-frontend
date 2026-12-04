@@ -24,3 +24,22 @@ describe('subscription payment helpers (backend Phase 4)', () => {
     expect(prefillPayerPhone({ phone_number: null, account_flags: { phone_verified: true } })).toBe('');
   });
 });
+
+describe('following a payment (P4 cadence)', () => {
+  it('reads every 5 s for 2 minutes, then every 30 s, and stops on its own at 10 minutes', async () => {
+    const { nextPollDelay, PAYMENT_POLLING } = await import('../subscriptionPayment');
+    expect(PAYMENT_POLLING).toEqual({ FAST_MS: 5000, FAST_FOR_MS: 120000, SLOW_MS: 30000, STOP_AFTER_MS: 600000 });
+    expect(nextPollDelay(0)).toBe(5000);
+    expect(nextPollDelay(119_999)).toBe(5000);
+    expect(nextPollDelay(120_000)).toBe(30000);
+    expect(nextPollDelay(599_999)).toBe(30000);
+    expect(nextPollDelay(600_000)).toBeNull();
+  });
+
+  it('treats only PENDING as still going', async () => {
+    const { isPaymentPending } = await import('../subscriptionPayment');
+    expect(isPaymentPending({ status: 'PENDING' })).toBe(true);
+    for (const status of ['PAID', 'FAILED', 'EXPIRED', 'AMOUNT_MISMATCH']) expect(isPaymentPending({ status })).toBe(false);
+    expect(isPaymentPending(null)).toBe(false);
+  });
+});

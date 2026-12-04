@@ -25,3 +25,33 @@ export const planPrices = (subscription) => ({
  */
 export const prefillPayerPhone = (user) => (
   getAccountFlags(user).phone_verified === true && typeof user?.phone_number === 'string' ? user.phone_number : '');
+
+/** A payment's status (P4). Every status but PENDING is final. */
+export const PAYMENT_STATUS = Object.freeze({
+  PENDING: 'PENDING',
+  PAID: 'PAID',
+  FAILED: 'FAILED',
+  EXPIRED: 'EXPIRED',
+  AMOUNT_MISMATCH: 'AMOUNT_MISMATCH',
+});
+
+export const isPaymentPending = (payment) => payment?.status === PAYMENT_STATUS.PENDING;
+
+/**
+ * How the page follows a PENDING payment (P4): every 5 seconds for the first 2 minutes, then every
+ * 30 seconds (the server asks M-Pesa itself at most every 30 seconds after 2 minutes). After 10
+ * minutes it stops on its own and offers "Check again" (one read per tap). Measured from when this
+ * page started waiting; the server's timestamps are never compared with the device clock.
+ */
+export const PAYMENT_POLLING = Object.freeze({
+  FAST_MS: 5_000,
+  FAST_FOR_MS: 2 * 60_000,
+  SLOW_MS: 30_000,
+  STOP_AFTER_MS: 10 * 60_000,
+});
+
+/** The wait before the next read after `elapsedMs` of waiting, or null once the page stops on its own. */
+export function nextPollDelay(elapsedMs) {
+  if (elapsedMs >= PAYMENT_POLLING.STOP_AFTER_MS) return null;
+  return elapsedMs < PAYMENT_POLLING.FAST_FOR_MS ? PAYMENT_POLLING.FAST_MS : PAYMENT_POLLING.SLOW_MS;
+}

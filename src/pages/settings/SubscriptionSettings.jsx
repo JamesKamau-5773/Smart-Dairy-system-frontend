@@ -8,9 +8,10 @@ import { formatCount, formatKES } from '../../lib/numberFormat';
 import { paymentInstructions, paymentReference } from '../../lib/manualPayment';
 import AlertBanner from '../../components/ui/AlertBanner';
 import PayForm from '../../components/subscription/PayForm';
+import PaymentStatus from '../../components/subscription/PaymentStatus';
 import ManualPayment from '../../components/subscription/ManualPayment';
 import FarmCode from '../../components/subscription/FarmCode';
-import { useSubscriptionPayment } from '../../hooks/useSubscriptionPayment';
+import { PAY_PHASE, useSubscriptionPayment } from '../../hooks/useSubscriptionPayment';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { canPayForFarm } from '../../lib/subscription';
 import { defaultPayPlan, planPrices, prefillPayerPhone } from '../../lib/subscriptionPayment';
@@ -94,16 +95,27 @@ export default function SubscriptionSettings() {
         {payment.notConfiguredMessage && <AlertBanner type="info" compact message={payment.notConfiguredMessage} className="mt-3" />}
         {payByMpesa ? (
           <>
-            <PayForm
-              prices={planPrices(subscription)}
-              defaultPlan={defaultPayPlan(subscription)}
-              defaultPhone={prefillPayerPhone(currentUser)}
-              onPay={payment.pay}
-              busy={payment.busy}
-              online={online}
-              fieldErrors={payment.fieldErrors}
-              errorMessage={payment.errorMessage}
-            />
+            {payment.phase === PAY_PHASE.FORM ? (
+              <PayForm
+                prices={planPrices(subscription)}
+                defaultPlan={defaultPayPlan(subscription)}
+                defaultPhone={prefillPayerPhone(currentUser)}
+                onPay={payment.pay}
+                busy={payment.busy}
+                online={online}
+                fieldErrors={payment.fieldErrors}
+                errorMessage={payment.errorMessage}
+              />
+            ) : (
+              <PaymentStatus
+                phase={payment.phase}
+                payment={payment.payment}
+                paidUntil={farmDay(subscription.period_ends_at)}
+                onCheckAgain={payment.checkAgain}
+                checking={payment.checking}
+                onTryAgain={payment.tryAgain}
+              />
+            )}
             <FarmCode code={reference} />
           </>
         ) : (

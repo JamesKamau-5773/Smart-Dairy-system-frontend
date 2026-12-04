@@ -43,6 +43,27 @@ export const subscriptionCopy = {
     pay: (amount) => `Lipa ${amount}`, // REVIEW
     paying: 'Inatuma ombi…', // REVIEW
     needsConnection: 'Kulipa kunahitaji mtandao.', // REVIEW
+    status: {
+      checkPhone: 'Angalia simu yako na uweke PIN yako ya M-Pesa.', // REVIEW
+      waiting: 'Tunasubiri M-Pesa…', // REVIEW
+      request: (amount, phone) => (phone ? `${amount} kwa ${phone}` : amount), // REVIEW
+      stillWaiting: 'Bado tunasubiri M-Pesa.', // REVIEW
+      stillWaitingHint: 'Jibu litaonekana hapa M-Pesa ikijibu. Angalia tena baada ya muda mfupi.', // REVIEW
+      checkAgain: 'Angalia tena', // REVIEW
+      checking: 'Inaangalia…', // REVIEW
+      paid: 'Malipo yamepokelewa. Asante!', // REVIEW
+      paidUntil: (date) => `Shamba lako limelipiwa hadi ${date}.`, // REVIEW
+      failed: 'Malipo hayakufanikiwa. Hakuna pesa iliyokatwa.', // REVIEW
+      failedReasons: {
+        1032: 'Umeghairi malipo.', // REVIEW
+        1037: 'Simu haikupatikana. Hakikisha imewashwa kisha ujaribu tena.', // REVIEW
+        1: 'Salio la M-Pesa halitoshi.', // REVIEW
+      },
+      expired: 'Hatukupata jibu kutoka M-Pesa. Kama pesa ilitoka kwenye akaunti yako, wasiliana nasi ukitaja nambari ya shamba lako.', // REVIEW
+      mismatch: 'Kiasi kilicholipwa hakilingani na kinachodaiwa. Tutalishughulikia; taja nambari ya shamba lako.', // REVIEW
+      contactUs: (phone) => `Tupigie au tutumie WhatsApp kwa ${phone}.`, // REVIEW
+      tryAgain: 'Jaribu tena', // REVIEW
+    },
   },
   pay: {
     title: 'Jinsi ya kulipa', // REVIEW
