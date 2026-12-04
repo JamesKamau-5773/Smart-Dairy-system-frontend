@@ -1041,6 +1041,19 @@ export const productionApi = {
 
 // The session farm's settings (GET / PATCH /farm/settings). Online only: the session's
 // `milking_sessions` is read again after a change.
+/**
+ * Paying the subscription by M-Pesa (backend Phase 4, P3 and P4). Only the payment object is
+ * returned. Never queued offline (lib/offlinePolicy: payments are online-only).
+ */
+export const subscriptionPaymentsApi = {
+  /** Starts the M-Pesa prompt. `idempotencyKey`: one per tap of Pay. `phone` left out → the verified phone. */
+  start({ plan, phone }, idempotencyKey) {
+    const body = phone ? { plan, phone } : { plan };
+    return apiClient.post('/subscription/payments', body, { headers: { 'Idempotency-Key': idempotencyKey } })
+      .then((response) => toObject(response.data).payment ?? null);
+  },
+};
+
 export const farmSettingsApi = {
   get() {
     return apiClient.get('/farm/settings').then((response) => toObject(response.data));

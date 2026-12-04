@@ -30,6 +30,20 @@ export const subscriptionCopy = {
     foundingUntil: (date) => `Bei ya uzinduzi hadi ${date}`, // REVIEW
     foundingFromFirstPayment: 'Bei ya uzinduzi, inafungwa tangu malipo yako ya kwanza', // REVIEW
   },
+  mpesa: {
+    title: 'Lipa kwa M-Pesa', // REVIEW
+    plan: 'Kipindi cha malipo', // REVIEW
+    monthly: 'Kila mwezi', // REVIEW
+    yearly: 'Kila mwaka', // REVIEW
+    perMonth: (amount) => `${amount} kwa mwezi`, // REVIEW
+    perYear: (amount) => `${amount} kwa mwaka`, // REVIEW
+    phone: 'Nambari ya simu ya M-Pesa', // REVIEW
+    phonePlaceholder: 'mf. 0712 345 678', // REVIEW
+    phoneHint: 'Ombi la malipo litatumwa kwa nambari hii.', // REVIEW
+    pay: (amount) => `Lipa ${amount}`, // REVIEW
+    paying: 'Inatuma ombi…', // REVIEW
+    needsConnection: 'Kulipa kunahitaji mtandao.', // REVIEW
+  },
   pay: {
     title: 'Jinsi ya kulipa', // REVIEW
     instructionsPending: 'Maelezo ya malipo yataonyeshwa hapa.', // REVIEW

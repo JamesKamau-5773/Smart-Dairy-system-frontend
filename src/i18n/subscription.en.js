@@ -31,6 +31,21 @@ export const subscriptionCopy = {
     foundingUntil: (date) => `Launch price until ${date}`,
     foundingFromFirstPayment: 'Launch price, locked from your first payment',
   },
+  // Paying by M-Pesa (backend Phase 4). Amounts are the session's, formatted by the caller.
+  mpesa: {
+    title: 'Pay with M-Pesa',
+    plan: 'Billing period',
+    monthly: 'Monthly',
+    yearly: 'Yearly',
+    perMonth: (amount) => `${amount} a month`,
+    perYear: (amount) => `${amount} a year`,
+    phone: 'M-Pesa phone number',
+    phonePlaceholder: 'e.g. 0712 345 678',
+    phoneHint: 'The payment prompt is sent to this number.',
+    pay: (amount) => `Pay ${amount}`,
+    paying: 'Sending the prompt…',
+    needsConnection: 'Paying needs an internet connection.',
+  },
   pay: {
     title: 'How to pay',
     instructionsPending: 'Payment details will be shown here.',
