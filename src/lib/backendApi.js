@@ -296,6 +296,22 @@ function numberOrNull(value) {
   return Number.isFinite(number) ? number : null;
 }
 
+/**
+ * A milk list's `summary` (GET /production/yield and /yield/daily), as the counts the pages
+ * show; each null when not sent. `pending` is the backend's RECORDED (recorded, not verified).
+ */
+function toYieldCounts(summary) {
+  const counts = summary ?? {};
+  return {
+    totalRecords: numberOrNull(counts.total_records),
+    totalLitres: numberOrNull(counts.total_volume ?? counts.totalVolume),
+    verified: numberOrNull(counts.verified_count),
+    pending: numberOrNull(counts.recorded_count),
+    flagged: numberOrNull(counts.flagged_count),
+    isolated: numberOrNull(counts.isolated_count),
+  };
+}
+
 export function normalizePayrollRun(payload = {}) {
   const envelopeRun = payload?.run && typeof payload.run === 'object' ? payload.run : null;
   const run = envelopeRun
@@ -936,22 +952,23 @@ export const productionApi = {
   },
   /**
    * The backend's milk totals from the yield list's `summary`, for `filters` (the same params
-   * as listDailyYield; none = the whole farm, all time). Each value is null when not sent.
-   * `{ totalRecords, totalLitres, verified, pending, flagged, isolated }`; pending is the
-   * backend's RECORDED (recorded, not yet verified).
+   * as listDailyYield; none = the whole farm, all time): see toYieldCounts.
    */
   yieldTotals(filters = {}) {
-    return apiClient.get('/production/yield', { params: { ...filters, page: 1, per_page: 1 } }).then((response) => {
-      const summary = response.data?.summary ?? {};
-      return {
-        totalRecords: numberOrNull(summary.total_records),
-        totalLitres: numberOrNull(summary.total_volume ?? summary.totalVolume),
-        verified: numberOrNull(summary.verified_count),
-        pending: numberOrNull(summary.recorded_count),
-        flagged: numberOrNull(summary.flagged_count),
-        isolated: numberOrNull(summary.isolated_count),
-      };
-    });
+    return apiClient.get('/production/yield', { params: { ...filters, page: 1, per_page: 1 } })
+      .then((response) => toYieldCounts(response.data?.summary));
+  },
+  /**
+   * The same counts from the daily list's `summary` (sent "as GET /production/yield"; checked
+   * field by field), plus what only that list has: `cowDays`, the cow-days matching
+   * (`meta.total`), and `sessionCounts`, records per session (`summary.session_counts`).
+   */
+  dailyYieldTotals(filters = {}) {
+    return apiClient.get('/production/yield/daily', { params: { ...filters, page: 1, per_page: 1 } }).then((response) => ({
+      ...toYieldCounts(response.data?.summary),
+      cowDays: numberOrNull(response.data?.meta?.total),
+      sessionCounts: response.data?.summary?.session_counts ?? null,
+    }));
   },
   /**
    * Who can be named as milker on a milk record: the farm's current employees, as the backend

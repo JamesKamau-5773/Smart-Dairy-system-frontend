@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import GroupedList from '../periods/GroupedList';
 import { TableHead } from './DataTable';
 import { CardSkeletons, ListLoadMessage, SlowLoadingHint, StaleDataNotice, TableSkeletonRows } from '../ui/ListLoadState';
@@ -23,6 +24,10 @@ import { CardSkeletons, ListLoadMessage, SlowLoadingHint, StaleDataNotice, Table
  * scroll:      true lets the table scroll sideways when narrower than `tableClassName`'s
  *              min width (only from `tableFrom` up)
  * headerVariant, tableClassName: passed to TableHead / added to the <table>
+ * onOpenChange(list, openKeys): which groups the table ('table') or the cards ('cards') have
+ *   open, for a data hook that reads records group by group
+ * groupStates: Map of group key → { loadState, error, onRetry } for groups whose records
+ *   aren't here yet (GroupedList)
  */
 export default function GroupedDataTable({
   columns,
@@ -45,11 +50,16 @@ export default function GroupedDataTable({
   scroll = false,
   headerVariant = 'brand',
   tableClassName = '',
+  onOpenChange,
+  groupStates,
 }) {
   const isLoading = loadState === 'loading';
   const isUnavailable = loadState === 'offline' || loadState === 'error';
-  const listProps = { records: rows, getBucket, groups, groupsUnavailable, onRetryGroups, config, focus, today };
-  const hasRows = rows.length > 0;
+  const listProps = { records: rows, getBucket, groups, groupsUnavailable, onRetryGroups, config, focus, today, groupStates, rowsLabel };
+  // The groups show when there are rows, or headers from the totals whose rows are read later.
+  const hasRows = rows.length > 0 || (groups?.size ?? 0) > 0;
+  const onTableOpen = useCallback((keys) => onOpenChange?.('table', keys), [onOpenChange]);
+  const onCardsOpen = useCallback((keys) => onOpenChange?.('cards', keys), [onOpenChange]);
 
   if (isUnavailable) return <ListLoadMessage state={loadState} label={rowsLabel} error={error} onRetry={onRetry} />;
 
@@ -67,14 +77,14 @@ export default function GroupedDataTable({
           <TableHead columns={columns} variant={headerVariant} />
           <tbody className="bg-card" aria-busy={isLoading}>
             {isLoading ? <TableSkeletonRows columns={columns.length} />
-              : hasRows ? <GroupedList {...listProps} variant="table" columns={columns} renderRecord={renderRow} />
+              : hasRows ? <GroupedList {...listProps} variant="table" columns={columns} renderRecord={renderRow} onOpenChange={onTableOpen} />
                 : <tr><td colSpan={columns.length} className="p-10 text-center text-body text-ink-muted">{empty}</td></tr>}
           </tbody>
         </table>
       </div>
       <div className={breakpoint.cards} aria-busy={isLoading}>
         {isLoading ? <div className="divide-y divide-ink/10"><CardSkeletons /></div>
-          : hasRows ? <GroupedList {...listProps} variant="cards" renderRecord={renderCard} />
+          : hasRows ? <GroupedList {...listProps} variant="cards" renderRecord={renderCard} onOpenChange={onCardsOpen} />
             : <div className="p-6 text-center text-body text-ink-muted">{empty}</div>}
       </div>
     </>

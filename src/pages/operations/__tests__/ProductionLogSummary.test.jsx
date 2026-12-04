@@ -11,7 +11,7 @@ afterEach(cleanup);
 globalThis.CSS ??= { escape: (value) => value };
 Element.prototype.scrollIntoView ??= () => {};
 
-const api = vi.hoisted(() => ({ listDailyYield: vi.fn(), getPeriodSummary: vi.fn(), getGroupTotals: vi.fn(), yieldTotals: vi.fn(), listMilkDispositionsWithTotals: vi.fn(), verifyYield: vi.fn(), deleteYield: vi.fn() }));
+const api = vi.hoisted(() => ({ listDailyYield: vi.fn(), getPeriodSummary: vi.fn(), getGroupTotals: vi.fn(), dailyYieldTotals: vi.fn(), listMilkDispositionsWithTotals: vi.fn(), verifyYield: vi.fn(), deleteYield: vi.fn(), herdList: vi.fn() }));
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
 // The farm milks Morning and Evening (the session's milking_sessions, BR-034).
@@ -29,14 +29,14 @@ vi.mock('../../../lib/backendApi', async (importOriginal) => {
       listDailyYield: api.listDailyYield,
       getPeriodSummary: api.getPeriodSummary,
       getGroupTotals: api.getGroupTotals,
-      yieldTotals: api.yieldTotals,
+      dailyYieldTotals: api.dailyYieldTotals,
       listMilkDispositionsWithTotals: api.listMilkDispositionsWithTotals,
       listMilkDispositions: resolvesEmpty(),
       deleteYield: api.deleteYield,
       verifyYield: api.verifyYield,
     },
     safetyApi: { activeHardlocks: resolvesEmpty() },
-    herdApi: { list: resolvesEmpty() },
+    herdApi: { list: api.herdList },
   };
 });
 
@@ -71,6 +71,8 @@ const renderLog = (path = '/operations/yield') => render(
 );
 
 const yearParams = { date_from: '2026-01-01', date_to: '2026-11-16' };
+// The rows are read a month at a time: on open, the range's newest month only.
+const novemberParams = { date_from: '2026-11-01', date_to: '2026-11-16' };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -78,8 +80,9 @@ beforeEach(() => {
   api.listDailyYield.mockResolvedValue(list(novemberDays));
   api.getGroupTotals.mockResolvedValue(novemberGroups);
   api.getPeriodSummary.mockResolvedValue({ label: '2026', current: { litres: '3761.0', entries: 563, avg_litres_per_day: '11.8' } });
-  api.yieldTotals.mockResolvedValue({ totalRecords: 3, totalLitres: 17.5, verified: 560, pending: 1, flagged: 2, isolated: 0 });
+  api.dailyYieldTotals.mockResolvedValue({ totalRecords: 3, totalLitres: 17.5, verified: 560, pending: 1, flagged: 2, isolated: 0, cowDays: 2, sessionCounts: { Morning: 1, Evening: 2 } });
   api.verifyYield.mockResolvedValue({});
+  api.herdList.mockResolvedValue([]);
   api.deleteYield.mockResolvedValue({});
   api.listMilkDispositionsWithTotals.mockResolvedValue({
     items: [{ id: 'd1', date: '2026-11-11', calfId: 9, calfName: 'Success', calfTag: 'S-009', liters: 4, notes: '' }],
@@ -109,14 +112,14 @@ describe('Production Log: one row per cow per day (BR-034)', () => {
       .toEqual(['Total Volume', 'Verified Entries', 'Pending Entries', 'Flagged Entries']);
     expect(within(tiles).getAllByRole('definition').map((value) => value.textContent)).toEqual(['3,761.0L', '560', '1', '2']);
 
-    expect(api.listDailyYield).toHaveBeenCalledWith(yearParams);
-    expect(api.yieldTotals).toHaveBeenCalledWith(yearParams);
+    expect(api.listDailyYield).toHaveBeenCalledWith(novemberParams);
+    expect(api.dailyYieldTotals).toHaveBeenCalledWith(yearParams);
     expect(api.getGroupTotals).toHaveBeenCalledWith({ ...yearParams, levels: 'year,month,day' });
     expect(api.getPeriodSummary).toHaveBeenCalledWith({ ...yearParams, period: 'year', anchor: '2026-01-01' });
   });
 
   it('shows "—" for a count the backend didn’t send, never a zero', async () => {
-    api.yieldTotals.mockResolvedValue({ totalRecords: null, totalLitres: null, verified: null, pending: null, flagged: null, isolated: null });
+    api.dailyYieldTotals.mockResolvedValue({ totalRecords: null, totalLitres: null, verified: null, pending: null, flagged: null, isolated: null });
     renderLog();
     const tiles = await screen.findByRole('region', { name: 'Milk totals' });
     await waitFor(() => expect(within(tiles).getAllByRole('definition')[1].textContent).toBe('—'));
@@ -332,11 +335,12 @@ describe('Production Log: one row per cow per day (BR-034)', () => {
 
   it('offers to clear the filters when nothing matches them', async () => {
     api.listDailyYield.mockResolvedValue(list([]));
+    api.getGroupTotals.mockResolvedValue({ groups: [] });
     renderLog('/operations/yield?session=Morning');
     const clear = (await screen.findAllByRole('button', { name: 'Clear filters' }))[0];
     expect(screen.getAllByText('No milk log entries match the selected filters.').length).toBeGreaterThan(0);
     fireEvent.click(clear);
-    await waitFor(() => expect(api.listDailyYield).toHaveBeenLastCalledWith({ date_from: '2026-01-01', date_to: '2026-11-16' }));
+    await waitFor(() => expect(api.listDailyYield).toHaveBeenLastCalledWith(novemberParams));
   });
 
   it('lists each recorded session’s actions in the ⋮ menu, with the session in the label', async () => {
@@ -436,7 +440,7 @@ describe('Production Log: one row per cow per day (BR-034)', () => {
     expect(panel.querySelector('input[type="date"]')).toBeNull();
 
     fireEvent.click(within(panel).getByRole('button', { name: 'Reset filters' }));
-    await waitFor(() => expect(api.listDailyYield).toHaveBeenLastCalledWith({ date_from: '2026-01-01', date_to: '2026-11-16' }));
+    await waitFor(() => expect(api.listDailyYield).toHaveBeenLastCalledWith(novemberParams));
     expect(within(panel).queryByRole('button', { name: 'Reset filters' })).toBeNull();
   });
 
@@ -462,6 +466,16 @@ describe('Production Log: one row per cow per day (BR-034)', () => {
     expect(await within(calves).findByText('53 feedings · — allocated')).toBeTruthy();
     expect(within(calves).getAllByRole('link', { name: 'Success · S-009' })).toHaveLength(2);
     expect(calves.querySelector('table').parentElement.className).toBe('hidden overflow-x-auto md:block');
+  });
+
+  it('never asks for the herd until the calf-feeding form opens (the offline prefetch is the layout’s)', async () => {
+    renderLog();
+    await rowOf(await screen.findByRole('table'), 'Joyce');
+    await waitFor(() => expect(api.listMilkDispositionsWithTotals).toHaveBeenCalled());
+    expect(api.herdList).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Feed Calf' }));
+    await waitFor(() => expect(api.herdList).toHaveBeenCalledTimes(1));
   });
 
   it('still reads an older one-day link (?date=)', async () => {
@@ -511,8 +525,8 @@ describe('Production Log: Verify', () => {
     expect(termsOf(morning)).toContainEqual(['Verified', 'Sun 15 Nov 2026 · 08:00']);
     // One click: verify, the day's cow-days and the counts. The litres totals don't change.
     expect(api.verifyYield).toHaveBeenCalledTimes(1);
-    expect(api.listDailyYield.mock.calls).toEqual([[yearParams], [{ date_from: '2026-11-15', date_to: '2026-11-15' }]]);
-    expect(api.yieldTotals).toHaveBeenCalledTimes(2);
+    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams], [{ date_from: '2026-11-15', date_to: '2026-11-15' }]]);
+    expect(api.dailyYieldTotals).toHaveBeenCalledTimes(2);
     expect(api.getGroupTotals).toHaveBeenCalledTimes(1);
     expect(api.getPeriodSummary).toHaveBeenCalledTimes(1);
   });
@@ -554,13 +568,13 @@ describe('Production Log: Verify', () => {
     expect(api.listDailyYield).toHaveBeenCalledTimes(1);
   });
 
-  it('opens with one request per endpoint and range', async () => {
+  it('opens with one request per endpoint and range: the rows of the newest month only', async () => {
     renderLog();
     await within(phoneList()).findByRole('button', { name: /^Joyce Joyce, / });
     await waitFor(() => expect(api.getPeriodSummary).toHaveBeenCalled());
 
-    expect(api.listDailyYield.mock.calls).toEqual([[yearParams]]);
-    expect(api.yieldTotals.mock.calls).toEqual([[yearParams]]);
+    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams]]);
+    expect(api.dailyYieldTotals.mock.calls).toEqual([[yearParams]]);
     expect(api.getGroupTotals.mock.calls).toEqual([[{ ...yearParams, levels: 'year,month,day' }]]);
     expect(api.getPeriodSummary.mock.calls).toEqual([[{ ...yearParams, period: 'year', anchor: '2026-01-01' }]]);
     expect(api.listMilkDispositionsWithTotals).toHaveBeenCalledTimes(1);
@@ -587,9 +601,85 @@ describe('Production Log: Verify', () => {
 
     await waitFor(() => expect((document.querySelectorAll('tr[aria-busy]')).length).toBe(0));
     expect(api.verifyYield).toHaveBeenCalledTimes(2);
-    expect(api.listDailyYield.mock.calls).toEqual([[yearParams], [{ date_from: '2026-11-15', date_to: '2026-11-15' }]]);
-    expect(api.yieldTotals).toHaveBeenCalledTimes(2);
+    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams], [{ date_from: '2026-11-15', date_to: '2026-11-15' }]]);
+    expect(api.dailyYieldTotals).toHaveBeenCalledTimes(2);
     expect(api.getGroupTotals).toHaveBeenCalledTimes(1);
     expect(api.getPeriodSummary).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Production Log: rows a month at a time', () => {
+  const octoberParams = { date_from: '2026-10-01', date_to: '2026-10-31' };
+  const octoberDay = () => cowDay('Neema', '2026-10-30', { Morning: record('y9', 'Morning', { status: 'RECORDED' }) }, { status: 'RECORDED' });
+  const withOctober = { groups: [
+    { level: 'year', key: '2026', label: '2026', litres: '22.5', entries: 4 },
+    { level: 'month', key: '2026-11', parent: '2026', label: 'November', litres: '17.5', entries: 3 },
+    { level: 'month', key: '2026-10', parent: '2026', label: 'October', litres: '5.0', entries: 1 },
+    { level: 'day', key: '2026-11-15', parent: '2026-11', litres: '17.5', entries: 3 },
+    { level: 'day', key: '2026-10-30', parent: '2026-10', litres: '5.0', entries: 1 },
+  ] };
+  const monthRows = (novemberItems) => (params) => Promise.resolve(list(
+    params.date_from === '2026-10-01' ? [octoberDay()] : params.date_from === '2026-11-01' ? novemberItems() : [],
+  ));
+
+  beforeEach(() => {
+    api.getGroupTotals.mockResolvedValue(withOctober);
+    api.listDailyYield.mockImplementation(monthRows(() => novemberDays));
+  });
+
+  const openOctober = async (table) => {
+    fireEvent.click(await within(table).findByRole('button', { name: /^October, / }));
+    fireEvent.click(await within(table).findByRole('button', { name: /^Fri 30 Oct, / }));
+    return rowOf(table, 'Neema');
+  };
+
+  it('reads an older month once, when it is opened; its header comes from the group totals', async () => {
+    renderLog();
+    const table = await screen.findByRole('table');
+    await rowOf(table, 'Joyce');
+    expect(within(table).getByRole('button', { name: /^October, 1 entry/ })).toBeTruthy();
+    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams]]);
+
+    await openOctober(table);
+    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams], [octoberParams]]);
+
+    // Closed and opened again: the month read is reused.
+    fireEvent.click(within(table).getByRole('button', { name: /^October, / }));
+    fireEvent.click(within(table).getByRole('button', { name: /^October, / }));
+    await rowOf(table, 'Neema');
+    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams], [octoberParams]]);
+  });
+
+  it('opens on the newest month with records when the range’s last month has none', async () => {
+    api.getGroupTotals.mockResolvedValue({ groups: withOctober.groups.filter((group) => !group.key.startsWith('2026-11')) });
+    api.listDailyYield.mockImplementation(monthRows(() => []));
+    renderLog();
+    const table = await screen.findByRole('table');
+    await rowOf(table, 'Neema');
+    expect(screen.queryByText(/No milk recorded yet/i)).toBeNull();
+    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams], [octoberParams]]);
+  });
+
+  it('verifies a record with two months on screen: reads only its day again, the other month is left as it was', async () => {
+    auth.currentUser = { ...auth.currentUser, capabilities: ['production.yield.verify'] };
+    const recordedJoyce = () => cowDay('Joyce', '2026-11-15', { Morning: record('y0', 'Morning', { status: 'RECORDED' }) }, { status: 'RECORDED' });
+    const verifiedJoyce = () => cowDay('Joyce', '2026-11-15', { Morning: record('y0', 'Morning', { verified_at: '2026-11-15T05:00:00+00:00' }) });
+    api.listDailyYield.mockImplementation((params) => (params.date_from === '2026-11-15'
+      ? Promise.resolve(list([verifiedJoyce()]))
+      : monthRows(() => [recordedJoyce()])(params)));
+    api.verifyYield.mockResolvedValue({ ...verifiedJoyce().sessions.Morning, bucket: { day: '2026-11-15' } });
+    renderLog();
+    const table = await screen.findByRole('table');
+    const neemaBefore = (await openOctober(table)).textContent;
+
+    const cells = await cellsOf(table, 'Joyce');
+    fireEvent.click(within(cells[cells.length - 1]).getByRole('button', { name: 'Milk actions for Joyce · Joyce' }));
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Verify Morning' })); });
+
+    await waitFor(() => expect([...(document.querySelectorAll('tr[aria-busy]'))]).toHaveLength(0));
+    await waitFor(async () => expect((await cellsOf(table, 'Joyce'))[5].textContent).toBe('Verified'));
+    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams], [octoberParams], [{ date_from: '2026-11-15', date_to: '2026-11-15' }]]);
+    expect((await rowOf(table, 'Neema')).textContent).toBe(neemaBefore);
+    expect(api.dailyYieldTotals).toHaveBeenCalledTimes(2);
   });
 });

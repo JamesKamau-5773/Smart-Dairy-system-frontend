@@ -87,7 +87,8 @@ export default function YieldLog() {
   const filters = useProductionFilters({ today: todayLocalIso() });
 
   // Every filter runs on the server, and one hook requests the rows, the group totals and
-  // the summary strip with the same params, so all three agree.
+  // the summary strip with the same params, so all three agree. The rows come a month at a
+  // time (newest first, an older month when it is opened); the hook decides what to read.
   // The table and the strip open on the current year, 1 Jan to today (as on the Ledger); a
   // range in the address replaces it, and removing that range goes back to the year.
   const chosenDay = filters.chosenDay;
@@ -102,6 +103,8 @@ export default function YieldLog() {
 
   // Calf feedings with the backend's totals. Under the dispositions key, so a new feeding
   // refetches it, with its own suffix because the shape differs from the plain list.
+  // TODO(BR-049): ask for the newest 5 only (`limit`), once the backend takes it with `count`
+  // and `total_liters` still covering every feeding; today the whole list comes to show 5.
   const {
     data: calfFeedings,
     isLoading: isLoadingMilkDispositions,
@@ -122,9 +125,13 @@ export default function YieldLog() {
     return yieldRowsRaw.map(normalizeDailyYieldRow);
   }, [yieldRowsRaw]);
   // The session columns, in the day's order: the farm's milking sessions, then any other session
-  // a listed day has a record for (BR-034).
+  // with a record in the range (the backend's counts) or on a listed day (BR-034).
   const farmSessions = farmMilkingSessions(currentUser);
-  const sessionOrder = useMemo(() => sessionColumns(farmSessions, milkRows, MILKING_SESSIONS), [farmSessions, milkRows]);
+  const { sessionsWithRecords } = yieldRows;
+  const sessionOrder = useMemo(
+    () => sessionColumns([...farmSessions, ...sessionsWithRecords], milkRows, MILKING_SESSIONS),
+    [farmSessions, sessionsWithRecords, milkRows],
+  );
 
   useEffect(() => {
     if (!hasYieldRowsError) return;
@@ -464,6 +471,8 @@ export default function YieldLog() {
           loadState={yieldRows.loadState}
           error={yieldRowsError}
           onRetry={yieldRows.refetch}
+          onOpenChange={yieldRows.showGroups}
+          groupStates={yieldRows.monthStates}
           today={yieldRows.farmToday}
           rowsLabel={copy.rowsLabel}
           empty={emptyMessage}

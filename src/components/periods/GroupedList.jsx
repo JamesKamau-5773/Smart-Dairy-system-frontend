@@ -5,6 +5,7 @@ import { farmToday } from '../../lib/localDate';
 import { GroupRowCard, GroupRowTable } from './GroupRow';
 import { LEVEL_STYLES } from './groupLevels';
 import { commonCopy } from '../../i18n/common';
+import { CardSkeletons, ListLoadMessage, TableSkeletonRows } from '../ui/ListLoadState';
 
 /**
  * Records grouped by date (the page's `config.levels`) using `record.bucket` keys.
@@ -22,6 +23,11 @@ import { commonCopy } from '../../i18n/common';
  *   (`meta.farm_today`, BR-035); the session's `farm_today` when not given.
  * variant: 'cards' (div list) or 'table' (rows inside a <tbody>; pass `columns`).
  * focus: { key, nonce } opens that group and scrolls to it.
+ * onOpenChange(openKeys): told the open group keys (a Set) whenever they change, for a page
+ *   whose data hook reads records group by group.
+ * groupStates: Map of group key → { loadState, error, onRetry } for a group whose records
+ *   aren't here yet ('loading', 'offline' or 'error'): its open days show skeletons or the
+ *   load message (`rowsLabel` names the records), never "no records".
  */
 export default function GroupedList({
   records,
@@ -35,6 +41,9 @@ export default function GroupedList({
   columns = [],
   focus,
   today: listToday = null,
+  onOpenChange,
+  groupStates,
+  rowsLabel,
 }) {
   const containerRef = useRef(null);
   const levels = config.levels ?? GROUP_LEVELS;
@@ -60,6 +69,15 @@ export default function GroupedList({
     if (next.has(key)) next.delete(key); else next.add(key);
     return next;
   });
+
+  // The open groups, told to the page after each change (its callback kept current in a ref).
+  const onOpenChangeRef = useRef(onOpenChange);
+  useEffect(() => {
+    onOpenChangeRef.current = onOpenChange;
+  }, [onOpenChange]);
+  useEffect(() => {
+    onOpenChangeRef.current?.(open);
+  }, [open]);
 
   // A new focus request (a tapped chart bar) opens that group and its parents.
   const [handledFocus, setHandledFocus] = useState(null);
@@ -93,24 +111,41 @@ export default function GroupedList({
     ? <p className="px-4 py-3 text-meta text-ink-muted">{commonCopy.groups.emptyDay}</p>
     : null);
 
+  // The state of the group a day's records come from (the day or a group above it), if they
+  // aren't here yet.
+  const pendingOf = (node) => (groupStates?.size
+    ? ancestorKeys(tree.nodes, node.key).map((key) => groupStates.get(key)).find(Boolean) ?? null
+    : null);
+  const pendingMessage = (pending) => (
+    <ListLoadMessage state={pending.loadState} label={rowsLabel} error={pending.error} onRetry={pending.onRetry} />
+  );
+  const dayCards = (node) => {
+    const pending = pendingOf(node);
+    if (pending?.loadState === 'loading') return <div className="divide-y divide-ink/10 border-b border-ink/10" aria-busy="true"><CardSkeletons rows={2} /></div>;
+    if (pending) return <div className="border-b border-ink/10">{pendingMessage(pending)}</div>;
+    return <div className="divide-y divide-ink/10 border-b border-ink/10">{node.records.map((record) => renderRecord(record))}{emptyDay(node)}</div>;
+  };
+  const dayRows = (node) => {
+    const pending = pendingOf(node);
+    if (pending?.loadState === 'loading') return <TableSkeletonRows columns={columns.length} rows={2} />;
+    if (pending) return <tr><td colSpan={columns.length} className="p-0">{pendingMessage(pending)}</td></tr>;
+    return node.records.length ? node.records.map((record) => renderRecord(record)) : <tr><td colSpan={columns.length}>{emptyDay(node)}</td></tr>;
+  };
+
   // Offsets match the page scroller's padding (p-4 sm:p-6 md:p-8) so the header meets the app bar.
   const sticky = (level) => (level === 'month' ? 'sticky -top-4 z-10 sm:-top-6 md:-top-8' : '');
 
   const renderCards = (node) => (
     <section key={node.key} aria-label={node.label}>
       <GroupRowCard {...rowProps(node)} sticky={sticky(node.level)} />
-      {open.has(node.key) && (node.level === 'day'
-        ? <div className="divide-y divide-ink/10 border-b border-ink/10">{node.records.map((record) => renderRecord(record))}{emptyDay(node)}</div>
-        : node.children.map(renderCards))}
+      {open.has(node.key) && (node.level === 'day' ? dayCards(node) : node.children.map(renderCards))}
     </section>
   );
 
   const renderRows = (node) => (
     <Fragment key={node.key}>
       <GroupRowTable {...rowProps(node)} columns={columns} sticky={sticky(node.level)} />
-      {open.has(node.key) && (node.level === 'day'
-        ? (node.records.length ? node.records.map((record) => renderRecord(record)) : <tr><td colSpan={columns.length}>{emptyDay(node)}</td></tr>)
-        : node.children.map(renderRows))}
+      {open.has(node.key) && (node.level === 'day' ? dayRows(node) : node.children.map(renderRows))}
     </Fragment>
   );
 

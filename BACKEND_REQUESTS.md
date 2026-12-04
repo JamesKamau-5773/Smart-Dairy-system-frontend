@@ -1297,38 +1297,77 @@ dropped (TODO(BR-047) in `useVerifyMilkRecord.js`).
 
 ## BR-048 — Daily milk list: smaller pages
 
-**Status:** Open · **Raised:** 2026-12-04 (frontend `production-log-verify`) · **Backend:** `GET /api/production/yield/daily` (`app/services/milk_lists.py` `daily_page`, `_serialize_milk_session`) · **Frontend:** `lib/backendApi.js` `listDailyYield`, `hooks/useProductionData.js`
+**Status:** Open · **Raised:** 2026-12-04 (frontend `production-log-verify`) · **Updated:** 2026-12-04 (frontend `production-log-load`: exact field list) · **Backend:** `GET /api/production/yield/daily` (`app/services/milk_lists.py` `daily_page`, `_serialize_milk_session`) · **Frontend:** `lib/backendApi.js` `listDailyYield`, `hooks/useDailyRowsByMonth.js`, `lib/milkRecords.js` `normalizeDailyYieldRow`
 
-The Production Log opens on the current year (1 Jan to today) and reads every page of
-`/production/yield/daily` (`per_page=100`). Each cow-day is ~2.5 KB, because every session embeds
-the whole serialized record (`bucket`, `milker_*`, `recorded_*`, `avg_litres`, `vs_avg_litres`,
-`anomaly_detected`, `is_saleable`, `timestamp`…) next to the day's own fields.
+Each cow-day on `/production/yield/daily` is ~2.5 KB, because every session embeds the whole
+serialized record (`bucket`, cow fields, `milker`, `log_id`, `avg_litres`, `vs_avg_litres`,
+`anomaly_detected`, `is_saleable`, `verified_by`…) next to the day's own fields.
 
-Measured on the local backend (2026-12-04, local DB, 3 runs each):
+The Production Log now reads the list a month at a time (newest month on open, an older month
+when it is opened, the group totals drawing every header), so it no longer reads the whole year
+on open. A month is still heavy on a busy farm.
 
-| Request (2026-01-01 to 2026-12-04) | Size | Time |
+Measured on the local backend (2026-12-04, local DB, demo farm, 3 runs each with curl):
+
+| Request | Size | Time |
 |---|---|---|
-| daily page 1 of 7 (demo farm, 635 cow-days) | 245 KB | 52–194 ms |
-| daily pages 2–7 | ~254 KB each (~1.75 MB in all) | 57–62 ms each |
+| daily, 2026-01-01 to 2026-12-04, before (7 pages, 635 cow-days) | ~1.6 MB in all | 52–194 ms page 1, ~60 ms each after |
+| daily, newest month (Dec 1–4, 36 cow-days, 1 page) | 81 KB | 45–47 ms |
+| daily, one full month (October, 252 cow-days, 3 pages) | 627 KB in all | 104–110 ms page 1, 87–147 ms page 2 |
 | daily, one day | 23 KB | 19–24 ms |
-| daily, one month (page 1) | 254 KB | 57–66 ms |
-| `yield?per_page=1` (counts) | 1.4 KB | 19–28 ms |
+| daily `per_page=1` (counts: the same `summary` as `yield?per_page=1`, plus `meta.total`) | 2 KB | 32–41 ms |
 | `group-totals?levels=year,month,day` | 16 KB | 24–36 ms |
-| `summary?period=year` | 1.9 KB | 20–29 ms |
-
-From the browser, each daily page takes 0.4–2 s. The table shows only the newest day groups on
-screen.
 
 **Request:**
 
-1. **A slim session entry on the daily list:** `id`, `amount`, `status`, `record_count`,
-   `milker_name`, `recorded_by_name`, `recorded_by_is_milker`, `recorded_via`, `timestamp`,
-   `verified_at`, `verified_by_name` (BR-047). Leave out what the day already carries (`bucket`,
-   cow fields, averages) and what the list doesn't show (`anomaly_detected`, `is_saleable`, ids of
-   people).
-2. **Pages that stay fast for a whole year:** check `daily_page`'s per-page cost (the
+1. **A slim session entry on the daily list.** Exactly what the Production Log reads from a
+   session entry:
+
+   | Field | Used for |
+   |---|---|
+   | `id` | verify, edit, delete; the cached record (`productionLog.jsx:260-262`, `dailyYieldCache.js:12`) |
+   | `litres` | the session cell and card line (`milkLogColumns.jsx:70`, `productionLog.jsx:320`) |
+   | `record_count` | the duplicates mark (`milkLogColumns.jsx:71`) |
+   | `status` | Verify shown or not, the session's status in the sheet (`productionLog.jsx:260,373`) |
+   | `timestamp` | the session's time in the sheet (`productionLog.jsx:370`) |
+   | `milker_name` | Milked by (`milkLogColumns.jsx:58`) |
+   | `milker_id` | the milker the edit form opens on (`FastMilkLog.jsx:62,499`) |
+   | `recorded_by_name`, `recorded_via` | Recorded by (`milkLogColumns.jsx:46-49`) |
+   | `recorded_by` | only whether it is null: a recorder without a name shows "Team member", none shows how it arrived (`milkLogColumns.jsx:46`). A boolean such as `has_recorder` would do instead |
+   | `recorded_by_is_milker` | "Same as milker" (`milkLogColumns.jsx:59`) |
+   | `verified_at` | Verified at (`milkLogColumns.jsx:92`, `productionLog.jsx:379`) |
+   | `recorded_at` (BR-029), `verified_by_name` (BR-047) | when sent |
+
+   Leave out everything else in the entry: `bucket`, `cow_id`, `cow_tag`, `cow_name`,
+   `milkingDate`, `session` (the entry's key names it), `avg_litres`, `vs_avg_litres`,
+   `significant_drop`, `anomaly_detected`, `is_saleable`, `milker`, `log_id`, `verified_by`.
+   The frontend already takes the cow, the bucket and the milking date (equal to the day's `day`
+   for every entry checked locally) from the cow-day when the entry leaves them out
+   (`normalizeDailyYieldRow`), so they can go in the same release.
+
+   The cow-day itself keeps what it sends, less `milker_names` (not shown): `key`, `day`,
+   `bucket`, `cow_id`, `cow_tag`, `cow_name`, `sessions`, `total_litres`, `avg_litres`,
+   `vs_avg_litres`, `significant_drop`, `status`.
+2. **Pages that stay fast for a whole month:** check `daily_page`'s per-page cost (the
    `milk_row_context` work per page) on a farm with a year of data.
 
-**Until it is sent:** the frontend reads the same pages as today. Whether it should load only the
-visible window (newest month first, older months on demand, with the group totals giving every
-header) is a separate frontend decision.
+**Until it is sent:** the frontend reads the full entries, a month at a time.
+
+## BR-049 — Calf feedings: the newest few, and a date range
+
+**Status:** Open · **Raised:** 2026-12-04 (frontend `production-log-load`) · **Backend:** `GET /api/production/milk-dispositions` (`app/api/milk_dispositions.py` `list_milk_dispositions`, `MilkDispositionService.list_dispositions`) · **Frontend:** `pages/operations/productionLog.jsx` (Recent calf feedings), `lib/backendApi.js` `listMilkDispositionsWithTotals`
+
+The Production Log's "Recent calf feedings" card shows the 5 newest feedings and, from the same
+answer, `count` and `total_liters` for all of them. The list takes only `date` (one day) and
+`calf_id` and has no paging, so the page reads every feeding the farm has recorded to show 5
+(31 KB on the demo farm, growing with every feeding). Cutting the list on the frontend would
+leave `count` and `total_liters` wrong. The contract doesn't document this endpoint's parameters.
+
+**Request:** on `GET /api/production/milk-dispositions`, documented in the contract:
+
+- `limit`: at most this many items, newest first (by date, then time recorded).
+- `date_from`, `date_to` (YYYY-MM-DD, inclusive, farm-local), alongside the existing `date`.
+- `count` and `total_liters` keep covering **every** feeding matching the filters, not just the
+  items returned (as BR-027 set them).
+
+**Until it is sent:** the page reads the whole list (TODO(BR-049) in `productionLog.jsx`).
