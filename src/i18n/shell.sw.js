@@ -213,4 +213,10 @@ export const shellCopy = {
       member_admin: 'Kusajili wanachama',
     },
   },
+
+  // The app shell's banner stack on phones: the most serious notice shows, the rest fold into a line.
+  bannerStack: {
+    more: (count) => `Arifa ${count} zaidi`, // REVIEW
+    hide: 'Ficha arifa', // REVIEW
+  },
 };

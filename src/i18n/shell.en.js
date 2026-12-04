@@ -219,4 +219,10 @@ export const shellCopy = {
       member_admin: 'Member onboarding',
     },
   },
+
+  // The app shell's banner stack on phones: the most serious notice shows, the rest fold into a line.
+  bannerStack: {
+    more: (count) => (count === 1 ? '1 more notice' : `${count} more notices`),
+    hide: 'Hide notices',
+  },
 };
