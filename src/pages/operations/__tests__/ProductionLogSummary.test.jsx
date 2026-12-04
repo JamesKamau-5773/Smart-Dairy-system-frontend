@@ -11,7 +11,7 @@ afterEach(cleanup);
 globalThis.CSS ??= { escape: (value) => value };
 Element.prototype.scrollIntoView ??= () => {};
 
-const api = vi.hoisted(() => ({ listDailyYield: vi.fn(), getPeriodSummary: vi.fn(), getGroupTotals: vi.fn(), dailyYieldTotals: vi.fn(), listMilkDispositionsWithTotals: vi.fn(), verifyYield: vi.fn(), deleteYield: vi.fn() }));
+const api = vi.hoisted(() => ({ listDailyYield: vi.fn(), getPeriodSummary: vi.fn(), getGroupTotals: vi.fn(), dailyYieldTotals: vi.fn(), listMilkDispositionsWithTotals: vi.fn(), verifyYield: vi.fn(), deleteYield: vi.fn(), herdList: vi.fn() }));
 const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
 vi.mock('react-hot-toast', () => ({ default: toast }));
 // The farm milks Morning and Evening (the session's milking_sessions, BR-034).
@@ -36,7 +36,7 @@ vi.mock('../../../lib/backendApi', async (importOriginal) => {
       verifyYield: api.verifyYield,
     },
     safetyApi: { activeHardlocks: resolvesEmpty() },
-    herdApi: { list: resolvesEmpty() },
+    herdApi: { list: api.herdList },
   };
 });
 
@@ -82,6 +82,7 @@ beforeEach(() => {
   api.getPeriodSummary.mockResolvedValue({ label: '2026', current: { litres: '3761.0', entries: 563, avg_litres_per_day: '11.8' } });
   api.dailyYieldTotals.mockResolvedValue({ totalRecords: 3, totalLitres: 17.5, verified: 560, pending: 1, flagged: 2, isolated: 0, cowDays: 2, sessionCounts: { Morning: 1, Evening: 2 } });
   api.verifyYield.mockResolvedValue({});
+  api.herdList.mockResolvedValue([]);
   api.deleteYield.mockResolvedValue({});
   api.listMilkDispositionsWithTotals.mockResolvedValue({
     items: [{ id: 'd1', date: '2026-11-11', calfId: 9, calfName: 'Success', calfTag: 'S-009', liters: 4, notes: '' }],
@@ -465,6 +466,16 @@ describe('Production Log: one row per cow per day (BR-034)', () => {
     expect(await within(calves).findByText('53 feedings · — allocated')).toBeTruthy();
     expect(within(calves).getAllByRole('link', { name: 'Success · S-009' })).toHaveLength(2);
     expect(calves.querySelector('table').parentElement.className).toBe('hidden overflow-x-auto md:block');
+  });
+
+  it('never asks for the herd until the calf-feeding form opens (the offline prefetch is the layout’s)', async () => {
+    renderLog();
+    await rowOf(await screen.findByRole('table'), 'Joyce');
+    await waitFor(() => expect(api.listMilkDispositionsWithTotals).toHaveBeenCalled());
+    expect(api.herdList).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Feed Calf' }));
+    await waitFor(() => expect(api.herdList).toHaveBeenCalledTimes(1));
   });
 
   it('still reads an older one-day link (?date=)', async () => {

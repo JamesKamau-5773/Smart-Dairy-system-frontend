@@ -103,6 +103,8 @@ export default function YieldLog() {
 
   // Calf feedings with the backend's totals. Under the dispositions key, so a new feeding
   // refetches it, with its own suffix because the shape differs from the plain list.
+  // TODO(BR-049): ask for the newest 5 only (`limit`), once the backend takes it with `count`
+  // and `total_liters` still covering every feeding; today the whole list comes to show 5.
   const {
     data: calfFeedings,
     isLoading: isLoadingMilkDispositions,
