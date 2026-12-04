@@ -74,12 +74,17 @@ export function normalizeBreedingLog(log = {}) {
     ?? log.created_at
     ?? '';
   const aiDate = normalizeDateForApi(rawAiDate) || '';
-  const computedDaysPostAI = aiDate
-    ? Math.max(0, Math.floor((Date.now() - new Date(aiDate).getTime()) / (1000 * 60 * 60 * 24)))
-    : 0;
-  const daysPostAI = Number(log.daysPostAI ?? log.days_post_ai ?? computedDaysPostAI);
+  // Days since AI, both check dates and whether each check is due are the backend's
+  // (BreedingService): nothing is counted from the AI date here. Null when not sent.
+  const rawDaysPostAI = log.daysPostAI ?? log.days_post_ai ?? null;
+  const daysPostAI = rawDaysPostAI === null || rawDaysPostAI === '' || !Number.isFinite(Number(rawDaysPostAI))
+    ? null
+    : Number(rawDaysPostAI);
   const expectedCalvingDate = log.expectedCalvingDate ?? log.expected_calving_date ?? log.calving_due_date ?? null;
+  // AI date + 45 days (it was + 21 before the backend split the checks).
   const pregnancyCheckDate = log.pregnancyCheckDate ?? log.pregnancy_check_date ?? log.pregnancy_check ?? null;
+  // AI date + 21 days.
+  const returnToHeatCheckDate = log.returnToHeatCheckDate ?? log.return_to_heat_check_date ?? null;
   const rawStatus = String(log.status ?? log.check_status ?? log.outcome_status ?? 'Pending').trim().toLowerCase();
   let status = 'Pending';
   const rawProvidedBy = String(log.provided_by ?? '').trim().toLowerCase();
@@ -136,6 +141,7 @@ export function normalizeBreedingLog(log = {}) {
       || (rawSourceLabel.includes('farm') || rawSourceLabel.includes('stock') ? 'farm_stock' : 'unknown'),
     expectedCalvingDate,
     pregnancyCheckDate,
+    returnToHeatCheckDate,
     certificateImageUrl: log.certificateImageUrl ?? log.certificate_image_url ?? log.certificate_url ?? null,
     certificateNumber: log.certificateNumber ?? log.certificate_number ?? null,
     technician: log.technician ?? log.technician_name ?? '',
@@ -146,6 +152,8 @@ export function normalizeBreedingLog(log = {}) {
     milkVolumePta: ptaScores.milk_volume ?? '',
     heatObservationId: log.heatObservationId ?? log.heat_observation_id ?? null,
     daysPostAI,
+    returnToHeatCheckDue: (log.returnToHeatCheckDue ?? log.return_to_heat_check_due) === true,
+    pregnancyCheckDue: (log.pregnancyCheckDue ?? log.pregnancy_check_due) === true,
     status,
     notes: log.note ?? log.notes ?? '',
     // When the backend last changed the record. TODO(BR-025): confirm `updated_at` is sent.

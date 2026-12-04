@@ -7,7 +7,12 @@ import {
   resolveInviteClaimUrl,
 } from '../staffOnboarding';
 import { hrApi, normalizeSessionUser, normalizeStaffRecord } from '../backendApi';
-import { OWNER_ROLE_PAGE_DEFAULTS, STAFF_ROLE_PAGE_DEFAULTS } from '../../test/capabilities';
+import {
+  OWNER_ASSIGNABLE_STAFF_ROLES,
+  OWNER_ROLE_PAGE_DEFAULTS,
+  STAFF_ASSIGNABLE_STAFF_ROLES,
+  STAFF_ROLE_PAGE_DEFAULTS,
+} from '../../test/capabilities';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -24,21 +29,32 @@ describe('invite roles (BR-037)', () => {
   });
 });
 
-describe('staff login roles (BR-043): only those the backend lists in role_page_defaults', () => {
-  it('offers a FARM_ADMIN the four staff roles, never FARM_ADMIN', () => {
-    const farmAdmin = { role: 'FARM_ADMIN', role_page_defaults: STAFF_ROLE_PAGE_DEFAULTS };
+describe('staff login roles (BR-044): the session’s assignable_staff_roles', () => {
+  it('offers a FARM_ADMIN the four staff roles, in the HR forms’ order, never FARM_ADMIN', () => {
+    const farmAdmin = { role: 'FARM_ADMIN', assignable_staff_roles: STAFF_ASSIGNABLE_STAFF_ROLES, role_page_defaults: STAFF_ROLE_PAGE_DEFAULTS };
     expect(staffLoginRoleOptions(farmAdmin).map((option) => option.value)).toEqual(['FARM_MANAGER', 'FARM_SUPERVISOR', 'FARM_HAND', 'VETERINARY_DOCTOR']);
     expect(initialStaffLoginRole(farmAdmin)).toBe('FARM_HAND');
   });
 
-  it('offers a single-farm owner FARM_ADMIN too, but never FARMER (not a staff role)', () => {
-    const values = staffLoginRoleOptions({ role: 'FARMER', role_page_defaults: OWNER_ROLE_PAGE_DEFAULTS }).map((option) => option.value);
-    expect(values).toContain('FARM_ADMIN');
+  it('offers a single-farm owner FARM_ADMIN too, and only what the backend lists', () => {
+    const values = staffLoginRoleOptions({ role: 'FARMER', assignable_staff_roles: OWNER_ASSIGNABLE_STAFF_ROLES, role_page_defaults: OWNER_ROLE_PAGE_DEFAULTS }).map((option) => option.value);
+    expect(values).toEqual(['FARM_ADMIN', 'FARM_MANAGER', 'FARM_SUPERVISOR', 'FARM_HAND', 'VETERINARY_DOCTOR']);
     expect(values).not.toContain('FARMER');
   });
 
-  it('offers nothing when the backend sends no defaults', () => {
-    expect(staffLoginRoleOptions({ role: 'FARM_HAND' })).toEqual([]);
+  it('ignores role_page_defaults: its keys never add a role', () => {
+    expect(staffLoginRoleOptions({ role: 'FARMER', assignable_staff_roles: ['FARM_HAND'], role_page_defaults: OWNER_ROLE_PAGE_DEFAULTS }).map((option) => option.value)).toEqual(['FARM_HAND']);
+  });
+
+  it('keeps a role the app has no option for yet, with a humanised label', () => {
+    const options = staffLoginRoleOptions({ assignable_staff_roles: ['FARM_HAND', 'MILK_COLLECTOR'] });
+    expect(options.map((option) => option.value)).toEqual(['FARM_HAND', 'MILK_COLLECTOR']);
+    expect(options[1].label).toBe('Milk collector');
+  });
+
+  it('offers nothing when the backend sends [] or no list', () => {
+    expect(staffLoginRoleOptions({ role: 'FARM_HAND', assignable_staff_roles: [] })).toEqual([]);
+    expect(staffLoginRoleOptions({ role: 'FARM_HAND', role_page_defaults: STAFF_ROLE_PAGE_DEFAULTS })).toEqual([]);
     expect(initialStaffLoginRole({})).toBe('');
   });
 });

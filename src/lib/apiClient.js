@@ -6,7 +6,7 @@ import { httpClientConfig } from './httpClientConfig';
 import { API_BASE_URL } from './apiBaseUrl';
 import { ACCESS_REFUSED_EVENT, SESSION_EXPIRED_EVENT } from './sessionEvents';
 import { getApiErrorCode, getApiErrorDetails } from './apiErrors';
-import { notifyDemoRefusal } from './demoRefusal';
+import { notifyDemoRefusal, notifySubscriptionRefusal } from './demoRefusal';
 import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
 
 export function resolveBackendAssetUrl(value) {
@@ -134,6 +134,7 @@ apiClient.interceptors.response.use(
       window.dispatchEvent(new CustomEvent(ACCESS_REFUSED_EVENT, { detail: { reason: getApiErrorDetails(error).reason ?? null } }));
     }
     notifyDemoRefusal(error);
+    notifySubscriptionRefusal(error);
     // The platform admin on a farm route, or before two-factor: the app moves to the platform
     // screen instead of showing an error, so this request never settles.
     if (notifyPlatformRefusal(error)) return heldRequest();

@@ -16,6 +16,7 @@ import WelcomeChecklist from '../components/dashboard/WelcomeChecklist';
 import MilestoneBanner from '../components/dashboard/MilestoneBanner';
 import StatCard from '../components/dashboard/StatCard';
 import InlineAlert from '../components/dashboard/InlineAlert';
+import HeatsDueCard from '../components/dashboard/HeatsDueCard';
 import { MILK_CARDS, MONEY_CARDS, statCardProps } from '../components/dashboard/dailySummaryCards';
 import { swahiliGreeting } from '../lib/welcomeProgress';
 import { todayLocalIso } from '../lib/localDate';
@@ -40,7 +41,7 @@ export default function CommandCenter() {
   // All-time totals for the welcome checklist and milk milestones, from the backend. Keyed under
   // the milk rows, so every milk save refreshes it.
   const yieldTotalsQuery = useQuery({
-    queryKey: [...QUERY_KEYS.YIELD_ROWS(tenantId, farmId), 'totals'],
+    queryKey: QUERY_KEYS.YIELD_TOTALS(tenantId, farmId),
     queryFn: () => productionApi.yieldTotals(),
     enabled: !!farmId,
   });
@@ -134,6 +135,9 @@ export default function CommandCenter() {
           ))}
         </div>
       </section>
+
+      {/* Shown with heat alerts (breeding.heats_due.view); HeatsDueCard decides. */}
+      <HeatsDueCard />
 
       <div className="card-machined bg-surface p-8 border border-ink/10">
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8 gap-4">

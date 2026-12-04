@@ -47,31 +47,31 @@ describe('demo refusals', () => {
     renderShell();
     await act(() => requestRefusedWith(403, { code: 'DEMO_READ_ONLY', error: 'raw backend text', demo: true }));
 
-    expect(await screen.findByText('This is a demo. Create a free farm to save your own records.')).toBeTruthy();
+    expect(await screen.findByText('This is a demo. Create your farm to save your own records.')).toBeTruthy();
     expect(screen.queryByText('raw backend text')).toBeNull();
 
     // Several refusals at once still show a single prompt.
     await act(() => requestRefusedWith(403, { code: 'DEMO_READ_ONLY' }));
-    expect(screen.getAllByRole('button', { name: 'Create your free farm' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Create your farm' })).toHaveLength(1);
   });
 
   it('explains features the demo leaves out (DEMO_FEATURE_UNAVAILABLE)', async () => {
     renderShell();
     await act(() => requestRefusedWith(403, { code: 'DEMO_FEATURE_UNAVAILABLE' }));
-    expect(await screen.findByText('This isn’t available in the demo. Create a free farm to use it.')).toBeTruthy();
+    expect(await screen.findByText('This isn’t available in the demo. Create your farm to use it.')).toBeTruthy();
   });
 
   it('ignores other refusals', async () => {
     renderShell();
     await act(() => requestRefusedWith(403, { code: 'FORBIDDEN' }));
     await act(() => requestRefusedWith(500, { code: 'DEMO_READ_ONLY' }));
-    expect(screen.queryByRole('button', { name: 'Create your free farm' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create your farm' })).toBeNull();
   });
 
   it('signs up from the prompt only after ending the demo session', async () => {
     renderShell();
     await act(() => requestRefusedWith(403, { code: 'DEMO_READ_ONLY' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Create your free farm' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Create your farm' }));
 
     expect(await screen.findByText('at /register')).toBeTruthy();
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));

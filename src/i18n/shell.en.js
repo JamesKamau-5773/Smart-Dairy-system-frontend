@@ -1,5 +1,7 @@
 // The raw English labels: this file is the English source, so it must not follow the language.
 import { labelsCopy as LABELS } from './labels.en';
+import { SIGN_UP } from './signUp';
+import { plural } from './locale';
 
 /**
  * Text for the signed-in app shell: header, menu, bottom navigation, connection banner and the
@@ -108,9 +110,27 @@ export const shellCopy = {
       : `${count} saved changes couldn’t be sent and need your attention.`),
     sending: (count) => `Back online. Sending ${count} saved ${count === 1 ? 'change' : 'changes'}…`,
     queued: (count) => `Waiting to send ${count} saved ${count === 1 ? 'change' : 'changes'}…`,
-    signInToSave: (count) => (count === 1
-      ? '1 saved change is waiting for you to sign in. Sign in to save it.'
-      : `${count} saved changes are waiting for you to sign in. Sign in to save them.`),
+    // Held changes by reason (HOLD_REASON); never "needs attention".
+    held: {
+      SIGN_IN: (count) => (count === 1
+        ? '1 saved change is waiting for you to sign in. Sign in to save it.'
+        : `${count} saved changes are waiting for you to sign in. Sign in to save them.`),
+      SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
+        ? '1 saved change is kept on this phone. Waiting for the farm owner to verify their phone.'
+        : `${count} saved changes are kept on this phone. Waiting for the farm owner to verify their phone.`),
+      SUBSCRIPTION_READ_ONLY: (count) => (count === 1
+        ? '1 saved change is kept on this phone until the farm’s subscription is renewed.'
+        : `${count} saved changes are kept on this phone until the farm’s subscription is renewed.`),
+    },
+    // The user who can release the hold (forHoldReleaser) gets these instead, where there is one.
+    heldCanAct: {
+      SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
+        ? '1 saved change is kept on this phone. Verify your phone to save it.'
+        : `${count} saved changes are kept on this phone. Verify your phone to save them.`),
+      SUBSCRIPTION_READ_ONLY: (count) => (count === 1
+        ? '1 saved change is kept on this phone. Renew the subscription to save it.'
+        : `${count} saved changes are kept on this phone. Renew the subscription to save them.`),
+    },
     review: 'Review',
   },
 
@@ -138,17 +158,37 @@ export const shellCopy = {
     home: 'Maziwa Smart home',
   },
 
+  // The farm's subscription banner. NOT_STARTED (Phase 2b): neutral words, no prices. The rest
+  // (Phase 2) take `days` as the backend's days_left, today included.
+  subscription: {
+    notStartedOwner: 'Verify your phone number to start using your farm.',
+    notStartedOwnerAction: 'Verify phone number',
+    notStartedMember: 'Ask the farm owner to verify their phone number.',
+    trial: (days) => {
+      if (days == null) return 'Your farm is on its free trial.';
+      return days <= 1 ? 'Today is the last day of your free trial.' : `${days} days left in your free trial.`;
+    },
+    grace: (days) => (days == null || days <= 1
+      ? 'The subscription period has ended. Records can still be saved today.'
+      : `The subscription period has ended. Records can still be saved for ${days} days.`),
+    askOwnerToRenew: 'Ask the owner to renew.',
+    readOnlyOwner: 'This farm’s subscription has ended. Records can be viewed and downloaded, but not changed.',
+    readOnlyMember: 'This farm’s subscription has ended. Ask the owner to renew.',
+    howToPay: 'How to pay',
+    renew: 'Renew',
+  },
+
   // The public demo: banner, the sign-up prompt after a refused change, and the ended-session sheet.
   demo: {
     banner: 'You are exploring a demo farm with sample data. Changes are not saved.',
     // `time` is "12 min" or, in the last minutes, "4:59".
     endsIn: (time) => `Demo ends in ${time}`,
     minutes: (count) => `${count} min`,
-    endingSoon: (minutes) => `Your demo ends in ${minutes === 1 ? '1 minute' : `${minutes} minutes`}. Create a free farm to keep your own records.`,
-    createFarm: 'Create your free farm',
+    endingSoon: (minutes) => `Your demo ends in ${minutes === 1 ? '1 minute' : `${minutes} minutes`}. ${SIGN_UP.en.label} to keep your own records.`,
+    createFarm: SIGN_UP.en.label,
     logIn: 'Log in',
     expiredTitle: 'Your demo has ended',
-    expiredMessage: 'Demo sessions are short. Start the demo again, or create your own free farm to keep your records.',
+    expiredMessage: `Demo sessions are short. Start the demo again, or ${SIGN_UP.en.inSentence} to keep your records.`,
     restart: 'Restart demo',
     restarting: 'Starting…',
     backHome: 'Back to home',
@@ -179,5 +219,11 @@ export const shellCopy = {
       payroll: 'Payroll',
       member_admin: 'Member onboarding',
     },
+  },
+
+  // The app shell's banner stack on phones: the most serious notice shows, the rest fold into a line.
+  bannerStack: {
+    more: (count) => plural(count, { one: '{n} more notice', other: '{n} more notices' }),
+    hide: 'Hide notices',
   },
 };

@@ -67,7 +67,7 @@ describe('when the demo session ends', () => {
     renderApp();
     await screen.findByText('at /milk');
     act(() => { window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT)); });
-    fireEvent.click(await screen.findByRole('button', { name: 'Create your free farm' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Create your farm' }));
 
     expect(await screen.findByText('at /register')).toBeTruthy();
     expect(authApi.logout).toHaveBeenCalledTimes(1);

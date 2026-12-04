@@ -1,11 +1,10 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { financeApi, getApiErrorMessage } from '../lib/backendApi';
 import { offlineFailureMessage } from '../lib/offlinePolicy';
 import { correctionKind } from '../lib/ledgerCorrection';
 import { readAttachments } from '../lib/receiptAttachments';
-import { canSharePdf, downloadReceiptPdf, shareReceipt as sendReceipt } from '../lib/receipt';
 import { CAPABILITY } from '../lib/capabilities';
 import { useCan } from './useCan';
 import { useInvalidateLedger } from './usePeriodTotals';
@@ -14,17 +13,13 @@ import { financeCopy } from '../i18n/finance';
 /**
  * What can be done to one ledger record (correct it, view its receipt, add photos), and the
  * state of the dialogs that do it. The page renders the dialogs; the table gets `menuItemsFor`
- * and `openReceipt`.
+ * and `openReceipt`. Downloading and sharing the open receipt is `useReceiptPdfActions`.
  */
 export function useLedgerRecordActions() {
   const copy = financeCopy.ledger;
   const can = useCan();
   const invalidateLedger = useInvalidateLedger();
   const [receipt, setReceipt] = useState(null);
-  const [isReceiptDownloading, setIsReceiptDownloading] = useState(false);
-  const [isReceiptSharing, setIsReceiptSharing] = useState(false);
-  // The open receipt's PDF, fetched once for Download and Share.
-  const receiptPdf = useRef({ id: null, blob: null });
   const [toCorrect, setToCorrect] = useState(null);
   const [photosFor, setPhotosFor] = useState(null);
   // What the backend lets this account do with an entry (/me `capabilities`).
@@ -57,40 +52,6 @@ export function useLedgerRecordActions() {
       toast.error(getApiErrorMessage(receiptError));
     }
   };
-  const loadReceiptPdf = async () => {
-    if (receiptPdf.current.id !== receipt.id) {
-      const blob = await financeApi.downloadReceiptPdf(receipt.id);
-      receiptPdf.current = { id: receipt.id, blob };
-    }
-    return receiptPdf.current.blob;
-  };
-  const downloadReceipt = async () => {
-    setIsReceiptDownloading(true);
-    try {
-      downloadReceiptPdf(receipt, await loadReceiptPdf());
-    } catch (receiptError) {
-      toast.error(getApiErrorMessage(receiptError));
-    } finally {
-      setIsReceiptDownloading(false);
-    }
-  };
-  // The PDF itself where the phone can send files (WhatsApp, email); the receipt as text where it
-  // can't, or when the PDF can't be fetched (offline).
-  const shareReceipt = async () => {
-    setIsReceiptSharing(true);
-    try {
-      const pdf = canSharePdf() ? await loadReceiptPdf().catch(() => null) : null;
-      const sharedAs = await sendReceipt(receipt, pdf);
-      if (sharedAs === 'none') toast.error(copy.shareFailed);
-      else toast.success(sharedAs === 'copied' ? copy.receiptCopied : copy.receiptShared);
-    } catch (receiptError) {
-      // A slow PDF download can outlast the tap the phone requires; the PDF is kept for the next tap.
-      if (receiptError?.name === 'NotAllowedError') toast(copy.shareTapAgain);
-      else if (receiptError?.name !== 'AbortError') toast.error(copy.shareFailed);
-    } finally {
-      setIsReceiptSharing(false);
-    }
-  };
 
   // "View receipt" has its own column, so the menu holds photos and corrections.
   const menuItemsFor = (tx) => {
@@ -104,7 +65,7 @@ export function useLedgerRecordActions() {
   return {
     menuItemsFor,
     openReceipt,
-    receipt: { value: receipt, close: () => setReceipt(null), download: downloadReceipt, share: shareReceipt, isDownloading: isReceiptDownloading, isSharing: isReceiptSharing },
+    receipt: { value: receipt, close: () => setReceipt(null) },
     correction: {
       transaction: toCorrect && correctableAs(toCorrect) ? toCorrect : null,
       kind: toCorrect ? correctableAs(toCorrect) : null,

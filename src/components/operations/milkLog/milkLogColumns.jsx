@@ -5,6 +5,8 @@ import CowIdentityText from '../CowIdentityText';
 import { VISIBLE_FROM, widestVisibleFrom } from '../../data/DataTable';
 import { productionCopy as copy, sessionLabel } from '../../../i18n/production';
 import { formatCowIdentity } from '../../../lib/cowIdentity';
+import { formatDayLabel } from '../../../lib/dateFormat';
+import { formatFarmTime, toLocalIsoDate } from '../../../lib/localDate';
 import { needsAction, recordedSessions } from '../../../lib/milkRecords';
 import { formatLitres, formatSignedLitres } from '../../../lib/numberFormat';
 import { milkerName, personName } from '../../../lib/personName';
@@ -46,10 +48,19 @@ export const recordedByText = (record) => (record.recordedBy || record.recordedB
   || record.recordedVia
   || '—';
 
-/** Who milked and who recorded one session's record ("Same as milker" only when the backend says so). */
+/** A moment the backend sent, as "Sun 15 Nov 2026 · 06:12" in the farm's time; '' when unreadable. */
+export const farmMomentText = (value) => [formatDayLabel(toLocalIsoDate(value), { withYear: true }), formatFarmTime(value)]
+  .filter(Boolean)
+  .join(' · ');
+
+/**
+ * Who milked, who recorded and who verified one session's record ("Same as milker" only when the
+ * backend says so; `verifiedBy` is the backend's name, null when it sends none).
+ */
 export const sessionPeople = (record) => ({
   milkedBy: milkerName(record.milker),
   recordedBy: record.recordedByIsMilker === true ? copy.phone.sameAsMilker : recordedByText(record),
+  verifiedBy: record.verifiedBy,
 });
 
 /**
@@ -73,7 +84,8 @@ export function SessionLitres({ record }) {
 
 /**
  * A row's details on the table (the phone sheet has its own sections): who milked and who
- * recorded each session it has a record for, in the day's order. Labels in the current language.
+ * recorded each session it has a record for, and when and by whom it was verified, in the day's
+ * order. Labels in the current language.
  */
 export function milkLogDetails(row, sessionOrder) {
   return recordedSessions(row, sessionOrder).flatMap(([name, record]) => {
@@ -81,7 +93,10 @@ export function milkLogDetails(row, sessionOrder) {
     return [
       { id: `milkedBy-${name}`, label: copy.sessionMilkedBy(sessionLabel(name)), render: () => people.milkedBy },
       { id: `recordedBy-${name}`, label: copy.sessionRecordedBy(sessionLabel(name)), render: () => people.recordedBy },
-    ];
+      // When and by whom it was verified, once the server says so.
+      record.verifiedAt && { id: `verifiedAt-${name}`, label: copy.sessionVerifiedAt(sessionLabel(name)), render: () => farmMomentText(record.verifiedAt) },
+      people.verifiedBy && { id: `verifiedBy-${name}`, label: copy.sessionVerifiedBy(sessionLabel(name)), render: () => people.verifiedBy },
+    ].filter(Boolean);
   });
 }
 

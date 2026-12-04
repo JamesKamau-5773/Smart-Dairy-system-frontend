@@ -19,6 +19,10 @@ import { formatMoneyText } from '@/components/ui/Money';
 import MoneyFlowChart from '@/components/finance/MoneyFlowChart';
 import { REPORT_PERIODS, getRangeForPeriod, isValidRange } from './reports/dashboardRange';
 import { formatDate } from '@/lib/dateFormat';
+import { CAPABILITY } from '@/lib/capabilities';
+import { useCan } from '@/hooks/useCan';
+import { REPORT_FILES, useReportDownload } from '@/hooks/useReportDownload';
+import ReportExportMenu from '@/components/reports/ReportExportMenu';
 import { financeCopy } from '@/i18n/finance';
 
 const copy = financeCopy.reports;
@@ -191,6 +195,16 @@ export default function OperationsReportsPage() {
     end: format(range.endDate, 'yyyy-MM-dd'),
   }), [range.endDate, range.startDate]);
 
+  // The farm performance file (GET /reports/farm-performance) for the dates in the filters; the
+  // backend checks the range (at most 24 months). Shown only with `reports.financial`.
+  const can = useCan();
+  const canDownloadFarmReport = can(CAPABILITY.REPORTS_FINANCIAL);
+  const farmPerformanceDownload = useReportDownload({
+    path: REPORT_FILES.farmPerformance,
+    params: { start_date: resolvedRange.start, end_date: resolvedRange.end },
+    fileStem: `farm_performance_${resolvedRange.start}_${resolvedRange.end}`,
+  });
+
   // Same list and cache as the Customers and Buyers pages.
   const customersQuery = useQuery({
     queryKey: QUERY_KEYS.CUSTOMERS(tenantId, farmId),
@@ -277,11 +291,22 @@ export default function OperationsReportsPage() {
     <div className="animate-reveal mx-auto max-w-7xl space-y-6 pb-12">
       
       {/* HEADER SECTION */}
-      <div className="border-b border-slate-200 pb-5">
-        <h1 className="m-0 text-page-title text-slate-900">{copy.title}</h1>
-        <p className="mt-2 max-w-xl text-body text-slate-500">
-          {copy.subtitle}
-        </p>
+      <div className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="m-0 text-page-title text-slate-900">{copy.title}</h1>
+          <p className="mt-2 max-w-xl text-body text-slate-500">
+            {copy.subtitle}
+          </p>
+        </div>
+        {canDownloadFarmReport && (
+          <section aria-labelledby="farm-performance-title" className="flex flex-col items-start gap-2 sm:items-end">
+            <div className="sm:text-right">
+              <h2 id="farm-performance-title" className="text-body-strong text-ink">{copy.farmPerformance}</h2>
+              <p className="text-meta text-ink-muted">{copy.farmPerformanceHint}</p>
+            </div>
+            <ReportExportMenu report={farmPerformanceDownload} />
+          </section>
+        )}
       </div>
 
       <FilterPanel title={copy.filterTitle} activeCount={filters.activeCount} onReset={handleResetFilters}>

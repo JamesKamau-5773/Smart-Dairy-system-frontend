@@ -27,6 +27,24 @@ The backend repo has its own docs/production-checklist.md. Complete both before 
 - [ ] Check that the production API exposes `Retry-After` and `X-Request-ID` to the app's origin
   (backend B6), so a 429 shows its countdown and a 500 shows its reference.
 
+## Phase 2 (frontend-phase-2)
+
+- [ ] Before `SUBSCRIPTION_LAUNCH_DATE` is set on the server: fill in the M-Pesa payment
+  instructions in `src/lib/manualPayment.js` (`TODO(Mau)`), English and Kiswahili, with a
+  confirmed number, till or paybill. Until then the subscription page says the details are coming.
+- [ ] Review the new Kiswahili subscription strings (marked `REVIEW`).
+
+## Phase 4 (frontend-phase-4)
+
+- [ ] Before `SUBSCRIPTIONS_LIVE=true`: one end-to-end M-Pesa sandbox payment on staging (Daraja
+  configured on the backend), seeing the prompt, the waiting state and the result on a phone.
+  Locally Daraja is not configured, so only the manual fallback (`MPESA_NOT_CONFIGURED`) has been
+  run against a backend.
+- [ ] Keep the manual instructions in `src/lib/manualPayment.js` filled in: they show whenever the
+  backend answers `MPESA_NOT_CONFIGURED`.
+- [ ] Review the new Kiswahili payment strings (subscription `mpesa`, errors for the M-Pesa codes,
+  marked `REVIEW`).
+
 ## Git history purge list
 
 Content that must be removed from the whole git history (not only the current tree) before the

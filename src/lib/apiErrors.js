@@ -1,5 +1,6 @@
 import { errorsCopy } from '../i18n/errors';
 import { getLocale } from '../i18n/locale';
+import { SUBSCRIPTION_REFUSALS } from './subscription';
 
 // The backend's error envelope: `{ code, error, details?, ...extra }` (backend
 // docs/contracts/errors.md). Branch on `code`, never on the `error` text, which is English for
@@ -82,10 +83,9 @@ const SERVER_TEXT_CODES = new Set(['VALIDATION_ERROR', 'CONFLICT', 'UNPROCESSABL
 // entry is still here" says more than they do.
 const STATUS_ONLY_SERVER_CODES = new Set(['UPSTREAM_ERROR', 'SERVICE_UNAVAILABLE']);
 
-// Plan, subscription and demo refusals (BACKEND_REQUESTS.md, BR-014), by `code`. The backend
+// Subscription and demo refusals, by `code` (backend docs/contracts/errors.md). The backend
 // decides when they apply; errorsCopy.plan holds only the words the farmer sees.
 const DEMO_CODES = new Set(['DEMO_READ_ONLY', 'DEMO_FEATURE_UNAVAILABLE']);
-const PLAN_CODES = new Set(['PLAN_LIMIT_REACHED', 'FEATURE_NOT_IN_PLAN', 'SUBSCRIPTION_EXPIRED', ...DEMO_CODES]);
 
 /** True when the backend refused a request because this is the public demo (403 + demo code). */
 export function isDemoRefusal(error) {
@@ -93,18 +93,19 @@ export function isDemoRefusal(error) {
 }
 
 /**
- * A clear message for a plan, subscription or demo refusal (402/403 with one of the codes
- * above), or null for any other error.
+ * True when the backend refused a write because the farm is view-only: 402 SUBSCRIPTION_READ_ONLY
+ * or 403 SUBSCRIPTION_NOT_STARTED, each with its own status (SUBSCRIPTION_REFUSALS). Not a
+ * permission refusal: the session is read again and the farm's state shown, never "no access".
  */
+export function isSubscriptionRefusal(error) {
+  const refusal = SUBSCRIPTION_REFUSALS[getApiErrorCode(error)];
+  return Boolean(refusal) && error?.response?.status === refusal.httpStatus;
+}
+
+/** A clear message for a subscription or demo refusal, or null for any other error. */
 export function getPlanErrorMessage(error) {
-  const code = getApiErrorCode(error);
-  const status = error?.response?.status;
-  if (!PLAN_CODES.has(code) || (status !== 402 && status !== 403)) return null;
-  const { limit, resource } = getApiErrorBody(error);
-  if (code === 'PLAN_LIMIT_REACHED' && Number.isFinite(Number(limit)) && typeof resource === 'string' && resource) {
-    return errorsCopy.plan.planLimitFor(Number(limit), resource);
-  }
-  return errorsCopy.plan[code];
+  if (!isDemoRefusal(error) && !isSubscriptionRefusal(error)) return null;
+  return errorsCopy.plan[getApiErrorCode(error)];
 }
 
 /**

@@ -5,6 +5,9 @@ import { hasPageAccess } from './lib/roles';
 import { getDefaultLandingPath } from './lib/landingPath';
 import { AUTH_STATES, getAuthState, getGateRoute } from './lib/authState';
 import { can, CAPABILITY } from './lib/capabilities';
+import { canPayForFarm } from './lib/subscription';
+import { subscriptionCopy } from './i18n/subscription';
+import { canInviteCooperativeMembers } from './lib/cooperativeAccess';
 import { SHARED_STATEMENT_PREFIX } from './lib/sharedStatementRoute';
 import { useLocale } from './i18n/useLocale';
 import { authCopy } from './i18n/auth';
@@ -67,6 +70,7 @@ const TodayFeedingPage = lazy(() => import('./pages/nutrition/TodayFeedingPage.j
 // UPDATED: Pointing to the new correct location in the nutrition folder
 const UnitConversions = lazy(() => import('./pages/nutrition/UnitConversions.jsx'));
 const FarmSettings = lazy(() => import('./pages/settings/FarmSettings.jsx'));
+const SubscriptionSettings = lazy(() => import('./pages/settings/SubscriptionSettings.jsx'));
 const DailyRoutinePlanner = lazy(() => import('./pages/operations/DailyRoutinePlanner.jsx'));
 const FinancialLedger = lazy(() => import('./pages/finance/FinancialLedger.jsx'));
 const InventoryRegistry = lazy(() => import('./pages/inventory/InventoryRegistry.jsx'));
@@ -302,9 +306,10 @@ export default function App() {
             <Route
               path="cooperative-admin/members"
               element={(
-                // Admin screen: only after /me has confirmed the role in this page load.
+                // Cooperative member management requires a confirmed session and the cooperative
+                // member-invite capability.
                 <ConfirmedSessionGate>
-                  <CapabilityRoute allow={(user) => can(user, CAPABILITY.MEMBERS_INVITE)}>
+                  <CapabilityRoute allow={canInviteCooperativeMembers}>
                     {renderLazyPage(CooperativeAdminOnboardingPage, 'Loading member onboarding…')}
                   </CapabilityRoute>
                 </ConfirmedSessionGate>
@@ -363,6 +368,15 @@ export default function App() {
               element={(
                 <CapabilityRoute allow={(user) => can(user, CAPABILITY.FARM_SETTINGS_UPDATE)}>
                   {renderLazyPage(FarmSettings, 'Loading farm settings…')}
+                </CapabilityRoute>
+              )}
+            />
+            {/* The farm's subscription and how to pay: subscription.pay. */}
+            <Route
+              path="settings/subscription"
+              element={(
+                <CapabilityRoute allow={canPayForFarm}>
+                  {renderLazyPage(SubscriptionSettings, subscriptionCopy.loading)}
                 </CapabilityRoute>
               )}
             />

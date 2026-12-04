@@ -15,18 +15,27 @@ const mocks = vi.hoisted(() => ({
   listLogs: vi.fn(),
   listHerd: vi.fn(),
   geneticProgress: vi.fn(),
+  heatsDue: vi.fn(),
+}));
+
+// A farmer: the breeding page, and heat alerts (breeding.heats_due.view), so the hub asks for heats due.
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: { id: 1, role: 'FARMER', page_access: ['breeding'], capabilities: ['breeding.heats_due.view'] } }),
 }));
 
 vi.mock('../../../hooks/useTenant', () => ({
   useTenant: () => ({ tenantId: 'tenant_1', farmId: 'farm_1' }),
 }));
 
-vi.mock('../../../lib/backendApi', () => ({
+vi.mock('../../../lib/backendApi', async (importOriginal) => ({
+  // The real list normaliser: the page applies it to fresh and cached lists alike.
+  normalizeBreedingLogsPage: (await importOriginal()).normalizeBreedingLogsPage,
   getApiErrorMessage: (_error, fallback) => fallback,
   breedingApi: {
     listHeatObservations: mocks.listHeatObservations,
     listSemenInventory: mocks.listSemenInventory,
     listLogs: mocks.listLogs,
+    heatsDue: mocks.heatsDue,
   },
   herdApi: {
     list: mocks.listHerd,
@@ -71,6 +80,9 @@ function renderHub() {
   );
 }
 
+// GET /operations/breeding-logs as breedingApi.listLogs returns it.
+const logsPage = (items, summary = null) => ({ items, summary });
+
 const baseLog = {
   id: 88,
   cow_id: 46,
@@ -86,6 +98,7 @@ describe('BreedingHub history and pending edits', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.listHeatObservations.mockResolvedValue([]);
+    mocks.heatsDue.mockResolvedValue({ as_of: '2026-12-02', days: 7, count: 0, items: [] });
     mocks.listSemenInventory.mockResolvedValue([]);
     mocks.listHerd.mockResolvedValue([{ id: 46, tag_number: 'COWBR001', name: 'Malaika' }]);
     mocks.geneticProgress.mockResolvedValue([]);
@@ -98,7 +111,7 @@ describe('BreedingHub history and pending edits', () => {
   });
 
   it('opens the shared service form with values when a pending card is edited', async () => {
-    mocks.listLogs.mockResolvedValue([baseLog]);
+    mocks.listLogs.mockResolvedValue(logsPage([baseLog]));
     renderHub();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Edit AI service for Malaika · COWBR001' }));
@@ -109,7 +122,7 @@ describe('BreedingHub history and pending edits', () => {
   });
 
   it('keeps Failed records out of the queue and filters them as Unsuccessful', async () => {
-    mocks.listLogs.mockResolvedValue([{ ...baseLog, id: 89, status: 'Failed' }]);
+    mocks.listLogs.mockResolvedValue(logsPage([{ ...baseLog, id: 89, status: 'Failed' }]));
     renderHub();
 
     expect(await screen.findByText('All inseminated cows have been checked by the vet.')).toBeTruthy();
@@ -131,10 +144,10 @@ describe('BreedingHub history and pending edits', () => {
   });
 
   it('groups history by the AI service month, with only the backend’s dates and notes', async () => {
-    mocks.listLogs.mockResolvedValue([
+    mocks.listLogs.mockResolvedValue(logsPage([
       { ...baseLog, id: 90, insemination_date: '2026-01-22', status: 'Pregnant', updated_at: '2026-02-20T09:00:00Z' },
       { ...baseLog, id: 91, insemination_date: '2025-12-05', status: 'Pending' },
-    ]);
+    ]));
     renderHub();
 
     fireEvent.click((await screen.findAllByRole('button', { name: 'View all historical checks' }))[0]);
@@ -146,6 +159,100 @@ describe('BreedingHub history and pending edits', () => {
     // The pending record has no update time from the backend and no invented note.
     expect(within(dialog).queryByText('Awaiting vet window')).toBeNull();
   });
+
+  it('shows the backend’s whole-herd due counts, not a count of the loaded records', async () => {
+    // Day 50 by the AI date, but the backend says nothing is due: the page must not count it.
+    mocks.listLogs.mockResolvedValue(logsPage(
+      [{ ...baseLog, insemination_date: '2026-01-01', days_post_ai: 50, pregnancy_check_due: false }],
+      { pregnancy_check_due_count: 7, return_to_heat_check_due_count: 3 },
+    ));
+    renderHub();
+
+    expect(await screen.findByText('1 check pending · 7 due')).toBeTruthy();
+    expect(screen.getByText('Watch for return to heat: 3')).toBeTruthy();
+  });
+
+  it('shows "—" for the due counts when the backend sends no summary', async () => {
+    mocks.listLogs.mockResolvedValue(logsPage([baseLog]));
+    renderHub();
+
+    expect(await screen.findByText('1 check pending · — due')).toBeTruthy();
+    expect(screen.getByText('Watch for return to heat: —')).toBeTruthy();
+  });
+
+  it('lists a bare-array list saved by an older version, with "—" for the due counts', async () => {
+    mocks.listLogs.mockResolvedValue([baseLog]);
+    renderHub();
+
+    expect(await screen.findByText('1 check pending · — due')).toBeTruthy();
+    expect(screen.getByText('Watch for return to heat: —')).toBeTruthy();
+    expect(screen.getAllByText(/Malaika/).length).toBeGreaterThan(0);
+    expect(screen.getByText('Check not due yet')).toBeTruthy();
+  });
+
+  it('lists the herd’s heats due from the backend, with its count, and logs AI for that cow', async () => {
+    mocks.listLogs.mockResolvedValue(logsPage([]));
+    mocks.heatsDue.mockResolvedValue({
+      as_of: '2026-12-02',
+      days: 7,
+      count: 2,
+      items: [
+        { cow_id: 46, name: 'Malaika', tag_number: 'COWBR001', window_start: '2026-12-01', window_end: '2026-12-03', days_until_start: -1, is_open: true, basis: 'observed_heat' },
+        { cow_id: 47, name: 'Neema', tag_number: 'COWBR002', window_start: '2026-12-05', window_end: '2026-12-06', days_until_start: 3, is_open: false, basis: 'ai_service' },
+      ],
+    });
+    renderHub();
+
+    expect(await screen.findByRole('heading', { name: 'Heats due (next 7 days)' })).toBeTruthy();
+    expect(screen.getByText('2 heats due · next 7 days')).toBeTruthy();
+    expect(screen.getByText('Open now')).toBeTruthy();
+    expect(screen.getByText('Opens in 3 days')).toBeTruthy();
+    expect(mocks.heatsDue).toHaveBeenCalledWith(7);
+    expect(mocks.listHeatObservations).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Log AI' })[0]);
+    expect(screen.getByTestId('log-form-data').textContent).toBe('{"cowId":"46"}');
+  });
+
+  it('offers the outcome only when the backend marks the pregnancy check due', async () => {
+    mocks.listLogs.mockResolvedValue(logsPage([{
+      ...baseLog,
+      days_post_ai: 47,
+      pregnancy_check_due: true,
+      pregnancy_check_date: '2026-10-30',
+      return_to_heat_check_date: '2026-10-06',
+    }]));
+    renderHub();
+
+    expect(await screen.findByRole('button', { name: 'Confirm pregnant' })).toBeTruthy();
+    expect(screen.getByText('Pregnancy check: 2026-10-30')).toBeTruthy();
+    expect(screen.getByText('Return to heat check: 2026-10-06')).toBeTruthy();
+    expect(screen.getByText('47')).toBeTruthy();
+  });
+
+  it('asks to watch for return to heat when the backend marks that check due', async () => {
+    // Day 60 by the AI date: only the backend's flags decide what the card offers.
+    mocks.listLogs.mockResolvedValue(logsPage([{
+      ...baseLog,
+      insemination_date: '2026-01-01',
+      days_post_ai: 30,
+      return_to_heat_check_due: true,
+      pregnancy_check_due: false,
+    }]));
+    renderHub();
+
+    expect(await screen.findByText('Watch for return to heat')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Confirm pregnant' })).toBeNull();
+  });
+
+  it('shows "—" for days since AI and no outcome when the backend sends neither', async () => {
+    mocks.listLogs.mockResolvedValue(logsPage([{ ...baseLog, insemination_date: '2025-01-01' }]));
+    renderHub();
+
+    expect(await screen.findByText('Check not due yet')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Confirm pregnant' })).toBeNull();
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+  });
 });
 describe('BreedingHub shows the backend’s data, and says when it couldn’t load', () => {
   const serverDown = () => Promise.reject(Object.assign(new Error('HTTP 503'), { response: { status: 503, data: {} } }));
@@ -154,9 +261,10 @@ describe('BreedingHub shows the backend’s data, and says when it couldn’t lo
     vi.clearAllMocks();
     localStorage.clear();
     mocks.listHeatObservations.mockResolvedValue([]);
+    mocks.heatsDue.mockResolvedValue({ as_of: '2026-12-02', days: 7, count: 0, items: [] });
     mocks.listHerd.mockResolvedValue([]);
     mocks.geneticProgress.mockResolvedValue([]);
-    mocks.listLogs.mockResolvedValue([]);
+    mocks.listLogs.mockResolvedValue(logsPage([]));
     mocks.listSemenInventory.mockResolvedValue([]);
   });
 

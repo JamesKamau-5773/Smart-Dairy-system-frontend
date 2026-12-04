@@ -4,6 +4,8 @@ const ONLINE_ONLY_PATHS = [
   /^\/auth\//,
   /\/billing\/stk-push$/,
   /\/mpesa\//,
+  // Any payment, including the subscription's M-Pesa prompt (POST /subscription/payments): a
+  // payment replayed later would prompt the phone again, so it is never queued.
   /\/payments(?:\/|$)/,
   // Payroll runs move money and must not be replayed later from a stale device.
   /^\/hr\/payroll/,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import offlineQueue from '../lib/offlineQueue';
-import { QUEUE_STATUS } from '../lib/offlineMutationStore';
+import { heldReason, QUEUE_STATUS } from '../lib/offlineMutationStore';
 
 /** Live connection state plus the current user's queued (unsent) changes. */
 export function useOfflineQueue() {
@@ -34,13 +34,19 @@ export function useOfflineQueue() {
   }, []);
 
   const countOf = (status) => entries.filter((entry) => entry.status === status).length;
+  // Held changes by reason (HOLD_REASON): refused only for the session or the farm's state, sent
+  // once that reason is gone. Never counted as needing attention.
+  const heldCounts = {};
+  for (const entry of entries) {
+    const reason = heldReason(entry);
+    if (reason) heldCounts[reason] = (heldCounts[reason] ?? 0) + 1;
+  }
   return {
     online,
     entries,
     flushing,
     pendingCount: entries.length,
     needsAttentionCount: countOf(QUEUE_STATUS.NEEDS_ATTENTION),
-    // Refused only because the session ended: sent once the farmer signs in again.
-    awaitingSignInCount: countOf(QUEUE_STATUS.AWAITING_SIGN_IN),
+    heldCounts,
   };
 }

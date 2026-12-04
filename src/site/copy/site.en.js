@@ -29,11 +29,12 @@ export const siteCopy = {
   header: {
     homeLabel: (name) => `${name} home`,
     login: 'Log in',
+    menu: 'Menu',
   },
   demo: 'Launch live demo',
   closingCta: {
-    title: 'Put away the notebook',
-    intro: 'Record tomorrow morning’s milking in Maziwa Smart and see every litre, cow and shilling in one place.',
+    title: 'Run your farm like the business it is.',
+    intro: 'A notebook can’t tell you which cow is costing you money. Record tomorrow morning’s milking on Maziwa Smart and run your farm on records, not memory.',
     chat: 'Chat on WhatsApp',
   },
   footer: {

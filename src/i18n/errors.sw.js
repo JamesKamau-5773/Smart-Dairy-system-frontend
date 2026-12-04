@@ -1,3 +1,4 @@
+import { SIGN_UP } from './signUp';
 /**
  * Kiswahili for failed requests (keys as errors.en.js; anything missing falls back to English).
  * Lines marked REVIEW need checking by a native speaker before release.
@@ -6,6 +7,9 @@
 const tryAgainIn = (seconds) => (seconds < 60
   ? `Jaribu tena baada ya sekunde ${seconds}`
   : `Jaribu tena baada ya dakika ${Math.ceil(seconds / 60)}`); // REVIEW
+
+// The phone M-Pesa can't prompt: said for the code and for its `fields.phone` reason (Phase 4, P3).
+const NOT_MPESA = 'M-Pesa haiwezi kutuma ombi la malipo kwa nambari hii. Tumia nambari ya M-Pesa ya Safaricom.'; // REVIEW
 
 export const errorsCopy = {
   network: 'Hatukuweza kufikia seva. Angalia mtandao wako ujaribu tena.',
@@ -113,18 +117,22 @@ export const errorsCopy = {
     STORAGE_UNAVAILABLE: 'Faili halikuweza kuhifadhiwa, kwa hiyo hakuna kilichohifadhiwa. Tafadhali jaribu tena.', // REVIEW
     STORAGE_NOT_CONFIGURED: 'Kupakia faili bado hakujawekwa kwenye seva, kwa hiyo hakuna kilichohifadhiwa.', // REVIEW
     FILE_NOT_AVAILABLE: 'Faili hili halipatikani.', // REVIEW
+
+    // Subscription payment by M-Pesa (backend Phase 4, P5).
+    SUBSCRIPTION_PAYMENT_PENDING: 'Kuna malipo yanayosubiri jibu kwenye simu. Angalia simu, au jaribu tena baada ya dakika chache.', // REVIEW
+    MPESA_REQUEST_FAILED: 'M-Pesa haikuweza kuanzisha malipo. Hakuna pesa iliyokatwa; tafadhali jaribu tena.', // REVIEW
+    MPESA_PHONE_REJECTED: NOT_MPESA,
+    MPESA_NOT_CONFIGURED: 'Malipo ya M-Pesa hayapatikani kwa sasa. Tafadhali jaribu tena baadaye.', // REVIEW
   },
 
   reference: (requestId) => `Namba ya kumbukumbu: ${requestId}`, // REVIEW
   fileUnavailable: 'Faili halipatikani', // REVIEW
 
   plan: {
-    PLAN_LIMIT_REACHED: 'Kikomo cha mpango wako kwa hili kimefikiwa. Boresha mpango wako ili kuongeza zaidi. Ulichokwisha hifadhi hakiathiriwi.', // REVIEW: "boresha" = upgrade
-    planLimitFor: (limit, resource) => `Mpango wako unaruhusu ${resource} ${limit}. Boresha mpango wako ili kuongeza zaidi. Ulichokwisha hifadhi hakiathiriwi.`, // REVIEW: resource name arrives in English
-    FEATURE_NOT_IN_PLAN: 'Hili halimo kwenye mpango wako. Boresha mpango wako ili ulitumie.', // REVIEW
-    SUBSCRIPTION_EXPIRED: 'Usajili wako umeisha, kwa hiyo hili halikuhifadhiwa. Uhuishe ili uendelee kurekodi. Rekodi zako ziko salama.', // REVIEW
-    DEMO_READ_ONLY: 'Hili ni shamba la majaribio. Fungua shamba lako bure ili kuhifadhi rekodi zako.', // REVIEW
-    DEMO_FEATURE_UNAVAILABLE: 'Hili halipatikani kwenye shamba la majaribio. Fungua shamba lako bure ili ulitumie.', // REVIEW
+    SUBSCRIPTION_READ_ONLY: 'Hili halikuhifadhiwa. Usajili wa shamba lako umeisha, kwa hiyo rekodi zinaweza kutazamwa lakini si kubadilishwa. Rekodi zako ziko salama.', // REVIEW
+    SUBSCRIPTION_NOT_STARTED: 'Hili halikuhifadhiwa. Shamba lako linaanza mmiliki atakapothibitisha namba yake ya simu; hadi hapo unaweza kutazama rekodi lakini si kuzibadilisha.', // REVIEW
+    DEMO_READ_ONLY: `Hili ni shamba la majaribio. ${SIGN_UP.sw.label} ili kuhifadhi rekodi zako.`, // REVIEW
+    DEMO_FEATURE_UNAVAILABLE: `Hili halipatikani kwenye shamba la majaribio. ${SIGN_UP.sw.label} ili ulitumie.`, // REVIEW
   },
 
   offline: {
@@ -145,6 +153,7 @@ export const errorsCopy = {
     in_future: 'Tarehe hii haiwezi kuwa ya baadaye.',
     duplicate: 'Hii tayari inatumika.',
     not_found: 'Hii haipo tena. Chagua nyingine.',
+    not_mpesa: NOT_MPESA,
   },
   rules: {
     required: 'Sehemu hii inahitajika',

@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import FarmSwitcher from './FarmSwitcher';
 import { canSeeBuyers, canSeeLedger, canSeeProductionLog } from '../lib/navAccess';
 import { can, CAPABILITY } from '../lib/capabilities';
+import { canInviteCooperativeMembers } from '../lib/cooperativeAccess';
 import { hasPageAccess } from '../lib/roles';
 import { navItemHref } from '../lib/navigation';
 import { activeNavRoute, NAV_GROUPS, NAV_ROUTES } from '../lib/navRoutes';
@@ -51,7 +52,7 @@ export default function Sidebar({ mobileOpen = false, setMobileOpen = () => {} }
   // capability; never the role. Paths, groups and order: lib/navRoutes.
   const canSee = {
     // An admin link: shown once /me has confirmed the capability in this page load, not from storage alone.
-    memberOnboarding: can(currentUser, CAPABILITY.MEMBERS_INVITE) && sessionConfirmed,
+    memberOnboarding: canInviteCooperativeMembers(currentUser) && sessionConfirmed,
     commandCenter: page('dashboard'),
     production: canSeeProductionLog(currentUser),
     milkUsage: page('production'),

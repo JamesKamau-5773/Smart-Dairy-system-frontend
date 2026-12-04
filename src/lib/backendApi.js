@@ -11,9 +11,10 @@ import { toLoginPayload } from './identifier';
 import { normalizeNutritionRequestPayload } from './feedUtils';
 import { todayLocalIso } from './localDate';
 import { getApiErrorMessage } from './apiErrors';
-import { notifyDemoRefusal } from './demoRefusal';
+import { notifyDemoRefusal, notifySubscriptionRefusal } from './demoRefusal';
 import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
 import { personName } from './personName';
+import { filenameFromContentDisposition } from './download';
 // The one error reader lives in apiErrors.js; pages import it from here as well.
 export { getApiErrorMessage };
 
@@ -51,6 +52,7 @@ authClient.interceptors.request.use((config) => {
 // prompt as everywhere else.
 authClient.interceptors.response.use((response) => response, (error) => {
   notifyDemoRefusal(error);
+  notifySubscriptionRefusal(error);
   if (notifyPlatformRefusal(error)) return heldRequest();
   return Promise.reject(error);
 });
@@ -292,6 +294,22 @@ function numberOrNull(value) {
   if (value === null || value === undefined || value === '') return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
+}
+
+/**
+ * A milk list's `summary` (GET /production/yield and /yield/daily), as the counts the pages
+ * show; each null when not sent. `pending` is the backend's RECORDED (recorded, not verified).
+ */
+function toYieldCounts(summary) {
+  const counts = summary ?? {};
+  return {
+    totalRecords: numberOrNull(counts.total_records),
+    totalLitres: numberOrNull(counts.total_volume ?? counts.totalVolume),
+    verified: numberOrNull(counts.verified_count),
+    pending: numberOrNull(counts.recorded_count),
+    flagged: numberOrNull(counts.flagged_count),
+    isolated: numberOrNull(counts.isolated_count),
+  };
 }
 
 export function normalizePayrollRun(payload = {}) {
@@ -709,6 +727,16 @@ export const extractBreedingLogsArray = (data) => {
   return [];
 };
 
+/**
+ * The breeding list as the app keeps it: `{ items, summary }`. Reads GET /operations/breeding-logs
+ * (`{ items, meta, summary }`), a list already in this shape, and the bare array older versions
+ * kept in the offline cache (`summary` null then: the due counts show "—" until the next fetch).
+ */
+export const normalizeBreedingLogsPage = (data) => {
+  if (Array.isArray(data)) return { items: data, summary: null };
+  return { items: extractBreedingLogsArray(data), summary: toObject(data?.summary) };
+};
+
 const REQUIRED_PASSWORD_RESET_ENDPOINT = '/auth/change-password';
 
 export const authApi = {
@@ -905,10 +933,12 @@ export const productionApi = {
    * `{ items, farmToday, total }`. Same filters as the milk list; each item's `sessions` holds that
    * session's record (its `id` for verify, edit and delete) or null. `farmToday` is the farm's
    * day when the list was made (`meta.farm_today`); `total` the cow-days matching (`meta.total`).
+   * Always the slim entry (`view=slim`, BR-048): the cow, bucket and date come from the cow-day
+   * (normalizeDailyYieldRow).
    */
   listDailyYield(filters = {}) {
     const perPage = 100;
-    const fetchPage = (page) => apiClient.get('/production/yield/daily', { params: { ...filters, page, per_page: perPage } }).then((response) => response.data);
+    const fetchPage = (page) => apiClient.get('/production/yield/daily', { params: { ...filters, view: 'slim', page, per_page: perPage } }).then((response) => response.data);
 
     return fetchPage(1).then(async (firstPage) => {
       const items = toArray(firstPage);
@@ -924,22 +954,23 @@ export const productionApi = {
   },
   /**
    * The backend's milk totals from the yield list's `summary`, for `filters` (the same params
-   * as listDailyYield; none = the whole farm, all time). Each value is null when not sent.
-   * `{ totalRecords, totalLitres, verified, pending, flagged, isolated }`; pending is the
-   * backend's RECORDED (recorded, not yet verified).
+   * as listDailyYield; none = the whole farm, all time): see toYieldCounts.
    */
   yieldTotals(filters = {}) {
-    return apiClient.get('/production/yield', { params: { ...filters, page: 1, per_page: 1 } }).then((response) => {
-      const summary = response.data?.summary ?? {};
-      return {
-        totalRecords: numberOrNull(summary.total_records),
-        totalLitres: numberOrNull(summary.total_volume ?? summary.totalVolume),
-        verified: numberOrNull(summary.verified_count),
-        pending: numberOrNull(summary.recorded_count),
-        flagged: numberOrNull(summary.flagged_count),
-        isolated: numberOrNull(summary.isolated_count),
-      };
-    });
+    return apiClient.get('/production/yield', { params: { ...filters, page: 1, per_page: 1 } })
+      .then((response) => toYieldCounts(response.data?.summary));
+  },
+  /**
+   * The same counts from the daily list's `summary` (sent "as GET /production/yield"; checked
+   * field by field), plus what only that list has: `cowDays`, the cow-days matching
+   * (`meta.total`), and `sessionCounts`, records per session (`summary.session_counts`).
+   */
+  dailyYieldTotals(filters = {}) {
+    return apiClient.get('/production/yield/daily', { params: { ...filters, page: 1, per_page: 1 } }).then((response) => ({
+      ...toYieldCounts(response.data?.summary),
+      cowDays: numberOrNull(response.data?.meta?.total),
+      sessionCounts: response.data?.summary?.session_counts ?? null,
+    }));
   },
   /**
    * Who can be named as milker on a milk record: the farm's current employees, as the backend
@@ -1029,6 +1060,24 @@ export const productionApi = {
 
 // The session farm's settings (GET / PATCH /farm/settings). Online only: the session's
 // `milking_sessions` is read again after a change.
+/**
+ * Paying the subscription by M-Pesa (backend Phase 4, P3 and P4). Only the payment object is
+ * returned. Never queued offline (lib/offlinePolicy: payments are online-only).
+ */
+export const subscriptionPaymentsApi = {
+  /** Starts the M-Pesa prompt. `idempotencyKey`: one per tap of Pay. `phone` left out → the verified phone. */
+  start({ plan, phone }, idempotencyKey) {
+    const body = phone ? { plan, phone } : { plan };
+    return apiClient.post('/subscription/payments', body, { headers: { 'Idempotency-Key': idempotencyKey } })
+      .then((response) => toObject(response.data).payment ?? null);
+  },
+  /** One read of a payment of this farm (P4). */
+  get(paymentId) {
+    return apiClient.get(`/subscription/payments/${encodeURIComponent(paymentId)}`)
+      .then((response) => toObject(response.data).payment ?? null);
+  },
+};
+
 export const farmSettingsApi = {
   get() {
     return apiClient.get('/farm/settings').then((response) => toObject(response.data));
@@ -1471,15 +1520,42 @@ export const herdApi = {
   },
 };
 
+// The farm's notifications for the signed-in user (GET /api/v1/notifications): unread first, then
+// newest; `message` is already in the user's language. Marking read needs the server, so it is
+// never queued offline.
+export const notificationsApi = {
+  list({ page = 1, perPage = 20 } = {}) {
+    return apiClient.get('/v1/notifications', { params: { page, per_page: perPage } }).then((response) => toObject(response.data));
+  },
+  markRead(notificationId) {
+    return apiClient.patch(`/v1/notifications/${notificationId}/read`, undefined, { offline: 'never' }).then((response) => toObject(response.data));
+  },
+  markAllRead() {
+    return apiClient.patch('/v1/notifications/read-all', undefined, { offline: 'never' }).then((response) => toObject(response.data));
+  },
+};
+
 export const breedingApi = {
+  /**
+   * Cows whose predicted heat window is open or opens within `days` days (1–30, default 7):
+   * `{ as_of, days, count, items: [{ cow_id, name, tag_number, window_start, window_end,
+   * days_until_start, is_open, basis }] }`, soonest first, as the backend sends it.
+   */
+  heatsDue(days = 7) {
+    return apiClient.get('/v1/breeding/heats-due', { params: { days } }).then((response) => toObject(response.data));
+  },
   listHeatObservations(params = {}) {
     return apiClient.get('/v1/breeding/heat-observations', { params }).then((response) => toArray(response.data?.items));
   },
   createHeatObservation(payload) {
     return apiClient.post('/v1/breeding/heat-observations', payload).then((response) => toObject(response.data));
   },
+  /**
+   * The breeding records and the backend's whole-herd check counts
+   * (`summary.pregnancy_check_due_count`, `summary.return_to_heat_check_due_count`).
+   */
   listLogs() {
-    return apiClient.get('/operations/breeding-logs').then((response) => extractBreedingLogsArray(response.data));
+    return apiClient.get('/operations/breeding-logs').then((response) => normalizeBreedingLogsPage(response.data));
   },
   createLog(payload) {
     return apiClient.post('/operations/breeding-logs', payload).then((response) => toObject(response.data));
@@ -2142,13 +2218,29 @@ export const reportsApi = {
       buyerError: buyer.error,
     }));
   },
-  getMilkInventory: (startDate, endDate) => {
+  /**
+   * A report file the backend builds (GET /reports/buyer-statement, /reports/farm-performance):
+   * `params` carries the dates, the buyer and `format` (pdf, xlsx, docx or csv). Resolves to the
+   * file and the name the backend gave it in Content-Disposition (null when the header can't be read).
+   */
+  async downloadReportFile(path, params = {}) {
+    const response = await apiClient.get(path, { params, responseType: 'blob' });
+    return {
+      blob: response.data,
+      filename: filenameFromContentDisposition(response.headers?.['content-disposition']),
+    };
+  },
+  /** `groupBy` is day (the backend's default), week (from Monday) or month. */
+  getMilkInventory: (startDate, endDate, groupBy) => {
     const params = new URLSearchParams();
     if (startDate) {
       params.append('start_date', startDate);
     }
     if (endDate) {
       params.append('end_date', endDate);
+    }
+    if (groupBy) {
+      params.append('group_by', groupBy);
     }
     return apiClient.get(`/reports/milk-inventory?${params.toString()}`).then((res) => res.data);
   },

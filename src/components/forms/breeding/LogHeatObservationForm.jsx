@@ -9,9 +9,10 @@ import { breedingCopy } from '../../../i18n/breeding';
 // The sign codes saved with the observation; their labels are in breedingCopy.heatSigns.
 const HEAT_SIGNS = ['standing_heat', 'mounting_others', 'clear_mucus', 'restlessness', 'swollen_vulva', 'reduced_feed'];
 
-export default function LogHeatObservationForm({ herdOptions = [], onSuccess, onError }) {
+/** `initialCowId`: a herd option's id to start with the cow chosen (a heat alert's "Log heat"). */
+export default function LogHeatObservationForm({ herdOptions = [], initialCowId = '', onSuccess, onError }) {
   const copy = breedingCopy.heat;
-  const [cowId, setCowId] = useState('');
+  const [cowId, setCowId] = useState(initialCowId);
   const [observedAt, setObservedAt] = useState(() => nowLocalDateTimeInput());
   const [intensity, setIntensity] = useState('MEDIUM');
   const [signs, setSigns] = useState([]);

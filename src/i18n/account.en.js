@@ -1,3 +1,4 @@
+import { SIGN_UP } from './signUp';
 /** Text for the signed-in person's own profile page (pages/account/ProfilePage.jsx). */
 export const accountCopy = {
   title: 'My profile',
@@ -6,7 +7,7 @@ export const accountCopy = {
   loadFailed: 'We couldn’t load your profile.',
   retry: 'Try again',
   memberSince: (date) => `Member since ${date}`,
-  demoNotice: 'This is the demo. Create a free account to change a profile or a password.',
+  demoNotice: `This is the demo. ${SIGN_UP.en.label} to change a profile or a password.`,
 
   // Asked once per sign-in of an account with no real name (BR-033, components/account/NamePromptSheet).
   namePrompt: {

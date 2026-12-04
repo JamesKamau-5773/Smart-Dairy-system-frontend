@@ -3,6 +3,8 @@ import { plural, pluralCategory, setLocale } from '../locale';
 import { breedingCopy as breedingEn } from '../breeding.en';
 import { breedingCopy as breedingSw } from '../breeding.sw';
 import { herdCopy as herdEn } from '../herd.en';
+import { shellCopy as shellEn } from '../shell.en';
+import { shellCopy as shellSw } from '../shell.sw';
 
 afterEach(() => setLocale('en'));
 
@@ -29,5 +31,12 @@ describe('plural', () => {
     expect(breedingSw.hub.pendingChecks(3, 2)).toBe('Vipimo 3 vinasubiri · 2 vimefika');
     expect(herdEn.registry.cowCount(1)).toBe('1 cow');
     expect(herdEn.registry.showing(1, 1)).toBe('Showing 1 of 1 animal.');
+  });
+
+  it('counts the folded shell notices with the right forms', () => {
+    expect(shellEn.bannerStack.more(1)).toBe('1 more notice');
+    expect(shellEn.bannerStack.more(3)).toBe('3 more notices');
+    expect(shellSw.bannerStack.more(1)).toBe('Arifa 1 zaidi');
+    expect(shellSw.bannerStack.more(3)).toBe('Arifa 3 zaidi');
   });
 });

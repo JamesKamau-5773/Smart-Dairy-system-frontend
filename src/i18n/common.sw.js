@@ -89,8 +89,11 @@ export const commonCopy = {
       finance: 'Rekodi ya fedha',
       other: 'Badiliko lililohifadhiwa',
     },
-    signInToSave: 'Ingia ili kuhifadhi', // REVIEW
-    awaitingSignIn: 'Bado haijatumwa: ingia tena na itatumwa.', // REVIEW
+    held: {
+      SIGN_IN: { badge: 'Ingia ili kuhifadhi', detail: 'Bado haijatumwa: ingia tena na itatumwa.' }, // REVIEW
+      SUBSCRIPTION_NOT_STARTED: { badge: 'Inasubiri mmiliki wa shamba athibitishe simu yake.', badgeCanAct: 'Thibitisha simu yako ili ihifadhiwe.', detail: 'Bado haijatumwa: itatumwa namba ya simu ya mmiliki wa shamba ikithibitishwa.' }, // REVIEW
+      SUBSCRIPTION_READ_ONLY: { badge: 'Inasubiri shamba lihuishiwe usajili', badgeCanAct: 'Huisha usajili ili kuhifadhi', detail: 'Bado haijatumwa: itatumwa usajili wa shamba ukihuishwa.' }, // REVIEW
+    },
     rejected: (detail) => `Badiliko hili halikukubaliwa. ${detail} Rekebisha taarifa kwenye ukurasa husika, kisha ondoa nakala hii ikiwa huihitaji tena.`,
     removeQuestion: 'Ondoa badiliko hili ambalo halijatumwa?',
     keep: 'Acha',
@@ -175,5 +178,32 @@ export const commonCopy = {
     day: 'Siku',
     anyDay: 'Siku yoyote', // REVIEW
     clear: 'Futa', // REVIEW
+  },
+  // TODO(i18n-sw): English placeholders, need a Kiswahili translation.
+  reportExport: {
+    download: 'Download',
+    preparing: 'Preparing…',
+    menuLabel: 'Download format',
+    formats: { pdf: 'PDF', xlsx: 'Excel', docx: 'Word', csv: 'CSV' },
+    sharePdf: 'Share PDF',
+    failed: 'Could not download the file.',
+    shareFailed: 'Could not share the file.',
+    shareTapAgain: 'The PDF is ready. Tap Share PDF again to send it.',
+  },
+  // TODO(i18n-sw): English placeholders, need a Kiswahili translation.
+  // The notifications panel (header bell). Each message comes from the backend in the user's
+  // language and is shown as sent.
+  notifications: {
+    open: (count) => (count ? `Notifications, ${count} unread` : 'Notifications'),
+    title: 'Notifications',
+    markAllRead: 'Mark all as read',
+    loadMore: 'Load more',
+    loadingMore: 'Loading…',
+    empty: 'No notifications yet.',
+    unread: 'Unread',
+    relatedDate: (date) => `For ${date}`,
+    offline: 'You are offline. Notifications can be marked as read when you are back online.',
+    listLabel: 'notifications',
+    markFailed: 'Could not mark as read. Try again.',
   },
 };

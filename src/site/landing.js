@@ -1,6 +1,7 @@
-// The public pages' only script: feature tabs, the page's action buttons and the remembered language.
+// The public pages' only script: the phone menu, feature tabs, the page's action buttons and the remembered language.
 import { LOCALE_STORAGE_KEY } from '../i18n/localeStorageKey.js';
 import { APP_PATHS, DEFAULT_LOCALE, LOCALES } from './config.js';
+import { initSiteMenu } from './siteMenu.js';
 
 // App showcase tabs (WAI-ARIA tabs pattern with automatic activation).
 // Without this script every panel stays visible, see landing.css.
@@ -107,6 +108,7 @@ export function initLocaleMemory(root = document, storage = globalThis.localStor
   });
 }
 
+initSiteMenu();
 initShowcaseTabs();
 initActions();
 initLocaleMemory();

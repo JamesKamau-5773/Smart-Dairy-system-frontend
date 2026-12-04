@@ -11,6 +11,8 @@ export const FARM_HAND_PAGE_ACCESS = Object.freeze(['production', 'tasks', 'herd
 
 /** A single-farm owner (FARMER, every page): every action. */
 export const OWNER_CAPABILITIES = Object.freeze([
+  'breeding.heat_observation.create',
+  'breeding.heats_due.view',
   'farm.settings.update',
   'inventory.item.archive',
   'inventory.item.data_fix',
@@ -23,19 +25,22 @@ export const OWNER_CAPABILITIES = Object.freeze([
   'milk.hold.record',
   'milk.release',
   'milk.test.record',
+  'notifications.view',
   'production.yield.verify',
+  'reports.financial',
   'staff.onboard',
   'staff.password_reset',
+  'subscription.pay',
   'tasks.complete',
   'units.list',
   'units.save',
 ]);
 
-/** A farm hand (production, tasks, herd, feeding): no finance or safety page by default. */
-export const FARM_HAND_CAPABILITIES = Object.freeze(['member_dashboard.view', 'tasks.complete', 'units.list']);
+/** A farm hand (production, tasks, herd, feeding): no finance or safety page by default; heat alerts and heat records by their own gate. */
+export const FARM_HAND_CAPABILITIES = Object.freeze(['breeding.heat_observation.create', 'breeding.heats_due.view', 'member_dashboard.view', 'tasks.complete', 'units.list']);
 
 /** A vet (herd, breeding, medical): releases milk since B9; no safety or feeding page by default. */
-export const VET_CAPABILITIES = Object.freeze(['member_dashboard.view', 'milk.release']);
+export const VET_CAPABILITIES = Object.freeze(['breeding.heat_observation.create', 'breeding.heats_due.view', 'member_dashboard.view', 'milk.release']);
 
 /** A cooperative admin (ADMIN, every page). */
 export const COOP_ADMIN_CAPABILITIES = OWNER_CAPABILITIES;
@@ -53,6 +58,15 @@ export const STAFF_ROLE_PAGE_DEFAULTS = Object.freeze({
 });
 /** A single-farm owner's: also FARMER and FARM_ADMIN, with every page. */
 export const OWNER_ROLE_PAGE_DEFAULTS = Object.freeze({ ...STAFF_ROLE_PAGE_DEFAULTS, FARMER: [...PAGE_KEYS], FARM_ADMIN: [...PAGE_KEYS] });
+/** The roles a FARM_ADMIN may give a staff login (`assignable_staff_roles`, backend B3), sorted. */
+export const STAFF_ASSIGNABLE_STAFF_ROLES = Object.freeze(['FARM_HAND', 'FARM_MANAGER', 'FARM_SUPERVISOR', 'VETERINARY_DOCTOR']);
+/** A single-farm owner's: FARM_ADMIN too. */
+export const OWNER_ASSIGNABLE_STAFF_ROLES = Object.freeze(['FARM_ADMIN', ...STAFF_ASSIGNABLE_STAFF_ROLES]);
 /** The page fields of an owner's session, to spread into a test user. */
-export const OWNER_PAGE_FIELDS = Object.freeze({ page_keys: PAGE_KEYS, page_implies: PAGE_IMPLIES, role_page_defaults: OWNER_ROLE_PAGE_DEFAULTS });
+export const OWNER_PAGE_FIELDS = Object.freeze({
+  page_keys: PAGE_KEYS,
+  page_implies: PAGE_IMPLIES,
+  role_page_defaults: OWNER_ROLE_PAGE_DEFAULTS,
+  assignable_staff_roles: OWNER_ASSIGNABLE_STAFF_ROLES,
+});
 

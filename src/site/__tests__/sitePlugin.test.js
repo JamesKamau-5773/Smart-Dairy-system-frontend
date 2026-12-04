@@ -3,6 +3,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INDEXNOW_KEY, SITE } from '../config.js';
 import { OUTCOME_PAGES, PHOTOS, SHOWCASE_SCREENS, pageContent } from '../content.js';
+import { copyFor } from '../copy/index.js';
 import { buildJsonLd } from '../jsonLd.js';
 import { PAGES, allVersions, localePath, outputFile, pageUrl } from '../pages.js';
 import { photoVariants } from '../parts/picture.js';
@@ -254,6 +255,41 @@ describe('farmer stories', () => {
   });
 });
 
+describe('farmer stories links', () => {
+  const part = (html, tag) => html.slice(html.indexOf(`<${tag}`), html.indexOf(`</${tag}>`));
+  const linkTo = (link) => new RegExp(`<a href="${link.href}"[^>]*>${link.label}</a>`);
+  const labels = (links) => links.map((link) => link.label);
+
+  for (const locale of ['en', 'sw']) {
+    const { site } = copyFor(locale);
+    const stories = () => {
+      const { header, footer } = content('home', locale);
+      const product = footer.columns.find((column) => column.title === site.footer.product.title);
+      return {
+        header,
+        product,
+        nav: header.links.find((link) => link.label === site.nav.stories),
+        footer: product.links.find((link) => link.label === site.footer.product.stories),
+      };
+    };
+
+    it(`links the header and footer to the stories section on the page (${locale})`, () => {
+      const { nav, footer } = stories();
+      const html = render('home', locale);
+      expect(part(html, 'header')).toMatch(linkTo(nav));
+      expect(part(html, 'footer')).toMatch(linkTo(footer));
+      expect(footer.href).toBe(nav.href);
+      expect(html).toContain(`id="${nav.href.split('#')[1]}"`);
+    });
+
+    it(`keeps the stories link after Features in the header and after Dashboard in the footer (${locale})`, () => {
+      const { header, product } = stories();
+      expect(labels(header.links).indexOf(site.nav.stories)).toBe(labels(header.links).indexOf(site.nav.features) + 1);
+      expect(labels(product.links).slice(0, 3)).toEqual([site.footer.product.features, site.footer.product.dashboard, site.footer.product.stories]);
+    });
+  }
+});
+
 function escapeQuote(text) {
   return text.replace(/"/g, '&quot;');
 }
@@ -264,7 +300,7 @@ describe('contact details and actions', () => {
     const { contact } = content();
     expect(occurrences(html, 'href="tel:')).toBe(occurrences(html, `href="${contact.phone.href}"`));
     expect(occurrences(html, 'href="https://wa.me/')).toBe(occurrences(html, `href="${contact.whatsapp.href}"`));
-    expect(occurrences(html, `href="${contact.whatsapp.href}"`)).toBe(3); // top bar, closing CTA, footer
+    expect(occurrences(html, `href="${contact.whatsapp.href}"`)).toBe(4); // top bar, phone menu, closing CTA, footer
   });
 
   it('shows no email anywhere while SITE.email is empty', () => {

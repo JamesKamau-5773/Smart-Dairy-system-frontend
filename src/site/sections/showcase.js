@@ -26,7 +26,8 @@ const panel = (item, index, start) => `
         <div>
           <h3 class="text-[clamp(1.5rem,3vw,1.875rem)] font-extrabold tracking-[-0.02em] text-ink-900">${escapeHtml(item.headline)}</h3>
           <ul class="mt-6 space-y-4 text-[17px] text-ink-700">${each(item.benefits, benefit)}
-          </ul>
+          </ul>${item.note ? `
+          <p class="mt-6 text-[15px] leading-relaxed text-ink-600">${escapeHtml(item.note)}</p>` : ''}
           ${linkButton(start, { className: 'mt-8 w-full sm:w-auto' })}
         </div>
         <div class="flex items-start justify-center gap-4">${each(item.screens, (screen, screenIndex) => screenshot(screen, screenIndex > 0))}

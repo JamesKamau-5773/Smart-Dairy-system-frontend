@@ -1,3 +1,5 @@
+import { SIGN_UP } from './signUp';
+import { plural } from './locale';
 /**
  * Kiswahili for the app shell. Same keys as shell.en.js; anything missing falls back to English.
  * Lines marked REVIEW need checking by a native speaker before release.
@@ -107,9 +109,25 @@ export const shellCopy = {
       : `Mabadiliko ${count} yaliyohifadhiwa hayakuweza kutumwa na yanahitaji uangalizi wako.`), // REVIEW
     sending: (count) => `Umerudi mtandaoni. Inatuma ${saved(count)}…`,
     queued: (count) => `Inasubiri kutuma ${saved(count)}…`,
-    signInToSave: (count) => (count === 1
-      ? 'Badiliko 1 lililohifadhiwa linasubiri uingie. Ingia ili lihifadhiwe.'
-      : `Mabadiliko ${count} yaliyohifadhiwa yanasubiri uingie. Ingia ili yahifadhiwe.`), // REVIEW
+    held: {
+      SIGN_IN: (count) => (count === 1
+        ? 'Badiliko 1 lililohifadhiwa linasubiri uingie. Ingia ili lihifadhiwe.'
+        : `Mabadiliko ${count} yaliyohifadhiwa yanasubiri uingie. Ingia ili yahifadhiwe.`), // REVIEW
+      SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
+        ? 'Badiliko 1 lililohifadhiwa limebaki kwenye simu hii. Inasubiri mmiliki wa shamba athibitishe simu yake.'
+        : `Mabadiliko ${count} yaliyohifadhiwa yamebaki kwenye simu hii. Inasubiri mmiliki wa shamba athibitishe simu yake.`), // REVIEW
+      SUBSCRIPTION_READ_ONLY: (count) => (count === 1
+        ? 'Badiliko 1 lililohifadhiwa limebaki kwenye simu hii hadi usajili wa shamba uhuishwe.'
+        : `Mabadiliko ${count} yaliyohifadhiwa yamebaki kwenye simu hii hadi usajili wa shamba uhuishwe.`), // REVIEW
+    },
+    heldCanAct: {
+      SUBSCRIPTION_NOT_STARTED: (count) => (count === 1
+        ? 'Badiliko 1 lililohifadhiwa limebaki kwenye simu hii. Thibitisha simu yako ili lihifadhiwe.'
+        : `Mabadiliko ${count} yaliyohifadhiwa yamebaki kwenye simu hii. Thibitisha simu yako ili yahifadhiwe.`), // REVIEW
+      SUBSCRIPTION_READ_ONLY: (count) => (count === 1
+        ? 'Badiliko 1 lililohifadhiwa limebaki kwenye simu hii. Huisha usajili ili lihifadhiwe.'
+        : `Mabadiliko ${count} yaliyohifadhiwa yamebaki kwenye simu hii. Huisha usajili ili yahifadhiwe.`), // REVIEW
+    },
     review: 'Angalia',
   },
 
@@ -136,15 +154,35 @@ export const shellCopy = {
     home: 'Ukurasa wa mwanzo wa Maziwa Smart', // REVIEW
   },
 
+  subscription: {
+    notStartedOwner: 'Thibitisha namba yako ya simu ili uanze kutumia shamba lako.', // REVIEW
+    notStartedOwnerAction: 'Thibitisha namba ya simu', // REVIEW
+    notStartedMember: 'Muombe mmiliki wa shamba athibitishe namba yake ya simu.', // REVIEW
+    trial: (days) => {
+      if (days == null) return 'Shamba lako liko kwenye kipindi cha majaribio bila malipo.'; // REVIEW
+      return days <= 1
+        ? 'Leo ni siku ya mwisho ya kipindi chako cha majaribio bila malipo.' // REVIEW
+        : `Zimebaki siku ${days} kwenye kipindi chako cha majaribio bila malipo.`; // REVIEW
+    },
+    grace: (days) => (days == null || days <= 1
+      ? 'Kipindi cha usajili kimeisha. Bado unaweza kuhifadhi rekodi leo.' // REVIEW
+      : `Kipindi cha usajili kimeisha. Bado unaweza kuhifadhi rekodi kwa siku ${days}.`), // REVIEW
+    askOwnerToRenew: 'Muombe mmiliki ahuishe usajili.', // REVIEW
+    readOnlyOwner: 'Usajili wa shamba hili umeisha. Rekodi zinaweza kuonwa na kupakuliwa, lakini haziwezi kubadilishwa.', // REVIEW
+    readOnlyMember: 'Usajili wa shamba hili umeisha. Muombe mmiliki ahuishe usajili.', // REVIEW
+    howToPay: 'Jinsi ya kulipa', // REVIEW
+    renew: 'Huisha usajili', // REVIEW
+  },
+
   demo: {
     banner: 'Unatazama shamba la majaribio lenye data za mfano. Mabadiliko hayahifadhiwi.', // REVIEW
     endsIn: (time) => `Majaribio yanaisha baada ya ${time}`, // REVIEW
     minutes: (count) => `dak ${count}`, // REVIEW
-    endingSoon: (minutes) => `Majaribio yako yanaisha baada ya dakika ${minutes}. Fungua shamba lako bure ili kuhifadhi rekodi zako.`, // REVIEW
-    createFarm: 'Fungua shamba lako bure', // REVIEW
+    endingSoon: (minutes) => `Majaribio yako yanaisha baada ya dakika ${minutes}. ${SIGN_UP.sw.label} ili kuhifadhi rekodi zako.`, // REVIEW
+    createFarm: SIGN_UP.sw.label, // REVIEW
     logIn: 'Ingia',
     expiredTitle: 'Muda wa shamba la majaribio umeisha', // REVIEW
-    expiredMessage: 'Vipindi vya majaribio ni vifupi. Anzisha majaribio tena, au fungua shamba lako bure ili kuhifadhi rekodi zako.', // REVIEW
+    expiredMessage: `Vipindi vya majaribio ni vifupi. Anzisha majaribio tena, au ${SIGN_UP.sw.inSentence} ili kuhifadhi rekodi zako.`, // REVIEW
     restart: 'Anzisha majaribio tena', // REVIEW
     restarting: 'Inaanzisha…', // REVIEW
     backHome: 'Rudi mwanzo', // REVIEW
@@ -175,5 +213,12 @@ export const shellCopy = {
       payroll: 'Mishahara',
       member_admin: 'Kusajili wanachama',
     },
+  },
+
+  // The app shell's banner stack on phones: the most serious notice shows, the rest fold into a line.
+  bannerStack: {
+    // REVIEW: "arifa" is the same in the singular and the plural, so both forms read alike.
+    more: (count) => plural(count, { one: 'Arifa {n} zaidi', other: 'Arifa {n} zaidi' }),
+    hide: 'Ficha arifa', // REVIEW
   },
 };

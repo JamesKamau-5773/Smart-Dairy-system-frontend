@@ -51,7 +51,7 @@ describe('DemoBanner', () => {
   });
 
   it.each([
-    ['Create your free farm', '/register'],
+    ['Create your farm', '/register'],
     ['Log in', '/login'],
   ])('“%s” ends the demo session before going to %s', async (label, path) => {
     renderAs({ id: 1, is_demo: true });

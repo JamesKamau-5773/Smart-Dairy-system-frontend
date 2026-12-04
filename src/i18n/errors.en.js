@@ -1,3 +1,4 @@
+import { SIGN_UP } from './signUp';
 /**
  * Words for failed requests, chosen by the backend's error `code` (and per-field reason codes),
  * never by the backend's English `error` text. Read through lib/apiErrors.js (getApiErrorMessage),
@@ -10,6 +11,9 @@ const tryAgainIn = (seconds) => {
   const minutes = Math.ceil(seconds / 60);
   return `Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
 };
+
+// The phone M-Pesa can't prompt: said for the code and for its `fields.phone` reason (Phase 4, P3).
+const NOT_MPESA = 'M-Pesa can’t send a payment prompt to this number. Use a Safaricom M-Pesa number.';
 
 export const errorsCopy = {
   network: 'We couldn’t reach the server. Check your connection and try again.',
@@ -122,6 +126,12 @@ export const errorsCopy = {
     STORAGE_UNAVAILABLE: 'The file couldn’t be stored, so nothing was saved. Please try again.',
     STORAGE_NOT_CONFIGURED: 'File uploads aren’t set up on the server yet, so nothing was saved.',
     FILE_NOT_AVAILABLE: 'This file isn’t available.',
+
+    // Subscription payment by M-Pesa (backend Phase 4, P5). Nothing is charged on any of these.
+    SUBSCRIPTION_PAYMENT_PENDING: 'A payment is already waiting for an answer on the phone. Check the phone, or try again in a few minutes.',
+    MPESA_REQUEST_FAILED: 'M-Pesa could not start the payment. Nothing was charged; please try again.',
+    MPESA_PHONE_REJECTED: NOT_MPESA,
+    MPESA_NOT_CONFIGURED: 'M-Pesa payments are not available right now. Please try again later.',
   },
 
   // A 500 also shows the request's X-Request-ID, so the farmer can quote it to support.
@@ -129,12 +139,10 @@ export const errorsCopy = {
   fileUnavailable: 'File not available',
 
   plan: {
-    PLAN_LIMIT_REACHED: 'Your plan’s limit for this has been reached. Upgrade your plan to add more. Nothing you already saved is affected.',
-    planLimitFor: (limit, resource) => `Your plan allows ${limit} ${resource}. Upgrade your plan to add more. Nothing you already saved is affected.`,
-    FEATURE_NOT_IN_PLAN: 'This isn’t included in your plan. Upgrade your plan to use it.',
-    SUBSCRIPTION_EXPIRED: 'Your subscription has ended, so this wasn’t saved. Renew it to keep recording. Your records are safe.',
-    DEMO_READ_ONLY: 'This is a demo. Create a free farm to save your own records.',
-    DEMO_FEATURE_UNAVAILABLE: 'This isn’t available in the demo. Create a free farm to use it.',
+    SUBSCRIPTION_READ_ONLY: 'This wasn’t saved. Your farm’s subscription has ended, so its records can be viewed but not changed. Your records are safe.',
+    SUBSCRIPTION_NOT_STARTED: 'This wasn’t saved. Your farm starts when the owner verifies their phone number; until then you can view records but not change them.',
+    DEMO_READ_ONLY: `This is a demo. ${SIGN_UP.en.label} to save your own records.`,
+    DEMO_FEATURE_UNAVAILABLE: `This isn’t available in the demo. ${SIGN_UP.en.label} to use it.`,
   },
 
   offline: {
@@ -156,6 +164,7 @@ export const errorsCopy = {
     in_future: 'This date can’t be in the future.',
     duplicate: 'This is already used.',
     not_found: 'This no longer exists. Choose another.',
+    not_mpesa: NOT_MPESA,
   },
   checkField: 'Check this field.',
   checkRow: 'Check this row.',

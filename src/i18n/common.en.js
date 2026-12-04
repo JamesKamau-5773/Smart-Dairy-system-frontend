@@ -93,8 +93,14 @@ export const commonCopy = {
       finance: 'Money record',
       other: 'Saved change',
     },
-    signInToSave: 'Sign in to save',
-    awaitingSignIn: 'Not sent yet: sign in again and it is sent.',
+    // A change held on this phone, by why it waits (HOLD_REASON): a short badge and a sentence.
+    held: {
+      SIGN_IN: { badge: 'Sign in to save', detail: 'Not sent yet: sign in again and it is sent.' },
+      // `badgeCanAct` for the user who can release the hold (lib/subscription.js forHoldReleaser:
+      // the owner for NOT_STARTED, subscription.pay for READ_ONLY), `badge` for everyone else.
+      SUBSCRIPTION_NOT_STARTED: { badge: 'Waiting for the farm owner to verify their phone.', badgeCanAct: 'Verify your phone to save it.', detail: 'Not sent yet: it is sent once the farm owner’s phone number is verified.' },
+      SUBSCRIPTION_READ_ONLY: { badge: 'Waiting for the farm to be renewed', badgeCanAct: 'Renew to save', detail: 'Not sent yet: it is sent once the farm’s subscription is renewed.' },
+    },
     rejected: (detail) => `This change wasn’t accepted. ${detail} Correct the details on the right page, then remove this saved copy if you no longer need it.`,
     removeQuestion: 'Remove this unsent change?',
     keep: 'Keep',
@@ -184,5 +190,31 @@ export const commonCopy = {
     day: 'Day',
     anyDay: 'Any day',
     clear: 'Clear',
+  },
+  // The shared Download control for report files (ReportExportMenu).
+  reportExport: {
+    download: 'Download',
+    preparing: 'Preparing…',
+    menuLabel: 'Download format',
+    formats: { pdf: 'PDF', xlsx: 'Excel', docx: 'Word', csv: 'CSV' },
+    sharePdf: 'Share PDF',
+    failed: 'Could not download the file.',
+    shareFailed: 'Could not share the file.',
+    shareTapAgain: 'The PDF is ready. Tap Share PDF again to send it.',
+  },
+  // The notifications panel (header bell). Each message comes from the backend in the user's
+  // language and is shown as sent.
+  notifications: {
+    open: (count) => (count ? `Notifications, ${count} unread` : 'Notifications'),
+    title: 'Notifications',
+    markAllRead: 'Mark all as read',
+    loadMore: 'Load more',
+    loadingMore: 'Loading…',
+    empty: 'No notifications yet.',
+    unread: 'Unread',
+    relatedDate: (date) => `For ${date}`,
+    offline: 'You are offline. Notifications can be marked as read when you are back online.',
+    listLabel: 'notifications',
+    markFailed: 'Could not mark as read. Try again.',
   },
 };

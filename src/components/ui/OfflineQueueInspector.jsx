@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Trash2 } from 'lucide-react';
 import BaseModal from './BaseModal';
 import offlineQueue from '../../lib/offlineQueue';
-import { QUEUE_STATUS } from '../../lib/offlineMutationStore';
+import { heldReason, QUEUE_STATUS } from '../../lib/offlineMutationStore';
 import { commonCopy } from '../../i18n/common';
 
 function operationLabel(item) {
@@ -67,8 +67,8 @@ export default function OfflineQueueInspector({ isOpen, onClose } = {}) {
                   <span className="truncate">{operationLabel(item)}</span>
                 </div>
                 <div className="mt-1 text-meta text-ink-muted">{new Date(item.createdAt).toLocaleString()}</div>
-                {item.status === QUEUE_STATUS.AWAITING_SIGN_IN ? (
-                  <p className="mt-2 text-meta text-ink">{commonCopy.queue.awaitingSignIn}</p>
+                {heldReason(item) ? (
+                  <p className="mt-2 text-meta text-ink">{commonCopy.queue.held[heldReason(item)]?.detail}</p>
                 ) : item.lastError ? (
                   <p className="mt-2 text-meta text-danger-900">
                     {item.status === QUEUE_STATUS.NEEDS_ATTENTION

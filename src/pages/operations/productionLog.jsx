@@ -26,12 +26,13 @@ import ToolbarDateRange from "../../components/data/ToolbarDateRange";
 import { productionGroupConfig } from "../../components/periods/periodConfigs";
 import { useInvalidateProduction } from "../../hooks/usePeriodTotals";
 import { useProductionData } from "../../hooks/useProductionData";
+import { useVerifyMilkRecord } from "../../hooks/useVerifyMilkRecord";
 import { formatLitres } from "../../lib/numberFormat";
 import { formatDayLabel } from "../../lib/dateFormat";
 import toast from "react-hot-toast";
 import { productionCopy as copy, sessionLabel } from "../../i18n/production";
 import { formatCowIdentity } from "../../lib/cowIdentity";
-import { formatFarmTime, todayLocalIso, toLocalIsoDate } from '../../lib/localDate';
+import { formatFarmTime, todayLocalIso } from '../../lib/localDate';
 import { normalizeDailyYieldRow, recordedSessions, sessionColumns, vsAverage } from '../../lib/milkRecords';
 import { farmMilkingSessions, MILKING_SESSIONS } from '../../lib/milkingSessions';
 import { enumLabel } from '../../lib/enumLabel';
@@ -39,7 +40,7 @@ import MilkRecordRow from '../../components/operations/milkLog/MilkRecordRow';
 import MilkRecordSheet from '../../components/operations/milkLog/MilkRecordSheet';
 import { reportError } from '../../lib/telemetry';
 import { PRODUCTION_SESSIONS, useProductionFilters } from '../../hooks/useProductionFilters';
-import { cowLabel, cowLabelText, milkHistoryPath, milkLogColumns, milkLogDetails, SessionLitres, sessionPeople } from '../../components/operations/milkLog/milkLogColumns';
+import { cowLabel, cowLabelText, farmMomentText, milkHistoryPath, milkLogColumns, milkLogDetails, SessionLitres, sessionPeople } from '../../components/operations/milkLog/milkLogColumns';
 
 function isDevEnvironment() {
   return Boolean(import.meta.env?.DEV);
@@ -62,6 +63,8 @@ const EMPTY_SHEET = { title: '', subtitle: '', litres: '', vsAvg: null, details:
 const ROW_CLASS = 'border-b border-ink-100 bg-card text-body transition-colors hover:bg-ink-50';
 // The details line up with the cow's name: past the details button's column and the cell padding.
 const DETAILS_CLASS = 'pb-3 pl-14 pr-4 pt-1';
+// How many of the newest calf feedings the page shows (the backend sends only these).
+const RECENT_CALF_FEEDINGS = 5;
 
 // Session filter options; labels are read when shown, so they follow the chosen language.
 const SESSION_LABEL = { all: () => copy.allSessions, Morning: () => copy.sessions.morning, Midday: () => copy.sessions.afternoon, Evening: () => copy.sessions.evening };
@@ -74,6 +77,7 @@ export default function YieldLog() {
   const can = useCan();
   const canVerify = can(CAPABILITY.PRODUCTION_YIELD_VERIFY);
   const invalidateProduction = useInvalidateProduction();
+  const { verify, isVerifying } = useVerifyMilkRecord();
   const queryClient = useQueryClient();
   const [showFastLog, setShowFastLog] = useState(false);
   const [showCalfMilkFeed, setShowCalfMilkFeed] = useState(false);
@@ -85,7 +89,8 @@ export default function YieldLog() {
   const filters = useProductionFilters({ today: todayLocalIso() });
 
   // Every filter runs on the server, and one hook requests the rows, the group totals and
-  // the summary strip with the same params, so all three agree.
+  // the summary strip with the same params, so all three agree. The rows come a month at a
+  // time (newest first, an older month when it is opened); the hook decides what to read.
   // The table and the strip open on the current year, 1 Jan to today (as on the Ledger); a
   // range in the address replaces it, and removing that range goes back to the year.
   const chosenDay = filters.chosenDay;
@@ -98,15 +103,16 @@ export default function YieldLog() {
   const yieldRowsError = yieldRows.error;
   const hasYieldRowsError = yieldRows.isError;
 
-  // Calf feedings with the backend's totals. Under the dispositions key, so a new feeding
-  // refetches it, with its own suffix because the shape differs from the plain list.
+  // The newest calf feedings, with the backend's totals for every feeding (BR-049: `count` and
+  // `total_liters` cover all of them, whatever `limit`). Under the dispositions key, so a new
+  // feeding refetches it, with its own suffix because the shape differs from the plain list.
   const {
     data: calfFeedings,
     isLoading: isLoadingMilkDispositions,
     error: milkDispositionsError,
   } = useQuery({
-    queryKey: [...QUERY_KEYS.MILK_DISPOSITIONS(tenantId, farmId), 'with-totals'],
-    queryFn: () => productionApi.listMilkDispositionsWithTotals(),
+    queryKey: [...QUERY_KEYS.MILK_DISPOSITIONS(tenantId, farmId), 'with-totals', RECENT_CALF_FEEDINGS],
+    queryFn: () => productionApi.listMilkDispositionsWithTotals({ limit: RECENT_CALF_FEEDINGS }),
     enabled: !!tenantId && !!farmId,
   });
 
@@ -120,9 +126,13 @@ export default function YieldLog() {
     return yieldRowsRaw.map(normalizeDailyYieldRow);
   }, [yieldRowsRaw]);
   // The session columns, in the day's order: the farm's milking sessions, then any other session
-  // a listed day has a record for (BR-034).
+  // with a record in the range (the backend's counts) or on a listed day (BR-034).
   const farmSessions = farmMilkingSessions(currentUser);
-  const sessionOrder = useMemo(() => sessionColumns(farmSessions, milkRows, MILKING_SESSIONS), [farmSessions, milkRows]);
+  const { sessionsWithRecords } = yieldRows;
+  const sessionOrder = useMemo(
+    () => sessionColumns([...farmSessions, ...sessionsWithRecords], milkRows, MILKING_SESSIONS),
+    [farmSessions, sessionsWithRecords, milkRows],
+  );
 
   useEffect(() => {
     if (!hasYieldRowsError) return;
@@ -243,34 +253,28 @@ export default function YieldLog() {
     }
   };
 
-  const handleVerifyEntry = async (row) => {
-    try {
-      await productionApi.verifyYield(row.id);
-      handleFastLogSaved(row.animalRefId);
-    } catch (error) {
-      reportError(error, { where: 'productionLog.verify' });
-      toast.error(getApiErrorMessage(error, copy.verifyFailed));
-    }
-  };
-
   // Each recorded session's actions, with the session in the label ("Verify Morning"), then the
   // cow's milk history. The same handlers and permission check on the table and the phone sheet.
-  const sessionActions = (record, name) => {
+  const sessionActions = (row, record, name) => {
     const session = sessionLabel(name);
     return {
-      verify: canVerify && record.status !== 'Verified' ? { key: `verify-${name}`, label: copy.verifySession(session), run: () => handleVerifyEntry(record) } : null,
+      verify: canVerify && record.status !== 'Verified' ? { key: `verify-${name}`, label: copy.verifySession(session), run: () => verify({ id: record.id }) } : null,
       edit: { key: `edit-${name}`, label: copy.editSession(session), run: () => openEditLog(record) },
       remove: { key: `delete-${name}`, label: copy.deleteSession(session), run: () => handleDeleteFromTable(record) },
     };
   };
 
+  // A cow-day with a session being verified is busy until the server's answer is back.
+  const isRowBusy = (row) => recordedSessions(row, sessionOrder).some(([, record]) => isVerifying(record.id));
+
   const actionsMenu = (row, size = 'h-8 w-8') => (
     <OverflowMenu
       label={copy.actionsFor(cowLabel(row))}
       size={size}
+      disabled={isRowBusy(row)}
       items={[
         ...recordedSessions(row, sessionOrder).flatMap(([name, record]) => {
-          const actions = sessionActions(record, name);
+          const actions = sessionActions(row, record, name);
           return [actions.verify, actions.edit, { ...actions.remove, tone: 'danger' }]
             .filter(Boolean)
             .map(({ run, ...item }) => ({ ...item, onSelect: run }));
@@ -295,6 +299,7 @@ export default function YieldLog() {
       row={row}
       toggleColumnId="lead"
       toggleLabel={copy.detailsFor(cowLabel(row))}
+      busy={isRowBusy(row)}
       className={ROW_CLASS}
       detailsClassName={DETAILS_CLASS}
     />
@@ -335,6 +340,7 @@ export default function YieldLog() {
           sessions: meta,
           status: exception,
         })}
+        busy={isRowBusy(row)}
         onOpen={() => setSheetRecordId(row.id)}
       />
     );
@@ -357,9 +363,8 @@ export default function YieldLog() {
       ],
       // One section per recorded session, with that session's record and its actions.
       sections: recordedSessions(row, sessionOrder).map(([name, record]) => {
-        const actions = sessionActions(record, name);
+        const actions = sessionActions(row, record, name);
         const people = sessionPeople(record);
-        const recordedAtDay = record.recordedAt ? toLocalIsoDate(record.recordedAt) : null;
         const close = (run) => () => { closeSheet(); run(); };
         return {
           key: name,
@@ -370,7 +375,10 @@ export default function YieldLog() {
             { key: 'milkedBy', label: phoneCopy.milkedBy, value: people.milkedBy },
             { key: 'recordedBy', label: phoneCopy.recordedBy, value: people.recordedBy },
             // TODO(BR-029): shown once the backend sends `recorded_at`.
-            record.recordedAt && { key: 'recordedAt', label: phoneCopy.recordedAt, value: [formatDayLabel(recordedAtDay, { withYear: true }), formatFarmTime(record.recordedAt)].filter(Boolean).join(' · ') },
+            record.recordedAt && { key: 'recordedAt', label: phoneCopy.recordedAt, value: farmMomentText(record.recordedAt) },
+            // From the server only.
+            record.verifiedAt && { key: 'verifiedAt', label: phoneCopy.verifiedAt, value: farmMomentText(record.verifiedAt) },
+            people.verifiedBy && { key: 'verifiedBy', label: phoneCopy.verifiedBy, value: people.verifiedBy },
           ].filter(Boolean),
           actions: [
             { key: actions.edit.key, label: actions.edit.label, onClick: close(actions.edit.run), primary: true },
@@ -415,7 +423,7 @@ export default function YieldLog() {
       />
 
       <RecentCalfFeedings
-        records={(calfFeedings?.items ?? []).slice(0, 5)}
+        records={calfFeedings?.items ?? []}
         count={calfFeedings?.count ?? null}
         totalLitres={calfFeedings?.totalLitres ?? null}
         isLoading={isLoadingMilkDispositions}
@@ -465,6 +473,8 @@ export default function YieldLog() {
           loadState={yieldRows.loadState}
           error={yieldRowsError}
           onRetry={yieldRows.refetch}
+          onOpenChange={yieldRows.showGroups}
+          groupStates={yieldRows.monthStates}
           today={yieldRows.farmToday}
           rowsLabel={copy.rowsLabel}
           empty={emptyMessage}

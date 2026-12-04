@@ -18,7 +18,7 @@ Everything below is open. Suggested order:
    filter, and `verified_count` counts unverified records.
 3. **Errors farmers can act on: BR-017** (per-field reason codes) and **BR-001** (milk edit
    duplicates).
-4. **Plans and access: BR-014, BR-015, BR-020.**
+4. **Plans and access: BR-015, BR-020; receipt upload limits: BR-014 (narrowed).**
 5. **Data the browser still works out for itself:** BR-002, BR-003, BR-004, BR-008, BR-009,
    BR-011, BR-012, BR-013, and the open questions in `docs/contracts/period-totals.md`.
    **Summary strips and the dashboard chart: BR-021, BR-022, BR-023.**
@@ -339,54 +339,37 @@ Add to `GET /api/animals/<id>/milk-history`:
 
 ---
 
-## BR-014 — Plan, limits and demo status on the session (`entitlements`)
+## BR-014 — Receipt upload limits on the session (narrowed)
 
-**Status:** Open · **Raised:** 2026-11-09 (UX audit Phase 5) · **Frontend:** `useEntitlements`, `DemoBanner`, `LockedFeature`, `receiptAttachments.receiptLimits`, `apiErrors.getPlanErrorMessage`
+**Status:** Open (narrowed 2026-12-04, frontend Phase 2) · **Raised:** 2026-11-09 (UX audit Phase 5) · **Backend:** `app/utils/uploads.py:67` (`MAX_RECEIPT_SIZE_BYTES`) · **Frontend:** `lib/receiptAttachments.js` (`receiptLimits`), `components/finance/ReceiptPhotosModal.jsx`
 
-Maziwa Smart has paid plans and a demo account, but the backend sends nothing about either, so
-the app can't show a plan, a limit, a locked feature or a demo marker. The frontend is ready
-and shows nothing until this arrives (it never assumes a plan); the backend enforces access.
+**What Phase 2 covers (no longer requested).** This entry first asked for an `entitlements`
+object: plan, features, limits, usage, upgrade link, demo flag and plan refusals. Backend Phase 2
+and 2b replace all of it except the receipt limits below:
 
-Add `entitlements` to the session returned by login, `GET /api/auth/me` and switch-farm:
+- plan and usage: `session.subscription` (`tier`, `active_cows`, prices, status);
+- features and plan limits: none exist (every tier has every feature, no plan limits), so
+  `features`, `limits.cows`, `limits.staff_accounts`, `PLAN_LIMIT_REACHED` and
+  `FEATURE_NOT_IN_PLAN` are not needed;
+- an ended subscription: `402 SUBSCRIPTION_READ_ONLY` (not `SUBSCRIPTION_EXPIRED`), and write
+  actions leave `capabilities`;
+- upgrade or renew: `subscription.pay` and the app's `/settings/subscription` page (no
+  `upgrade_url`);
+- the demo: `is_demo` on the session and `403 DEMO_READ_ONLY`.
+
+**What remains.** The receipt photo limits are upload limits, not plan limits. The backend
+hard-codes the size (`MAX_RECEIPT_SIZE_BYTES = 4 MB`, `app/utils/uploads.py:67`) and sends
+neither number, so the app cannot tell the farmer the limit before an upload is refused.
+
+**Request:** send them on the session (login, `GET /api/auth/me`, switch farm), e.g.
 
 ```json
-{
-  "entitlements": {
-    "plan": { "id": "starter", "name": "Starter" },
-    "is_demo": false,
-    "features": ["dashboard", "production", "tasks", "herd", "breeding", "medical", "feeding", "feed", "customers", "finance", "inventory", "reports", "safety", "staff", "payroll"],
-    "limits": {
-      "cows": 50,
-      "staff_accounts": 3,
-      "receipt_upload_max_bytes": 4194304,
-      "receipts_per_entry": 5
-    },
-    "usage": { "cows": 42, "staff_accounts": 2 },
-    "upgrade_url": "https://maziwasmart.co.ke/plans"
-  }
-}
+{ "upload_limits": { "receipt_max_bytes": 4194304, "receipts_per_entry": 5 } }
 ```
 
-- `features`: every area the plan includes, using the **same keys as `page_access`** (`dashboard`,
-  `production`, `tasks`, `herd`, `breeding`, `medical`, `feeding`, `feed`, `customers`, `finance`,
-  `inventory`, `reports`, `safety`, `staff`, `payroll`, `member_admin`). A key missing from the
-  list means that area is locked: the app shows an "isn't in your plan" card on its pages
-  (`PageAccessGate` in `DashboardLayout.jsx`, list in `pageRoutes.js`). Send the full list, not
-  just the extras: an empty list locks every area. Omit `features` entirely if unknown.
-  Which plans include which areas is the backend's decision; the frontend holds no such table.
-- `limits` / `usage`: numbers, or `null` for unlimited / unknown.
-- `upgrade_url`: https only; when absent the app shows the support phone number instead.
-- `is_demo: true` for the shared demo account. The backend must refuse changes that would alter
-  or delete shared demo data.
-
-Refusals, with these codes (the app shows a clear message for each; `apiErrors.js`):
-
-| Status | Code | Body extras | When |
-|---|---|---|---|
-| 402 | `PLAN_LIMIT_REACHED` | `limit`, `resource` (e.g. `50`, `"cows"`) | Creating beyond a plan limit. |
-| 402 | `FEATURE_NOT_IN_PLAN` | `feature` | Using a feature the plan lacks. |
-| 402 | `SUBSCRIPTION_EXPIRED` | — | Writes after the subscription ended (reads still allowed). |
-| 403 | `DEMO_READ_ONLY` | — | Destructive or shared-data changes on the demo account. |
+`receipts_per_entry` only if the backend enforces a count (it does not today; `null` then).
+`receiptLimits` in `lib/receiptAttachments.js` reads them; the rest of the frontend's
+`entitlements` plumbing can then be removed.
 
 ---
 
@@ -474,8 +457,6 @@ Reason codes the app already words (`i18n/errors.*.js` `fieldReasons`): `require
 `too_long`, `too_short`, `too_large`, `too_small`, `must_be_positive`, `in_future`, `duplicate`,
 `not_found`. New codes are fine; tell us so we can word them. `error` stays for logs and older clients.
 
-Also: `PLAN_LIMIT_REACHED` (BR-014) sends `resource` as an English word ("cows"); a resource
-**code** with the app supplying the words would let Kiswahili readers see it translated.
 
 ---
 
@@ -1235,3 +1216,194 @@ Today the import ignores `default_role` and gives a row without a role FARMER. T
 offered a "Default role" that did nothing, so it was removed. Once the backend reads
 `default_role` as above, the frontend can offer it again, from `assignable_roles`.
 
+
+## BR-044 — The roles a user may give a staff login
+
+**Status:** Done (backend 4ed43e7, merged to `development` in cfdb87c; frontend `frontend-2b-followup`: the role pickers read `assignable_staff_roles`, the `role_page_defaults`-keys rule is removed) · **Raised:** 2026-11-30 (backend Phase 2b B3, logged here after the fact) · **Backend:** `app/services/session_payload.py` (`assignable_staff_roles`) · **Frontend:** `lib/staffOnboarding.js` (`staffLoginRoleOptions`)
+
+The staff login role choices (Add employee, Invite to app) came from the keys of the session's
+`role_page_defaults` that are staff roles, a rule the frontend had to keep in step with the
+backend's.
+
+**Contract (backend B3):** `GET /api/auth/me` and every answer that starts a session send
+`assignable_staff_roles`, sorted: the roles this user may give a staff member's login. `[]`
+without `staff.onboard`. The backend refuses any other role at those routes with
+`400 MEMBER_ROLE_NOT_ASSIGNABLE`. `role_page_defaults` still gives each role's default pages.
+
+## BR-045 — Who the farm's owner is, in the session
+
+**Status:** Agreed (backend adding it on its own branch) · **Raised:** 2026-11-30 (frontend `frontend-2b-followup`) · **Backend:** `app/services/session_payload.py`, `subscription_service.tenant_owner_id` · **Frontend:** `lib/authState.js` (`is_farm_owner` default), `lib/subscription.js` (`notStartedPrompt`), `components/plan/SubscriptionBanner.jsx`, `components/auth/PhoneVerificationBanner.jsx`
+
+While a farm is `NOT_STARTED` (Phase 2b B1) only its owner can start the trial, by verifying their
+phone. The NOT_STARTED banner sends the owner to `/verify-phone` and tells everyone else to ask the
+owner. The session does not say who the owner is, and no role or capability matches the backend's
+rule (the first account in the tenant): FARM_ADMIN has both `staff.onboard` and `subscription.pay`.
+
+**Request:** `session.account_flags.is_farm_owner` (boolean; same owner rule the backend uses for
+the trial grant), on `GET /api/auth/me` and every answer that starts a session.
+
+**Until it is sent:** everyone sees "Ask the farm owner to verify their phone number", and the
+existing phone banner stays visible, so an unverified owner is still asked to verify. Nothing is
+guessed from the role.
+
+## BR-046 — The billed animal count must use the herd-register rule
+
+**Status:** Open · **Raised:** 2026-12-04 (frontend Phase 2) · **Backend:** `app/services/subscription_service.py` (`active_cows`) · **Frontend:** `pages/settings/SubscriptionSettings.jsx` ("Animals counted", shown as sent)
+
+The tier, and so the price, is set by the animals on the farm's register, calves included
+(`subscription.active_cows`). The backend counts every cow record that is not archived:
+
+- `app/services/subscription_service.py:210-213`: `Cow.query.filter_by(tenant_id=tenant_id,
+  is_active=True).count()`, used for the tier at lines 239 and 281.
+- The herd register's own rule is `Cow.in_herd` (`app/models/livestock.py:102-114`): active
+  **and** status neither `Sold` nor `Died`.
+- Only deleting an animal archives it (`app/api/operations.py:917`, `DELETE /api/animals/<id>`
+  sets `is_active = False`). Recording an animal as sold or dead changes its `status` and leaves
+  `is_active` true.
+
+So a farm with animals marked sold or dead, but not deleted, is counted and can be billed a higher
+tier than its herd. Calves are counted correctly (they are cow records with status `Calf`).
+
+**Request:** count with the `in_herd` rule (`Cow.query.filter(Cow.tenant_id == tenant_id,
+Cow.in_herd).count()`) wherever `active_cows` sets the tier, and say so in
+`docs/contracts/frontend-impact-phase-2.md` S1 (`active_cows`: animals on the register, calves
+included, sold and dead animals never). No field changes; the frontend only shows the number.
+
+## BR-047 — Verify answer: who verified, and the cow-day's status
+
+**Status:** Done (backend ef8a7d0, 2026-12-04; frontend `production-log-brs`: the row takes the answer's `day_status`, the one-day re-read is gone, "Verified by" shows `verified_by_name`) · **Raised:** 2026-12-04 (frontend `production-log-verify`) · **Backend:** `app/api/operations.py` `verify_production_yield`, `_serialize_milk_session`, `app/services/milk_lists.py` (day status) · **Frontend:** `hooks/useVerifyMilkRecord.js`, `lib/milkRecords.js` (`verifiedAt`), `components/operations/milkLog/milkLogColumns.jsx` (`milkLogDetails`), `pages/operations/productionLog.jsx` (sheet)
+
+`PATCH /api/production/yield/:id/verify` answers with the updated record. The Production Log
+shows its status and `verified_at` from that answer. Two things are missing:
+
+1. **`verified_by_name`**: `verified_by` is a user id, which can't be shown to a farmer.
+2. **`day_status`**: the Production Log's rows are cow-days (`GET /production/yield/daily`), and a
+   cow-day's `status` is its most serious session's (`milk_lists.py`). The frontend never applies
+   that rule, so after each verify it reads the day again
+   (`GET /production/yield/daily?date_from=<day>&date_to=<day>`, all cows, ~23 KB) to get the
+   row's status.
+
+**Request:** on the verify answer (and on every record `_serialize_milk_session` sends, so the
+lists agree):
+
+- `verified_by_name`: string or null. The verifier's display name, using the same rule as
+  `recorded_by_name` (BR-033: never an email or phone number).
+- `day_status`: `VERIFIED` | `RECORDED` | `FLAGGED` | `ISOLATED`. The status of this record's
+  cow-day (same cow, same farm day) after the verify, as `/production/yield/daily` would send it.
+
+**Until it is sent:** the session and details show "Verified" and the time only, with no name;
+the row's status comes from the one-day re-read above. When `day_status` arrives, that re-read is
+dropped (TODO(BR-047) in `useVerifyMilkRecord.js`).
+
+## BR-048 — Daily milk list: smaller pages
+
+**Status:** Done (backend 6fe03af, 2026-12-04; frontend `production-log-brs`: `listDailyYield` sends `view=slim`) · **Raised:** 2026-12-04 (frontend `production-log-verify`) · **Updated:** 2026-12-04 (frontend `production-log-load`: exact field list) · **Backend:** `GET /api/production/yield/daily` (`app/services/milk_lists.py` `daily_page`, `_serialize_milk_session`) · **Frontend:** `lib/backendApi.js` `listDailyYield`, `hooks/useDailyRowsByMonth.js`, `lib/milkRecords.js` `normalizeDailyYieldRow`
+
+Each cow-day on `/production/yield/daily` is ~2.5 KB, because every session embeds the whole
+serialized record (`bucket`, cow fields, `milker`, `log_id`, `avg_litres`, `vs_avg_litres`,
+`anomaly_detected`, `is_saleable`, `verified_by`…) next to the day's own fields.
+
+The Production Log now reads the list a month at a time (newest month on open, an older month
+when it is opened, the group totals drawing every header), so it no longer reads the whole year
+on open. A month is still heavy on a busy farm.
+
+Measured on the local backend (2026-12-04, local DB, demo farm, 3 runs each with curl):
+
+| Request | Size | Time |
+|---|---|---|
+| daily, 2026-01-01 to 2026-12-04, before (7 pages, 635 cow-days) | ~1.6 MB in all | 52–194 ms page 1, ~60 ms each after |
+| daily, newest month (Dec 1–4, 36 cow-days, 1 page) | 81 KB | 45–47 ms |
+| daily, one full month (October, 252 cow-days, 3 pages) | 627 KB in all | 104–110 ms page 1, 87–147 ms page 2 |
+| daily, one day | 23 KB | 19–24 ms |
+| daily `per_page=1` (counts: the same `summary` as `yield?per_page=1`, plus `meta.total`) | 2 KB | 32–41 ms |
+| `group-totals?levels=year,month,day` | 16 KB | 24–36 ms |
+
+**Request:**
+
+1. **A slim session entry on the daily list.** Exactly what the Production Log reads from a
+   session entry:
+
+   | Field | Used for |
+   |---|---|
+   | `id` | verify, edit, delete; the cached record (`productionLog.jsx:260-262`, `dailyYieldCache.js:12`) |
+   | `litres` | the session cell and card line (`milkLogColumns.jsx:70`, `productionLog.jsx:320`) |
+   | `record_count` | the duplicates mark (`milkLogColumns.jsx:71`) |
+   | `status` | Verify shown or not, the session's status in the sheet (`productionLog.jsx:260,373`) |
+   | `timestamp` | the session's time in the sheet (`productionLog.jsx:370`) |
+   | `milker_name` | Milked by (`milkLogColumns.jsx:58`) |
+   | `milker_id` | the milker the edit form opens on (`FastMilkLog.jsx:62,499`) |
+   | `recorded_by_name`, `recorded_via` | Recorded by (`milkLogColumns.jsx:46-49`) |
+   | `recorded_by` | only whether it is null: a recorder without a name shows "Team member", none shows how it arrived (`milkLogColumns.jsx:46`). A boolean such as `has_recorder` would do instead |
+   | `recorded_by_is_milker` | "Same as milker" (`milkLogColumns.jsx:59`) |
+   | `verified_at` | Verified at (`milkLogColumns.jsx:92`, `productionLog.jsx:379`) |
+   | `recorded_at` (BR-029), `verified_by_name` (BR-047) | when sent |
+
+   Leave out everything else in the entry: `bucket`, `cow_id`, `cow_tag`, `cow_name`,
+   `milkingDate`, `session` (the entry's key names it), `avg_litres`, `vs_avg_litres`,
+   `significant_drop`, `anomaly_detected`, `is_saleable`, `milker`, `log_id`, `verified_by`.
+   The frontend already takes the cow, the bucket and the milking date (equal to the day's `day`
+   for every entry checked locally) from the cow-day when the entry leaves them out
+   (`normalizeDailyYieldRow`), so they can go in the same release.
+
+   The cow-day itself keeps what it sends, less `milker_names` (not shown): `key`, `day`,
+   `bucket`, `cow_id`, `cow_tag`, `cow_name`, `sessions`, `total_litres`, `avg_litres`,
+   `vs_avg_litres`, `significant_drop`, `status`.
+2. **Pages that stay fast for a whole month:** check `daily_page`'s per-page cost (the
+   `milk_row_context` work per page) on a farm with a year of data.
+
+**Until it is sent:** the frontend reads the full entries, a month at a time.
+
+## BR-049 — Calf feedings: the newest few, and a date range
+
+**Status:** Done (backend 2bde748, 2026-12-04; frontend `production-log-brs`: Recent calf feedings asks for `limit=5` and shows the answer's `count` and `total_liters`) · **Raised:** 2026-12-04 (frontend `production-log-load`) · **Backend:** `GET /api/production/milk-dispositions` (`app/api/milk_dispositions.py` `list_milk_dispositions`, `MilkDispositionService.list_dispositions`) · **Frontend:** `pages/operations/productionLog.jsx` (Recent calf feedings), `lib/backendApi.js` `listMilkDispositionsWithTotals`
+
+The Production Log's "Recent calf feedings" card shows the 5 newest feedings and, from the same
+answer, `count` and `total_liters` for all of them. The list takes only `date` (one day) and
+`calf_id` and has no paging, so the page reads every feeding the farm has recorded to show 5
+(31 KB on the demo farm, growing with every feeding). Cutting the list on the frontend would
+leave `count` and `total_liters` wrong. The contract doesn't document this endpoint's parameters.
+
+**Request:** on `GET /api/production/milk-dispositions`, documented in the contract:
+
+- `limit`: at most this many items, newest first (by date, then time recorded).
+- `date_from`, `date_to` (YYYY-MM-DD, inclusive, farm-local), alongside the existing `date`.
+- `count` and `total_liters` keep covering **every** feeding matching the filters, not just the
+  items returned (as BR-027 set them).
+
+**Until it is sent:** the page reads the whole list (TODO(BR-049) in `productionLog.jsx`).
+
+## BR-055 — Whether M-Pesa payment is available, before the tap
+
+**Status:** Open · **Raised:** 2026-12-04 (frontend Phase 4) · **Backend:** `POST /api/subscription/payments` (checks `settings.credentials()` first), session `subscription` (`frontend-impact-phase-4.md` P1) · **Frontend:** `hooks/useSubscriptionPayment.js` (`notConfigured`, `TODO(BR-055)`), `pages/settings/SubscriptionSettings.jsx`
+
+The subscription page shows "Pay with M-Pesa" to whoever has `subscription.pay`. Only a tap on
+Pay finds out that M-Pesa is not set up on the server (`503 MPESA_NOT_CONFIGURED`). The page then
+swaps the form for the manual "How to pay" instructions. Until that tap, the payer is offered a
+form that cannot work, and the manual instructions are hidden.
+
+**Request:** `subscription.mpesa_available` (boolean) on the session's `subscription`
+(`GET /api/auth/me` and every answer that starts a session): true when
+`POST /api/subscription/payments` would try M-Pesa, false when it would answer
+`MPESA_NOT_CONFIGURED`.
+
+**Until it is sent:** the form shows, and the first tap's `503` brings the manual instructions.
+Nothing is sent to M-Pesa and nothing is charged. When the field arrives, the page picks the form
+or the instructions from it, and the `503` handling stays as a fallback.
+
+## BR-056 — The payment still waiting, after a reload
+
+**Status:** Open · **Raised:** 2026-12-04 (frontend Phase 4) · **Backend:** session `subscription`, `GET /api/subscription/payments/<id>` (P4) · **Frontend:** `hooks/useSubscriptionPayment.js` (`paymentId`, `TODO(BR-056)`)
+
+The page follows a payment by its id, which it holds in memory only. It does not store the id or
+the phone in the browser. After a reload, or on another device, the page cannot find a payment
+that is still PENDING. It shows the form, and only a tap reveals the pending payment
+(`409 SUBSCRIPTION_PAYMENT_PENDING` with `details.payment_id`). The page then follows that
+payment. Meanwhile the payer is offered Pay while their phone may still show the first prompt.
+
+**Request:** `subscription.pending_payment_id` (integer or null) on the session's `subscription`:
+the farm's payment that is PENDING now, the same one the `409` would name; null when there is
+none.
+
+**Until it is sent:** after a reload the form shows, and a tap follows the pending payment
+through the `409` without starting another. When the field arrives, the page opens on "waiting"
+for that payment.

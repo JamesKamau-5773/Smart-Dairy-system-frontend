@@ -41,6 +41,8 @@ export const productionCopy = {
   deleteSession: (session) => `Futa ${session}`, // REVIEW
   sessionMilkedBy: (session) => `${session}: amekamua`, // REVIEW
   sessionRecordedBy: (session) => `${session}: ameandika`, // REVIEW
+  sessionVerifiedAt: (session) => `${session}: imethibitishwa`, // REVIEW
+  sessionVerifiedBy: (session) => `${session}: imethibitishwa na`, // REVIEW
   duplicates: (count) => `Rekodi ${count} kwenye kipindi hiki: ya mwisho inaonyeshwa, jumla inazihesabu zote`, // REVIEW
   detailsFor: (cow) => `Maelezo zaidi ya ${cow}`, // REVIEW
 
@@ -104,6 +106,8 @@ export const productionCopy = {
     recordedBy: 'Ameandika', // REVIEW
     sameAsMilker: 'Aliyekamua', // REVIEW
     recordedAt: 'Iliandikwa', // REVIEW
+    verifiedAt: 'Imethibitishwa', // REVIEW
+    verifiedBy: 'Imethibitishwa na', // REVIEW
     history: 'Historia ya maziwa',
   },
 

@@ -1,4 +1,5 @@
 import { plural } from './locale';
+import { SIGN_UP } from './signUp';
 /**
  * Every user-facing string in the sign-in, sign-up, verification and password
  * recovery flows. Screens read from here instead of hard-coding text, so a
@@ -284,7 +285,7 @@ export const authCopy = {
     readyFor: (minutes) => `Your demo farm is ready. You have ${plural(minutes, { one: '{n} minute', other: '{n} minutes' })} to explore.`,
     failedTitle: 'The demo didn’t start',
     retry: 'Try again',
-    createFarm: 'Create your free farm',
+    createFarm: SIGN_UP.en.label,
     backHome: 'Back to home',
   },
 
@@ -329,7 +330,7 @@ export const authCopy = {
         fallback: 'We couldn’t create your account. Review the fields and try again.',
       },
       demo: {
-        NOT_FOUND: 'The live demo isn’t available right now. You can create your own free farm instead.',
+        NOT_FOUND: `The live demo isn’t available right now. You can ${SIGN_UP.en.inSentence} instead.`,
         server: 'We couldn’t start the demo right now. Please try again shortly.',
         fallback: 'We couldn’t start the demo. Please try again.',
       },

@@ -8,12 +8,20 @@ import { formatCowIdentity } from '../../lib/cowIdentity';
 import { formatDate } from '../../lib/herdUtils';
 import { productionCopy, sessionLabel } from '../../i18n/production';
 import { toQueuedMilkRows } from '../../lib/queuedMilkRows';
+import { forHoldReleaser } from '../../lib/subscription';
+import { useAuth } from '../../contexts/AuthContext';
 import { commonCopy } from '../../i18n/common';
 
 /** Milk entries saved on this phone that haven't reached the server yet. */
 export default function QueuedMilkEntries() {
   const { tenantId, farmId } = useTenant();
   const { entries, online, flushing } = useOfflineQueue();
+  const currentUser = useAuth()?.currentUser;
+  // A held row's badge by its reason; the words for the user who can release it, where there are some.
+  const heldBadge = (reason) => {
+    const held = reason ? commonCopy.queue.held[reason] : null;
+    return held ? forHoldReleaser(currentUser, reason, held.badgeCanAct, held.badge) : null;
+  };
   const hasQueuedMilk = entries.some((entry) => /\/production\/yield$/.test(entry.request?.url || ''));
 
   // Same query the milk form uses, so cow names usually come straight from cache.
@@ -54,7 +62,7 @@ export default function QueuedMilkEntries() {
                 </span>
               ) : (
                 <span className="inline-flex items-center rounded-badge border border-warning-500/40 bg-warning-50 px-2 py-1 text-badge text-ink">
-                  {row.awaitingSignIn ? commonCopy.queue.signInToSave : copy.notSent}
+                  {heldBadge(row.heldFor) ?? copy.notSent}
                 </span>
               )}
             </div>

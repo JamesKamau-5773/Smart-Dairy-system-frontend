@@ -88,8 +88,15 @@ export function normalizeYieldRow(row) {
     // Null until sent: the page shows the recorder, and no "Recorded at" line.
     recordedByIsMilker: booleanOrNull(row?.recorded_by_is_milker),
     recordedAt: row?.recorded_at ?? null,
+    // When and by whom it was verified, from the server only (never set on this phone); null
+    // until then, and the name null when the verifier has no real name (BR-047, BR-033).
+    verifiedAt: row?.verified_at ?? null,
+    verifiedBy: row?.verified_by_name ?? null,
   };
 }
+
+/** A cow-day's key in /production/yield/daily: the backend's `key`, else its day and cow. */
+export const dailyRowKey = (item) => item?.key ?? `${item?.day}|${item?.cow_id}`;
 
 /**
  * One cow's farm day from GET /production/yield/daily (BR-034), mapped for display. Each session
@@ -97,14 +104,18 @@ export function normalizeYieldRow(row) {
  * with `recordCount` (more than 1 for duplicates saved before they were refused: the entry is the
  * latest, the day's total counts them all); null when the session has no record. Every figure,
  * the day's status and its change against the cow's average are the backend's.
+ *
+ * The cow, the bucket and the milking date the edit form and delete read are the day's when the
+ * entry leaves them out (BR-048's slim entry); the entry's own win while it sends them.
  */
 export function normalizeDailyYieldRow(item) {
+  const fromDay = { cow_id: item?.cow_id, cow_tag: item?.cow_tag, cow_name: item?.cow_name, bucket: item?.bucket, milkingDate: item?.day };
   const sessions = Object.fromEntries(Object.entries(item?.sessions ?? {}).map(([name, entry]) => [
     name,
-    entry ? { ...normalizeYieldRow({ ...entry, session: entry.session ?? name }), recordCount: Number(entry.record_count) || 1 } : null,
+    entry ? { ...normalizeYieldRow({ ...fromDay, ...entry, session: entry.session ?? name }), recordCount: Number(entry.record_count) || 1 } : null,
   ]));
   return {
-    id: item?.key ?? `${item?.day}|${item?.cow_id}`,
+    id: dailyRowKey(item),
     day: item?.day ?? item?.bucket?.day ?? null,
     bucket: item?.bucket ?? null,
     cowId: item?.cow_tag ?? '',
