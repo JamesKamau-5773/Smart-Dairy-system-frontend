@@ -136,7 +136,7 @@ export default function CommandCenter() {
         </div>
       </section>
 
-      {/* Shown only with the breeding page (HeatsDueCard decides). */}
+      {/* Shown with heat alerts (breeding.heats_due.view); HeatsDueCard decides. */}
       <HeatsDueCard />
 
       <div className="card-machined bg-surface p-8 border border-ink/10">

@@ -18,9 +18,9 @@ const mocks = vi.hoisted(() => ({
   heatsDue: vi.fn(),
 }));
 
-// A farmer: the breeding page, so the hub asks for heats due.
+// A farmer: the breeding page, and heat alerts (breeding.heats_due.view), so the hub asks for heats due.
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { id: 1, role: 'FARMER', page_access: ['breeding'] } }),
+  useAuth: () => ({ currentUser: { id: 1, role: 'FARMER', page_access: ['breeding'], capabilities: ['breeding.heats_due.view'] } }),
 }));
 
 vi.mock('../../../hooks/useTenant', () => ({

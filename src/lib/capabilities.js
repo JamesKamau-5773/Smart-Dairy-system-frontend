@@ -6,6 +6,8 @@
 
 /** Every action name in capabilities.md. */
 export const CAPABILITY = Object.freeze({
+  BREEDING_HEAT_OBSERVATION_CREATE: 'breeding.heat_observation.create',
+  BREEDING_HEATS_DUE_VIEW: 'breeding.heats_due.view',
   FARM_SETTINGS_UPDATE: 'farm.settings.update',
   INVENTORY_ITEM_ARCHIVE: 'inventory.item.archive',
   INVENTORY_ITEM_DATA_FIX: 'inventory.item.data_fix',

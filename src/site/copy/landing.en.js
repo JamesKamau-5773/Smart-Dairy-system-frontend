@@ -6,9 +6,13 @@
 export const landingCopy = {
   hero: {
     title: 'Know what every cow earns you.',
-    intro: 'Maziwa Smart turns your daily milk, breeding and sales records into clear answers: which cows pay, which cost you, and who still owes you money. On your phone, even without network.',
-    // Under the call to action, only while subscriptions are live (SUBSCRIPTIONS_LIVE).
-    liveNote: 'No card or M-Pesa needed to start. English and Kiswahili.',
+    intro: 'Maziwa Smart turns your daily milk, breeding and sales records into clear answers: which cows pay, who owes you, and how the farm is doing. On your phone, even without network.',
+    // Under the call to action, only while subscriptions are live (SUBSCRIPTIONS_LIVE); the
+    // lowest monthly price and the standard trial days come from PRICING (the founding offer
+    // stays on the pricing page, with its conditions).
+    liveNote: ({ fromMonthly, trialDays }) => `Plans from KES ${fromMonthly}/month. Try it free for ${trialDays} days, full access.`,
+    // Under the note (or the buttons), always.
+    proof: 'Trusted by commercial dairy farms across Nakuru and Kiambu.',
   },
 
   // The outcome strip under the hero (#features): one card per outcome page, in the order of
@@ -22,14 +26,11 @@ export const landingCopy = {
     { title: 'Your farm runs right when you’re away', text: 'See who milked, who recorded, and what each worker can open.' },
   ],
 
-  // The closing section's line on the home page, only while subscriptions are live.
-  liveClosing: 'Run your dairy like a business, from about the price of a litre of milk a day.',
-
   // A drawing of the app with fixed sample figures; it never calls the API.
   dashboardPreview: {
     eyebrow: 'The dashboard',
-    title: 'Your whole farm on one screen',
-    intro: 'Open Maziwa Smart on a computer in the office or a phone in the shed. Everyone on the farm sees the same records.',
+    title: 'See your whole farm at a glance. Run it from wherever you are.',
+    intro: 'Open Maziwa Smart on a computer in the office or a phone in the shed. Everyone on the farm sees the same real-time records, so you stay in control even when you are away.',
     label: 'Maziwa Smart dashboard on a computer and the milk recording screen on a phone, shown with sample data',
     workspaceLabel: 'Active Workspace',
     menu: [
@@ -88,12 +89,14 @@ export const landingCopy = {
       },
       {
         tab: 'Money',
-        headline: 'Know who owes you',
+        headline: 'Track every shilling and build a bankable farm',
         benefits: [
-          'Every buyer’s balance at a glance.',
-          'An agreed rate per buyer.',
-          'Milk statements sent on WhatsApp.',
+          'See daily revenue, feed costs, and profit per litre in real time.',
+          'Keep every buyer’s balance up to date and share clean, professional statements.',
+          'Build structured financial and production reports you can share with banks and SACCOs to prove your farm’s performance.',
         ],
+        // One supporting line under the benefits (only this tab has one).
+        note: 'Catching one missed heat cycle or recovering one forgotten buyer balance pays for your subscription.',
         screens: [
           'Buyer List screen listing milk buyers with their rate and balance owed',
         ],
@@ -153,6 +156,10 @@ export const landingCopy = {
       { q: 'How do I pay?', a: () => 'With M-Pesa.' },
     ],
     moreItems: [
+      {
+        q: 'Can I use these records to apply for a bank or SACCO loan?',
+        a: 'Yes. Every milking, feed and sales entry builds clean, organized production and cash-flow records you can share with lenders. Banks and SACCOs make the final lending decision, but Maziwa Smart gives you the consistent, dated track record they look for.',
+      },
       {
         q: 'What is Maziwa Smart?',
         a: 'Maziwa Smart is dairy farm management software made for Kenyan farmers. It keeps your milk records, cow details, breeding dates, feed, buyers and money in one place, on your phone or computer.',

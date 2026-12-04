@@ -1,19 +1,24 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 import { useHeatsDue } from '../../hooks/useHeatsDue';
 import { getListLoadState, hasRowsToShow } from '../../lib/listLoadState';
 import { CardSkeletons, ListLoadNotices } from '../ui/ListLoadState';
 import HeatDueSummary from '../breeding/HeatDueSummary';
 import { breedingCopy } from '../../i18n/breeding';
+import { shellCopy } from '../../i18n/shell';
+import { canSeeBreeding } from '../../lib/navAccess';
 
 const DAYS = 7;
 const PREVIEW = 3;
 
 /**
  * The dashboard's "Heats due (next 7 days)": the backend's count and its first few cows, soonest
- * first, with a link to the Breeding Hub. Nothing renders for users without the breeding page.
+ * first, or an empty state when none are due. Shown with heat alerts (breeding.heats_due.view);
+ * the link to AI & Pregnancy only with the breeding page.
  */
 export default function HeatsDueCard() {
   const copy = breedingCopy.heatsDue;
+  const { currentUser } = useAuth();
   const { allowed, query, data } = useHeatsDue({ days: DAYS });
   if (!allowed) return null;
 
@@ -47,7 +52,9 @@ export default function HeatsDueCard() {
         )}
       </div>
 
-      <Link to="/operations/breeding" className="btn-secondary mt-4 inline-flex">{copy.openHub}</Link>
+      {canSeeBreeding(currentUser) && (
+        <Link to="/operations/breeding" className="btn-secondary mt-4 inline-flex">{copy.openPage(shellCopy.nav.items.breeding)}</Link>
+      )}
     </section>
   );
 }

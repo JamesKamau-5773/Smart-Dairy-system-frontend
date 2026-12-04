@@ -179,6 +179,7 @@ export const breedingCopy = {
     recording: 'Inarekodi...',
     submit: 'Rekodi joto',
   },
+
   // TODO(i18n-sw): English placeholders, need a Kiswahili translation.
   // Heats due (GET /api/v1/breeding/heats-due): the dashboard card, the Breeding Hub panel and
   // the herdsman's alerts. Dates, counts and windows are the backend's.
@@ -190,7 +191,8 @@ export const breedingCopy = {
     window: (range) => `Window: ${range}`,
     none: (days) => `No heats expected in the next ${days} days.`,
     more: (count) => `+${count} more`,
-    openHub: 'Open Breeding Hub',
     listLabel: 'heats due',
+    logHeat: 'Rekodi joto', // as heat.submit
+    openPage: (page) => `Fungua ${page}`, // REVIEW
   },
 };

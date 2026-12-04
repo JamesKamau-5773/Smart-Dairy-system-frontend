@@ -300,7 +300,7 @@ describe('contact details and actions', () => {
     const { contact } = content();
     expect(occurrences(html, 'href="tel:')).toBe(occurrences(html, `href="${contact.phone.href}"`));
     expect(occurrences(html, 'href="https://wa.me/')).toBe(occurrences(html, `href="${contact.whatsapp.href}"`));
-    expect(occurrences(html, `href="${contact.whatsapp.href}"`)).toBe(3); // top bar, closing CTA, footer
+    expect(occurrences(html, `href="${contact.whatsapp.href}"`)).toBe(4); // top bar, phone menu, closing CTA, footer
   });
 
   it('shows no email anywhere while SITE.email is empty', () => {

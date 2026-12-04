@@ -24,7 +24,7 @@ import {
 } from '../../lib/breedingUtils';
 import { breedingApi, getApiErrorMessage, herdApi, normalizeBreedingLogsPage } from '../../lib/backendApi';
 import { formatCowIdentity } from '../../lib/cowIdentity';
-import { useHeatsDue } from '../../hooks/useHeatsDue';
+import { heatsDueQueryKey, useHeatsDue } from '../../hooks/useHeatsDue';
 import HeatDueSummary from '../../components/breeding/HeatDueSummary';
 import { useTenant } from '../../hooks/useTenant';
 import { ChevronRight } from 'lucide-react';
@@ -462,17 +462,13 @@ export default function BreedingHub() {
     setIsLogServiceOpen(false);
     setHeatCow(null);
     setSelectedBreedingLog(null);
-    queryClient.invalidateQueries({ queryKey: ['breeding', 'heat-observations', tenantId, farmId] });
-    queryClient.invalidateQueries({ queryKey: ['breeding', 'heats-due', tenantId, farmId] });
+    queryClient.invalidateQueries({ queryKey: heatsDueQueryKey(tenantId, farmId) });
     notifyInfo(message);
   };
 
   const handleHeatObservationSuccess = async (_observation, message) => {
     setIsHeatObservationOpen(false);
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['breeding', 'heat-observations', tenantId, farmId] }),
-      queryClient.invalidateQueries({ queryKey: ['breeding', 'heats-due', tenantId, farmId] }),
-    ]);
+    await queryClient.invalidateQueries({ queryKey: heatsDueQueryKey(tenantId, farmId) });
     notifyInfo(message);
   };
 

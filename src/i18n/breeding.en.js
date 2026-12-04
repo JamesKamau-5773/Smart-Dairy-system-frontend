@@ -174,6 +174,7 @@ export const breedingCopy = {
     recording: 'Recording...',
     submit: 'Record heat observation',
   },
+
   // Heats due (GET /api/v1/breeding/heats-due): the dashboard card, the Breeding Hub panel and
   // the herdsman's alerts. Dates, counts and windows are the backend's.
   heatsDue: {
@@ -184,7 +185,9 @@ export const breedingCopy = {
     window: (range) => `Window: ${range}`,
     none: (days) => `No heats expected in the next ${days} days.`,
     more: (count) => `+${count} more`,
-    openHub: 'Open Breeding Hub',
     listLabel: 'heats due',
+    logHeat: 'Log heat',
+    // The link to a page, by the page's name in the menu ("Open AI & Pregnancy").
+    openPage: (page) => `Open ${page}`,
   },
 };

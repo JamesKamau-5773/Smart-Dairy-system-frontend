@@ -3,7 +3,7 @@ import { sectionHeading } from '../parts/sectionHeading.js';
 import { brandLogo } from '../parts/logo.js';
 
 /*
- * "Your whole farm on one screen": a drawing of the app on a computer and a
+ * The dashboard section: a drawing of the app on a computer and a
  * phone. It is a static illustration with fixed sample figures from
  * content.js. Nothing here reads farm data or calls the API.
  * Screen readers get one role="img" label; the mock itself is aria-hidden.

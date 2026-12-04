@@ -7,8 +7,9 @@
 export const landingCopy = {
   hero: {
     title: 'Jua kila ng’ombe anakuletea kiasi gani.', // REVIEW: "Know what every cow earns you."
-    intro: 'Maziwa Smart inageuza rekodi zako za kila siku za maziwa, uzazi na mauzo kuwa majibu wazi: ng’ombe gani wanalipa, gani wanakugharimu, na nani bado anakudai pesa. Kwenye simu yako, hata bila mtandao.', // REVIEW
-    liveNote: 'Huhitaji kadi wala M-Pesa kuanza. Kiingereza na Kiswahili.', // REVIEW
+    intro: 'Maziwa Smart inageuza rekodi zako za kila siku za maziwa, uzazi na mauzo kuwa majibu wazi: ng’ombe gani wanalipa, gani wanakugharimu, na nani bado anakudai pesa. Kwenye simu yako, hata bila mtandao.', // REVIEW. TRANSLATE: English text changed
+    liveNote: () => 'Huhitaji kadi wala M-Pesa kuanza. Kiingereza na Kiswahili.', // REVIEW. TRANSLATE: English text changed: now a function of { fromMonthly, trialDays }, see landing.en.js
+    proof: 'Trusted by commercial dairy farms across Nakuru and Kiambu.', // REVIEW. TRANSLATE: English placeholder
   },
 
   outcomes: [
@@ -20,13 +21,11 @@ export const landingCopy = {
     { title: 'Shamba lako linaenda vizuri ukiwa haupo', text: 'Ona nani alikamua, nani alirekodi, na kila mfanyakazi anaweza kufungua nini.' }, // REVIEW
   ],
 
-  liveClosing: 'Endesha shamba lako la maziwa kama biashara, kuanzia takriban bei ya lita moja ya maziwa kwa siku.', // REVIEW
-
   // A drawing of the app with fixed sample figures; it never calls the API.
   dashboardPreview: {
     eyebrow: 'Dashibodi', // REVIEW
-    title: 'Shamba lako lote kwenye skrini moja', // REVIEW
-    intro: 'Fungua Maziwa Smart kwenye kompyuta ofisini au simu bandani. Kila mtu shambani anaona rekodi zilezile.', // REVIEW
+    title: 'Shamba lako lote kwenye skrini moja', // REVIEW. TRANSLATE: English text changed
+    intro: 'Fungua Maziwa Smart kwenye kompyuta ofisini au simu bandani. Kila mtu shambani anaona rekodi zilezile.', // REVIEW. TRANSLATE: English text changed
     label: 'Dashibodi ya Maziwa Smart kwenye kompyuta na skrini ya kurekodi maziwa kwenye simu, ikionyeshwa kwa data ya mfano', // REVIEW
     workspaceLabel: 'Shamba linalotumika', // REVIEW: as in the app
     menu: [
@@ -85,12 +84,13 @@ export const landingCopy = {
       },
       {
         tab: 'Pesa', // REVIEW
-        headline: 'Jua nani anadaiwa', // REVIEW: "Know who owes you"
-        benefits: [
+        headline: 'Jua nani anadaiwa', // REVIEW. TRANSLATE: English text changed
+        benefits: [ // TRANSLATE: English text changed
           'Salio la kila mnunuzi kwa haraka.', // REVIEW
           'Bei iliyokubaliwa kwa kila mnunuzi.', // REVIEW
           'Taarifa za maziwa zinatumwa kwenye WhatsApp.', // REVIEW
         ],
+        note: 'Catching one missed heat cycle or recovering one forgotten buyer balance pays for your subscription.', // REVIEW. TRANSLATE: English placeholder
         screens: [
           'Skrini ya orodha ya wanunuzi ikionyesha wanunuzi wa maziwa pamoja na bei yao na salio wanalodaiwa', // REVIEW
         ],
@@ -147,6 +147,10 @@ export const landingCopy = {
       { q: 'Nalipaje?', a: () => 'Kwa M-Pesa.' }, // REVIEW
     ],
     moreItems: [
+      {
+        q: 'Can I use these records to apply for a bank or SACCO loan?', // REVIEW. TRANSLATE: English placeholder
+        a: 'Yes. Every milking, feed and sales entry builds clean, organized production and cash-flow records you can share with lenders. Banks and SACCOs make the final lending decision, but Maziwa Smart gives you the consistent, dated track record they look for.', // REVIEW. TRANSLATE: English placeholder
+      },
       {
         q: 'Maziwa Smart ni nini?', // REVIEW
         a: 'Maziwa Smart ni programu ya kusimamia shamba la maziwa iliyotengenezwa kwa ajili ya wakulima wa Kenya. Inahifadhi rekodi zako za maziwa, taarifa za ng’ombe, tarehe za uzazi, lishe, wanunuzi na pesa mahali pamoja, kwenye simu au kompyuta yako.', // REVIEW

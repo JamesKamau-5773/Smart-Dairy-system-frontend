@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { useTenant } from '../../hooks/useTenant';
 import { convertKgToLocal } from '../../lib/units';
 import { useRoutinePlans } from '../../hooks/useRoutinePlans';
 import { useUnitConversions } from '../../hooks/useUnitConversions';
@@ -9,14 +12,21 @@ import AlertBanner from '../../components/ui/AlertBanner';
 import { dashboardCopy } from '../../i18n/dashboard';
 import { shellCopy } from '../../i18n/shell';
 import { breedingCopy } from '../../i18n/breeding';
-import { useHeatsDue } from '../../hooks/useHeatsDue';
+import { heatsDueQueryKey, useHeatsDue } from '../../hooks/useHeatsDue';
 import HeatDueSummary from '../../components/breeding/HeatDueSummary';
+import BaseModal from '../../components/ui/BaseModal';
+import { LogHeatObservationForm } from '../../components/forms/breeding';
+import { canLogHeat } from '../../lib/navAccess';
+import { normalizeHerdOption } from '../../lib/breedingUtils';
+import { isQueuedOffline, queuedOfflineMessage } from '../../lib/offlinePolicy';
 
 export default function HerdsmanView() {
   const copy = dashboardCopy.herdsman;
   // Calf form moved to Herd Registry to keep barn-floor UI focused.
   const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
+  const queryClient = useQueryClient();
+  const { currentUser } = useAuth();
+  const { tenantId, farmId } = useTenant();
 
   // The routine the manager saved in the Daily Routine Planner, from the backend.
   const routineQuery = useRoutinePlans();
@@ -43,12 +53,24 @@ export default function HerdsmanView() {
   };
 
   // Heats due in the next 7 days, herd-wide (GET /api/v1/breeding/heats-due). Asked only for
-  // users with the breeding page: the backend refuses the rest (farm hands by default), and for
-  // them the alerts are not shown at all.
+  // users with heat alerts (breeding.heats_due.view: farm hands included, no breeding page
+  // needed); without it the alerts are not shown at all.
   const heatsDue = useHeatsDue({ days: 7 });
   const heatsDueItems = Array.isArray(heatsDue.data?.items) ? heatsDue.data.items : [];
   const heatsDueState = getListLoadState(heatsDue.query);
   const heatsDueDays = heatsDue.data?.days ?? 7;
+
+  // "Log heat" on a heat alert (breeding.heat_observation.create): the alert whose form is open.
+  const [heatToLog, setHeatToLog] = useState(null);
+
+  // A logged heat moves the cow's next window on (the backend works it out), so the alerts are
+  // refetched, never changed here. Offline the form's request is queued: say so, and the refetch
+  // waits for the connection.
+  const handleHeatLogged = (observation, message) => {
+    setHeatToLog(null);
+    setSuccessMessage(isQueuedOffline(observation) ? queuedOfflineMessage() : message);
+    queryClient.invalidateQueries({ queryKey: heatsDueQueryKey(tenantId, farmId) });
+  };
 
   // Feed plan for the herd (Barn Floor Language for roughage)
   // Never filled yet: no backend feed plan is read here (unchanged).
@@ -66,17 +88,6 @@ export default function HerdsmanView() {
             message={successMessage}
             autoDismiss={2400}
             onDismiss={() => setSuccessMessage('')}
-          />
-        </div>
-      )}
-      {errorMessage && (
-        <div className="fixed top-4 right-4 z-[60] w-[min(92vw,430px)]">
-          <AlertBanner
-            type="danger"
-            title={copy.actionFailed}
-            message={errorMessage}
-            autoDismiss={4000}
-            onDismiss={() => setErrorMessage('')}
           />
         </div>
       )}
@@ -242,8 +253,17 @@ export default function HerdsmanView() {
                 <p className="text-body text-ink-muted">{breedingCopy.heatsDue.none(heatsDueDays)}</p>
               )}
               {hasRowsToShow(heatsDueState) && heatsDueItems.map((item) => (
-                <div key={item.cow_id} className="card-machined p-5 bg-surface border-l-4 border-l-brand">
+                <div key={item.cow_id} className="card-machined p-5 bg-surface border-l-4 border-l-brand flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                   <HeatDueSummary item={item} />
+                  {canLogHeat(currentUser) && (
+                    <button
+                      type="button"
+                      onClick={() => setHeatToLog(item)}
+                      className="flex-shrink-0 text-control text-brand hover:text-brand-dark transition-colors"
+                    >
+                      {breedingCopy.heatsDue.logHeat}
+                    </button>
+                  )}
                 </div>
               ))}
             </section>
@@ -261,6 +281,16 @@ export default function HerdsmanView() {
           </div>
         </div>
       </div>
+
+      <BaseModal closeOnBackdrop isOpen={heatToLog !== null} onClose={() => setHeatToLog(null)} title={breedingCopy.hub.heatTitle}>
+        {heatToLog && (
+          <LogHeatObservationForm
+            herdOptions={[normalizeHerdOption(heatToLog)]}
+            initialCowId={normalizeHerdOption(heatToLog).id}
+            onSuccess={handleHeatLogged}
+          />
+        )}
+      </BaseModal>
 
       {/* Calf creation moved to Herd Registry. */}
     </div>

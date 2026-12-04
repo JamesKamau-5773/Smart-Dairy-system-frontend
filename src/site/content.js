@@ -11,7 +11,7 @@ import { APP_PATHS, LOCALES, PRICING, SITE } from './config.js';
 import { copyFor } from './copy/index.js';
 import { LOCALE_CODES, PAGES, homePath, isIndexable, localePath } from './pages.js';
 import {
-  ctaLabel, farmToday, formatKes, foundingOfferOpen, subscriptionsLive as subscriptionsLiveFor, tierFigures,
+  activeTrial, ctaLabel, farmToday, formatKes, subscriptionsLive as subscriptionsLiveFor, tierFigures,
 } from './subscriptions.js';
 
 /**
@@ -58,7 +58,7 @@ const screens = (...files) => files.map((file) => SHOWCASE_SCREENS.find((item) =
 // The landing page's section anchors, used by the header and footer links.
 const SECTION = { features: 'features', product: 'product', stories: 'stories', faq: 'faq' };
 
-// "Your whole farm on one screen": fixed sample figures, never farm data.
+// The dashboard drawing: fixed sample figures, never farm data.
 const DASHBOARD_SAMPLE = {
   address: 'maziwasmart.co.ke/dashboard',
   farm: 'Silato Farm',
@@ -103,7 +103,7 @@ const STEP_CARDS = [{ icon: 'user-plus' }, { icon: 'clipboard-list' }, { icon: '
  * The pricing page: the tiers with their formatted figures, the terms under them, and the
  * founding offer while it is open on `today`. Every amount comes from PRICING (config.js).
  */
-const pricingContent = (text, start, today, prices) => ({
+const pricingContent = (text, start, today, prices, trial = activeTrial(prices, today)) => ({
   tiers: prices.tiers.map(tierFigures).map((tier) => ({
     id: tier.id,
     name: text.tiers[tier.id],
@@ -114,7 +114,7 @@ const pricingContent = (text, start, today, prices) => ({
     offer: { name: text.tiers[tier.id], price: tier.monthly },
   })),
   terms: text.terms(prices.trialDays),
-  founding: foundingOfferOpen(prices.founding, today) ? { title: text.founding.title, text: text.founding.text(prices.founding) } : null,
+  founding: trial.foundingOpen ? { title: text.founding.title, text: text.founding.text(prices.founding) } : null,
   start,
 });
 
@@ -204,12 +204,15 @@ export function pageContent(page, locale, {
       languages: languageLinks(page, locale, publishedLocales),
       login,
       start,
+      menu: site.header.menu,
+      contact: { phone: contact.phone, whatsapp: contact.whatsapp },
     },
 
     hero: {
       title: landing.hero.title,
       intro: landing.hero.intro,
-      note: live ? landing.hero.liveNote : null,
+      note: live ? landing.hero.liveNote({ fromMonthly: formatKes(Math.min(...prices.tiers.map((tier) => tier.monthly))), trialDays: prices.trialDays }) : null,
+      proof: landing.hero.proof,
       start,
     },
 
@@ -265,6 +268,7 @@ export function pageContent(page, locale, {
         icon: tab.icon,
         headline: text.headline,
         benefits: text.benefits,
+        note: text.note,
         screens: zip(`landing.showcase.tabs[${tab.id}].screens`, tab.screens, text.screens, (shot, alt) => ({ ...shot, alt })),
       })),
     },
@@ -289,8 +293,7 @@ export function pageContent(page, locale, {
 
     closingCta: {
       title: site.closingCta.title,
-      // The home page closes on the price line once subscriptions are live.
-      intro: onHome && live ? landing.liveClosing : site.closingCta.intro,
+      intro: site.closingCta.intro,
       start,
       chat: { label: site.closingCta.chat, href: contact.whatsapp.href },
     },

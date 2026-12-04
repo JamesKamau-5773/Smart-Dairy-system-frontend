@@ -3,7 +3,7 @@ import { linkButton } from '../parts/button.js';
 import { photoBand } from '../parts/photoBand.js';
 
 /**
- * "Put away the notebook" on the cows-feeding photo.
+ * The closing call to action on the cows-feeding photo.
  * @param {{ copy: typeof import('../content.js').CLOSING_CTA, photo: import('../content.js').Photo }} props
  */
 export const closingCta = ({ copy, photo }) => photoBand({
