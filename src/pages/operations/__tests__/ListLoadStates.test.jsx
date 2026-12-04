@@ -18,7 +18,8 @@ vi.mock('../../../hooks/useTenant', () => ({
   useTenant: () => ({ tenantId: 'tenant_1', farmId: 'farm_1' }),
 }));
 
-// The milk log opens on the current year; a fixed today keeps its cache key stable.
+// The milk log opens on the current year, its rows read from the newest month; a fixed today
+// keeps its cache key stable.
 vi.mock('../../../lib/localDate', async (importOriginal) => ({ ...(await importOriginal()), todayLocalIso: () => '2026-11-16' }));
 
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -37,7 +38,7 @@ vi.mock('../../../lib/backendApi', async (importOriginal) => {
       getGroupTotals: vi.fn().mockResolvedValue({ groups: [] }),
       listMilkDispositions: resolvesEmpty(),
       listMilkDispositionsWithTotals: vi.fn().mockResolvedValue({ items: [], count: 0, totalLitres: null }),
-      yieldTotals: vi.fn().mockResolvedValue({ totalRecords: null, totalLitres: null, verified: null, pending: null, flagged: null, isolated: null }),
+      dailyYieldTotals: vi.fn().mockResolvedValue({ totalRecords: null, totalLitres: null, verified: null, pending: null, flagged: null, isolated: null }),
       createYield: resolvesEmpty(),
       deleteYield: resolvesEmpty(),
       verifyYield: resolvesEmpty(),
@@ -64,7 +65,7 @@ const screens = [
     name: 'milk log',
     Page: YieldLog,
     load: api.listDailyYield,
-    queryKey: ['production-yield-rows', 'tenant_1', 'farm_1', 'daily', { date_from: '2026-01-01', date_to: '2026-11-16' }],
+    queryKey: ['production-yield-rows', 'tenant_1', 'farm_1', 'daily', { date_from: '2026-11-01', date_to: '2026-11-16' }],
     // One row per cow per farm day (BR-034), with the list's meta beside the rows.
     asResult: (rows) => ({ items: rows, farmToday: null, total: rows.length }),
     label: 'milk records',

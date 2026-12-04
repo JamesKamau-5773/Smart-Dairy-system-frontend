@@ -113,9 +113,46 @@ describe('GroupedDataTable', () => {
     expect(screen.getByText('Joyce card')).toBeTruthy();
   });
 
-  it('shows the empty message when the result has no rows', () => {
-    renderTable({ rows: [] });
+  it('shows the empty message when the result has no rows and no groups', () => {
+    renderTable({ rows: [], groups: toProductionGroupTotals({ groups: [] }) });
     expect(screen.getAllByText('Nothing here')).toHaveLength(2);
+  });
+
+  // Rows read group by group (the Production Log's months): the headers come from the totals.
+  describe('with rows read group by group', () => {
+    const table = () => within(desktopTable());
+
+    it('shows the totals’ groups when no rows are loaded yet, never the empty message', () => {
+      renderTable({ rows: [] });
+      expect(screen.queryByText('Nothing here')).toBeNull();
+      expect(table().getByRole('button', { name: /^November, 90 entries/ })).toBeTruthy();
+    });
+
+    it('shows skeletons in an open day whose month is being read, not "no records"', () => {
+      renderTable({ rows: [], today: '2026-11-07', groupStates: new Map([['2026-11', { loadState: 'loading' }]]) });
+      expect(screen.queryByText('No records loaded for this day.')).toBeNull();
+      expect(desktopTable().querySelectorAll('tbody tr[aria-hidden="true"] td').length).toBeGreaterThan(0);
+    });
+
+    it('shows the load message with Try again in an open day whose month failed', () => {
+      const onRetry = vi.fn();
+      renderTable({ rows: [], today: '2026-11-07', groupStates: new Map([['2026-11', { loadState: 'error', error: new Error('boom'), onRetry }]]) });
+      expect(screen.queryByText('No records loaded for this day.')).toBeNull();
+      fireEvent.click(table().getByRole('button', { name: /try again/i }));
+      expect(onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    it('tells the page which groups each list has open, and again when one closes', () => {
+      const onOpenChange = vi.fn();
+      renderTable({ today: '2026-11-07', onOpenChange });
+      const lastOpen = (list) => [...onOpenChange.mock.calls.filter(([name]) => name === list).at(-1)[1]].sort();
+      expect(lastOpen('table')).toEqual(['2026', '2026-11', '2026-11-07']);
+      expect(lastOpen('cards')).toEqual(['2026', '2026-11', '2026-11-07']);
+
+      fireEvent.click(table().getByRole('button', { name: /^November, 90 entries/ }));
+      expect(lastOpen('table')).toEqual(['2026', '2026-11-07']);
+      expect(lastOpen('cards')).toEqual(['2026', '2026-11', '2026-11-07']);
+    });
   });
 
   it('shows skeleton rows while loading and a retry message when the rows fail', () => {
