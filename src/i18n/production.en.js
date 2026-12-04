@@ -45,6 +45,7 @@ export const productionCopy = {
   sessionMilkedBy: (session) => `${session}: milked by`,
   sessionRecordedBy: (session) => `${session}: recorded by`,
   sessionVerifiedAt: (session) => `${session}: verified`,
+  sessionVerifiedBy: (session) => `${session}: verified by`,
   // A session holding duplicates saved before they were refused: the latest is shown.
   duplicates: (count) => `${count} records in this session: the latest is shown, the total counts all of them`,
   // The button that opens a row's folded columns (Milker, vs 7-day…) on narrower screens.
@@ -109,6 +110,7 @@ export const productionCopy = {
     sameAsMilker: 'Same as milker',
     recordedAt: 'Recorded at',
     verifiedAt: 'Verified',
+    verifiedBy: 'Verified by',
     history: 'Milk history',
   },
 

@@ -933,10 +933,12 @@ export const productionApi = {
    * `{ items, farmToday, total }`. Same filters as the milk list; each item's `sessions` holds that
    * session's record (its `id` for verify, edit and delete) or null. `farmToday` is the farm's
    * day when the list was made (`meta.farm_today`); `total` the cow-days matching (`meta.total`).
+   * Always the slim entry (`view=slim`, BR-048): the cow, bucket and date come from the cow-day
+   * (normalizeDailyYieldRow).
    */
   listDailyYield(filters = {}) {
     const perPage = 100;
-    const fetchPage = (page) => apiClient.get('/production/yield/daily', { params: { ...filters, page, per_page: perPage } }).then((response) => response.data);
+    const fetchPage = (page) => apiClient.get('/production/yield/daily', { params: { ...filters, view: 'slim', page, per_page: perPage } }).then((response) => response.data);
 
     return fetchPage(1).then(async (firstPage) => {
       const items = toArray(firstPage);

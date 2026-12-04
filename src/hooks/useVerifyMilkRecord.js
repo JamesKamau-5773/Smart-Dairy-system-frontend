@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { getApiErrorMessage, productionApi } from '../lib/backendApi';
-import { findDailyRecord, withDayRows, withRecord } from '../lib/dailyYieldCache';
+import { findDailyRecord, withRecord, withVerifyAnswer } from '../lib/dailyYieldCache';
 import { createKeyedBatch } from '../lib/keyedBatch';
 import { isQueuedOffline, queuedOfflineMessage } from '../lib/offlinePolicy';
 import { reportError } from '../lib/telemetry';
@@ -12,23 +12,24 @@ import { useTenant } from './useTenant';
 
 /**
  * Verifying a milk record (PATCH /production/yield/:id/verify). The only place it happens: the
- * Production Log's rows and sheet call `verify({ id, day })` (the record's id, its cow-day's day)
- * and read `isVerifying(id)`.
+ * Production Log's rows and sheet call `verify({ id })` (the record's id) and read
+ * `isVerifying(id)`.
  *
  * - On click, the record's session shows Verified in every cached cow-day list; the cow-day's own
  *   status is the backend's and is never changed here.
- * - On success the session takes the server's record (status, verified_by, verified_at). Then,
- *   in the background, the server's cow-days for that day replace the cached ones (the day's
- *   status) and the status counts are read again: once for verifies on the same day that
- *   overlap, after the last of them is answered. Verifying changes no litres, so the group
- *   totals and the summary are not refetched. TODO(BR-047): use `day_status` instead of the
- *   one-day refetch once the backend sends it.
+ * - On success the session takes the server's record (status, verified_at, verified_by_name) and
+ *   its cow-day the answer's `day_status` (BR-047): no list is read again. The status counts are
+ *   read again in the background, once for verifies that overlap, after the last of them is
+ *   answered. Verifying changes no litres, so the group totals and the summary are not refetched.
  * - Saved on this phone to send later (apiClient's offline queue, with the request's
  *   Idempotency-Key): the session keeps Verified, with the usual "saved on this phone" message.
  *   When the queue gets the server's answer, its refresh brings the server's status back.
  * - On failure the session goes back to what it was, with the usual error message (plan and
  *   subscription refusals are told by the central handling, in getApiErrorMessage).
  */
+// The status counts don't depend on the record's day: every verify shares one batch.
+const COUNTS = 'counts';
+
 export function useVerifyMilkRecord() {
   const queryClient = useQueryClient();
   const { tenantId, farmId } = useTenant();
@@ -41,28 +42,20 @@ export function useVerifyMilkRecord() {
     (data) => (Array.isArray(data?.items) ? { ...data, items: transform(data.items) } : data),
   ), [queryClient, dailyKey]);
 
-  // What verifying changes on the server: the day's cow-days (their status) and the status counts.
-  const refreshAfterVerify = useCallback(async (day) => {
-    const results = await Promise.allSettled([
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.YIELD_TOTALS(tenantId, farmId) }),
-      day && productionApi.listDailyYield({ date_from: day, date_to: day })
-        .then(({ items }) => updateDailyLists(withDayRows(items))),
-    ]);
-    // The record itself is already the server's; a failed refresh only leaves the day's status
-    // as it was until the next read.
-    results.filter((result) => result.status === 'rejected')
-      .forEach((result) => reportError(result.reason, { where: 'productionLog.verify.refresh' }));
-  }, [queryClient, tenantId, farmId, updateDailyLists]);
+  // What else verifying changes on the server: the status counts. The record and its cow-day's
+  // status are already the server's; a failed refresh only leaves the counts until the next read.
+  const refreshCounts = useCallback(() => queryClient
+    .invalidateQueries({ queryKey: QUERY_KEYS.YIELD_TOTALS(tenantId, farmId) })
+    .catch((error) => reportError(error, { where: 'productionLog.verify.refresh' })), [queryClient, tenantId, farmId]);
 
-  // Verifies on the same day that overlap share one refresh, run when the last is answered and
-  // awaited by all of them (each stays busy until its day's status is back).
-  const dayRefresh = useMemo(() => createKeyedBatch(refreshAfterVerify), [refreshAfterVerify]);
+  // Verifies that overlap share one counts read, run when the last is answered.
+  const countsRefresh = useMemo(() => createKeyedBatch(refreshCounts), [refreshCounts]);
 
   const mutation = useMutation({
     mutationKey,
     mutationFn: ({ id }) => productionApi.verifyYield(id),
-    onMutate: async ({ id, day }) => {
-      dayRefresh.join(day);
+    onMutate: async ({ id }) => {
+      countsRefresh.join(COUNTS);
       // A list read that is under way would bring back the record's old status over this one.
       const listWasLoading = queryClient.isFetching({ queryKey: dailyKey }) > 0;
       await queryClient.cancelQueries({ queryKey: dailyKey });
@@ -77,21 +70,22 @@ export function useVerifyMilkRecord() {
         toast(queuedOfflineMessage());
         return;
       }
-      updateDailyLists(withRecord(id, (entry) => ({ ...entry, ...result })));
+      updateDailyLists(withVerifyAnswer(id, result));
     },
     onError: (error, { id }, context) => {
       if (context?.previous) updateDailyLists(withRecord(id, () => context.previous));
       reportError(error, { where: 'productionLog.verify' });
       toast.error(getApiErrorMessage(error, copy.verifyFailed));
     },
-    onSettled: async (result, error, { day }, context) => {
+    onSettled: (result, error, variables, context) => {
       if (context?.listWasLoading) queryClient.invalidateQueries({ queryKey: dailyKey });
-      // Only a verify the server saved changes the day; a refused or queued one doesn't.
-      await dayRefresh.leave(day, { needsRun: !error && !isQueuedOffline(result) });
+      // Only a verify the server saved changes the counts; a refused or queued one doesn't. Not
+      // awaited: the row is done once the server's answer is in.
+      countsRefresh.leave(COUNTS, { needsRun: !error && !isQueuedOffline(result) });
     },
   });
 
-  // The records being verified now (from click until their day's status is back).
+  // The records being verified now (from click until the server's answer is in).
   const verifyingIds = useMutationState({
     filters: { mutationKey, status: 'pending' },
     select: (pending) => pending.state.variables?.id,
@@ -104,7 +98,7 @@ export function useVerifyMilkRecord() {
       mutationKey,
       predicate: (pending) => pending.state.variables?.id === record.id,
     }) > 0;
-    if (!alreadyVerifying) mutate({ id: record.id, day: record.day });
+    if (!alreadyVerifying) mutate({ id: record.id });
   }, [queryClient, mutationKey, mutate]);
 
   const isVerifying = useCallback((recordId) => verifyingIds.includes(recordId), [verifyingIds]);

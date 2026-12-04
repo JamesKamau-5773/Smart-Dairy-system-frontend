@@ -53,10 +53,14 @@ export const farmMomentText = (value) => [formatDayLabel(toLocalIsoDate(value), 
   .filter(Boolean)
   .join(' · ');
 
-/** Who milked and who recorded one session's record ("Same as milker" only when the backend says so). */
+/**
+ * Who milked, who recorded and who verified one session's record ("Same as milker" only when the
+ * backend says so; `verifiedBy` is the backend's name, null when it sends none).
+ */
 export const sessionPeople = (record) => ({
   milkedBy: milkerName(record.milker),
   recordedBy: record.recordedByIsMilker === true ? copy.phone.sameAsMilker : recordedByText(record),
+  verifiedBy: record.verifiedBy,
 });
 
 /**
@@ -80,7 +84,8 @@ export function SessionLitres({ record }) {
 
 /**
  * A row's details on the table (the phone sheet has its own sections): who milked and who
- * recorded each session it has a record for, and when it was verified, in the day's order. Labels in the current language.
+ * recorded each session it has a record for, and when and by whom it was verified, in the day's
+ * order. Labels in the current language.
  */
 export function milkLogDetails(row, sessionOrder) {
   return recordedSessions(row, sessionOrder).flatMap(([name, record]) => {
@@ -88,8 +93,9 @@ export function milkLogDetails(row, sessionOrder) {
     return [
       { id: `milkedBy-${name}`, label: copy.sessionMilkedBy(sessionLabel(name)), render: () => people.milkedBy },
       { id: `recordedBy-${name}`, label: copy.sessionRecordedBy(sessionLabel(name)), render: () => people.recordedBy },
-      // When it was verified, once the server says so (who verified it follows BR-047).
+      // When and by whom it was verified, once the server says so.
       record.verifiedAt && { id: `verifiedAt-${name}`, label: copy.sessionVerifiedAt(sessionLabel(name)), render: () => farmMomentText(record.verifiedAt) },
+      people.verifiedBy && { id: `verifiedBy-${name}`, label: copy.sessionVerifiedBy(sessionLabel(name)), render: () => people.verifiedBy },
     ].filter(Boolean);
   });
 }

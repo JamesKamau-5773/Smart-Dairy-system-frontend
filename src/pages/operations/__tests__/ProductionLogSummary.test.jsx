@@ -460,6 +460,18 @@ describe('Production Log: one row per cow per day (BR-034)', () => {
     expect(await screen.findByText('Showing all 2 rows (one per cow per day)')).toBeTruthy();
   });
 
+  it('asks for the newest 5 calf feedings and shows the backend’s count and litres for all of them (BR-049)', async () => {
+    api.listMilkDispositionsWithTotals.mockResolvedValue({
+      items: [{ id: 'd1', date: '2026-11-11', calfId: 9, calfName: 'Success', calfTag: 'S-009', liters: 4, notes: '' }],
+      count: 148,
+      totalLitres: 371.5,
+    });
+    renderLog();
+    const calves = await screen.findByRole('region', { name: 'Recent calf milk allocations' });
+    expect(await within(calves).findByText('148 feedings · 371.5 L allocated')).toBeTruthy();
+    expect(api.listMilkDispositionsWithTotals.mock.calls).toEqual([[{ limit: 5 }]]);
+  });
+
   it('shows the latest calf feedings with the backend’s count, and "—" for litres it didn’t send', async () => {
     renderLog();
     const calves = await screen.findByRole('region', { name: 'Recent calf milk allocations' });
@@ -490,17 +502,18 @@ describe('Production Log: Verify', () => {
     Evening: record('y1', 'Evening'),
   }, { status: 'RECORDED' });
   const verifiedAt = '2026-11-15T05:00:00+00:00';
-  const verifiedDay = () => cowDay('Joyce', '2026-11-15', {
-    Morning: record('y0', 'Morning', { verified_by: 9, verified_at: verifiedAt }),
-    Evening: record('y1', 'Evening'),
+  // The verify answer (BR-047): the record, who verified it and its cow-day's status after it.
+  const verifyAnswer = (extra = {}) => ({
+    ...record('y0', 'Morning', { verified_by: 9, verified_at: verifiedAt }),
+    verified_by_name: 'Wanjiru Kamau', day_status: 'VERIFIED', bucket: { day: '2026-11-15' }, ...extra,
   });
 
   beforeEach(() => {
     auth.currentUser = { ...auth.currentUser, capabilities: ['production.yield.verify'] };
-    api.listDailyYield.mockImplementation((params) => Promise.resolve(list(params.date_from === '2026-11-15' ? [verifiedDay()] : [recordedDay()])));
+    api.listDailyYield.mockImplementation(() => Promise.resolve(list([recordedDay()])));
   });
 
-  it('shows the session Verified on tap, busy until the server answers, then the server’s time and day; reads only the day and the counts again', async () => {
+  it('shows the session Verified on tap, busy until the server answers, then the server’s time and verifier; reads only the counts again', async () => {
     let answer;
     api.verifyYield.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
     renderLog();
@@ -519,14 +532,15 @@ describe('Production Log: Verify', () => {
     // No time is shown before the server sends it.
     expect(termsOf(morning).map(([term]) => term)).not.toContain('Verified');
 
-    await act(async () => { answer({ ...verifiedDay().sessions.Morning, bucket: { day: '2026-11-15' } }); });
+    await act(async () => { answer(verifyAnswer()); });
 
     await waitFor(() => expect(card.getAttribute('aria-busy')).toBeNull());
     expect(termsOf(morning)).toContainEqual(['Verified', 'Sun 15 Nov 2026 · 08:00']);
-    // One click: verify, the day's cow-days and the counts. The litres totals don't change.
+    expect(termsOf(morning)).toContainEqual(['Verified by', 'Wanjiru Kamau']);
+    // One click, two requests: verify and the counts. No list is read again; the litres totals don't change.
+    await waitFor(() => expect(api.dailyYieldTotals).toHaveBeenCalledTimes(2));
     expect(api.verifyYield).toHaveBeenCalledTimes(1);
-    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams], [{ date_from: '2026-11-15', date_to: '2026-11-15' }]]);
-    expect(api.dailyYieldTotals).toHaveBeenCalledTimes(2);
+    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams]]);
     expect(api.getGroupTotals).toHaveBeenCalledTimes(1);
     expect(api.getPeriodSummary).toHaveBeenCalledTimes(1);
   });
@@ -545,11 +559,44 @@ describe('Production Log: Verify', () => {
     expect(row.getAttribute('aria-busy')).toBe('true');
     expect(menu.disabled).toBe(true);
 
-    await act(async () => { answer({ ...verifiedDay().sessions.Morning, bucket: { day: '2026-11-15' } }); });
+    await act(async () => { answer(verifyAnswer()); });
     await waitFor(() => expect(row.getAttribute('aria-busy')).toBeNull());
     expect(menu.disabled).toBe(false);
     expect(within(row).getByText('Verified')).toBeTruthy();
-    expect(termsOf(await openDetails(table, 'Joyce'))).toContainEqual(['Morning: verified', 'Sun 15 Nov 2026 · 08:00']);
+    const details = termsOf(await openDetails(table, 'Joyce'));
+    expect(details).toContainEqual(['Morning: verified', 'Sun 15 Nov 2026 · 08:00']);
+    expect(details).toContainEqual(['Morning: verified by', 'Wanjiru Kamau']);
+  });
+
+  it('takes the row’s status from the answer’s day_status, never from the sessions', async () => {
+    // Both sessions end up verified, yet the server says the day is still flagged.
+    api.verifyYield.mockResolvedValue(verifyAnswer({ day_status: 'FLAGGED' }));
+    renderLog();
+    const table = await screen.findByRole('table');
+    const cells = await cellsOf(table, 'Joyce');
+    expect(cells[5].textContent).toBe('Pending');
+    fireEvent.click(within(cells[cells.length - 1]).getByRole('button', { name: 'Milk actions for Joyce · Joyce' }));
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Verify Morning' })); });
+
+    await waitFor(async () => expect((await cellsOf(table, 'Joyce'))[5].textContent).toBe('Flagged'));
+  });
+
+  it('shows no "Verified by" when the server sends no name, in the sheet and the row’s details', async () => {
+    api.verifyYield.mockResolvedValue(verifyAnswer({ verified_by_name: null }));
+    renderLog();
+    const table = await screen.findByRole('table');
+    const cells = await cellsOf(table, 'Joyce');
+    fireEvent.click(within(cells[cells.length - 1]).getByRole('button', { name: 'Milk actions for Joyce · Joyce' }));
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Verify Morning' })); });
+    await waitFor(async () => expect((await cellsOf(table, 'Joyce'))[5].textContent).toBe('Verified'));
+
+    const details = termsOf(await openDetails(table, 'Joyce'));
+    expect(details).toContainEqual(['Morning: verified', 'Sun 15 Nov 2026 · 08:00']);
+    expect(details.map(([term]) => term)).not.toContain('Morning: verified by');
+    fireEvent.click(await within(phoneList()).findByRole('button', { name: /^Joyce Joyce, / }));
+    const morning = within(await screen.findByRole('dialog', { name: 'Joyce · Joyce' })).getByRole('region', { name: 'Morning · 06:10' });
+    expect(termsOf(morning)).toContainEqual(['Verified', 'Sun 15 Nov 2026 · 08:00']);
+    expect(termsOf(morning).map(([term]) => term)).not.toContain('Verified by');
   });
 
   it('puts the session back with the usual message when verifying fails', async () => {
@@ -581,9 +628,9 @@ describe('Production Log: Verify', () => {
     expect(api.verifyYield).not.toHaveBeenCalled();
   });
 
-  it('reads the day once for two cows verified together on that day', async () => {
+  it('reads the counts once and no list for two cows verified together', async () => {
     const sofiaDay = () => cowDay('Sofia', '2026-11-15', { Evening: record('y2', 'Evening', { status: 'RECORDED' }) }, { status: 'RECORDED' });
-    api.listDailyYield.mockImplementation((params) => Promise.resolve(list(params.date_from === '2026-11-15' ? [verifiedDay(), sofiaDay()] : [recordedDay(), sofiaDay()])));
+    api.listDailyYield.mockImplementation(() => Promise.resolve(list([recordedDay(), sofiaDay()])));
     const answers = {};
     api.verifyYield.mockImplementation((id) => new Promise((resolve) => { answers[id] = resolve; }));
     renderLog();
@@ -596,13 +643,13 @@ describe('Production Log: Verify', () => {
 
     await verifyFrom('Joyce', 'Verify Morning');
     await verifyFrom('Sofia', 'Verify Evening');
-    await act(async () => { answers.y0({ ...verifiedDay().sessions.Morning, bucket: { day: '2026-11-15' } }); });
-    await act(async () => { answers.y2({ ...sofiaDay().sessions.Evening, status: 'VERIFIED', bucket: { day: '2026-11-15' } }); });
+    await act(async () => { answers.y0(verifyAnswer()); });
+    await act(async () => { answers.y2({ ...sofiaDay().sessions.Evening, status: 'VERIFIED', day_status: 'VERIFIED', bucket: { day: '2026-11-15' } }); });
 
     await waitFor(() => expect((document.querySelectorAll('tr[aria-busy]')).length).toBe(0));
+    await waitFor(() => expect(api.dailyYieldTotals).toHaveBeenCalledTimes(2));
     expect(api.verifyYield).toHaveBeenCalledTimes(2);
-    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams], [{ date_from: '2026-11-15', date_to: '2026-11-15' }]]);
-    expect(api.dailyYieldTotals).toHaveBeenCalledTimes(2);
+    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams]]);
     expect(api.getGroupTotals).toHaveBeenCalledTimes(1);
     expect(api.getPeriodSummary).toHaveBeenCalledTimes(1);
   });
@@ -660,14 +707,11 @@ describe('Production Log: rows a month at a time', () => {
     expect(api.listDailyYield.mock.calls).toEqual([[novemberParams], [octoberParams]]);
   });
 
-  it('verifies a record with two months on screen: reads only its day again, the other month is left as it was', async () => {
+  it('verifies a record with two months on screen: reads no list again, the other month is left as it was', async () => {
     auth.currentUser = { ...auth.currentUser, capabilities: ['production.yield.verify'] };
     const recordedJoyce = () => cowDay('Joyce', '2026-11-15', { Morning: record('y0', 'Morning', { status: 'RECORDED' }) }, { status: 'RECORDED' });
-    const verifiedJoyce = () => cowDay('Joyce', '2026-11-15', { Morning: record('y0', 'Morning', { verified_at: '2026-11-15T05:00:00+00:00' }) });
-    api.listDailyYield.mockImplementation((params) => (params.date_from === '2026-11-15'
-      ? Promise.resolve(list([verifiedJoyce()]))
-      : monthRows(() => [recordedJoyce()])(params)));
-    api.verifyYield.mockResolvedValue({ ...verifiedJoyce().sessions.Morning, bucket: { day: '2026-11-15' } });
+    api.listDailyYield.mockImplementation(monthRows(() => [recordedJoyce()]));
+    api.verifyYield.mockResolvedValue({ ...record('y0', 'Morning', { verified_at: '2026-11-15T05:00:00+00:00' }), day_status: 'VERIFIED', bucket: { day: '2026-11-15' } });
     renderLog();
     const table = await screen.findByRole('table');
     const neemaBefore = (await openOctober(table)).textContent;
@@ -678,8 +722,8 @@ describe('Production Log: rows a month at a time', () => {
 
     await waitFor(() => expect([...(document.querySelectorAll('tr[aria-busy]'))]).toHaveLength(0));
     await waitFor(async () => expect((await cellsOf(table, 'Joyce'))[5].textContent).toBe('Verified'));
-    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams], [octoberParams], [{ date_from: '2026-11-15', date_to: '2026-11-15' }]]);
+    expect(api.listDailyYield.mock.calls).toEqual([[novemberParams], [octoberParams]]);
     expect((await rowOf(table, 'Neema')).textContent).toBe(neemaBefore);
-    expect(api.dailyYieldTotals).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(api.dailyYieldTotals).toHaveBeenCalledTimes(2));
   });
 });

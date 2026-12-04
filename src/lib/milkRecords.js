@@ -88,9 +88,10 @@ export function normalizeYieldRow(row) {
     // Null until sent: the page shows the recorder, and no "Recorded at" line.
     recordedByIsMilker: booleanOrNull(row?.recorded_by_is_milker),
     recordedAt: row?.recorded_at ?? null,
-    // When it was verified, from the server only (never set on this phone); null until then.
-    // TODO(BR-047): who verified it, once the backend sends `verified_by_name`.
+    // When and by whom it was verified, from the server only (never set on this phone); null
+    // until then, and the name null when the verifier has no real name (BR-047, BR-033).
     verifiedAt: row?.verified_at ?? null,
+    verifiedBy: row?.verified_by_name ?? null,
   };
 }
 

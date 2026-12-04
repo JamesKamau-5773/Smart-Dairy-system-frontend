@@ -63,6 +63,8 @@ const EMPTY_SHEET = { title: '', subtitle: '', litres: '', vsAvg: null, details:
 const ROW_CLASS = 'border-b border-ink-100 bg-card text-body transition-colors hover:bg-ink-50';
 // The details line up with the cow's name: past the details button's column and the cell padding.
 const DETAILS_CLASS = 'pb-3 pl-14 pr-4 pt-1';
+// How many of the newest calf feedings the page shows (the backend sends only these).
+const RECENT_CALF_FEEDINGS = 5;
 
 // Session filter options; labels are read when shown, so they follow the chosen language.
 const SESSION_LABEL = { all: () => copy.allSessions, Morning: () => copy.sessions.morning, Midday: () => copy.sessions.afternoon, Evening: () => copy.sessions.evening };
@@ -101,17 +103,16 @@ export default function YieldLog() {
   const yieldRowsError = yieldRows.error;
   const hasYieldRowsError = yieldRows.isError;
 
-  // Calf feedings with the backend's totals. Under the dispositions key, so a new feeding
-  // refetches it, with its own suffix because the shape differs from the plain list.
-  // TODO(BR-049): ask for the newest 5 only (`limit`), once the backend takes it with `count`
-  // and `total_liters` still covering every feeding; today the whole list comes to show 5.
+  // The newest calf feedings, with the backend's totals for every feeding (BR-049: `count` and
+  // `total_liters` cover all of them, whatever `limit`). Under the dispositions key, so a new
+  // feeding refetches it, with its own suffix because the shape differs from the plain list.
   const {
     data: calfFeedings,
     isLoading: isLoadingMilkDispositions,
     error: milkDispositionsError,
   } = useQuery({
-    queryKey: [...QUERY_KEYS.MILK_DISPOSITIONS(tenantId, farmId), 'with-totals'],
-    queryFn: () => productionApi.listMilkDispositionsWithTotals(),
+    queryKey: [...QUERY_KEYS.MILK_DISPOSITIONS(tenantId, farmId), 'with-totals', RECENT_CALF_FEEDINGS],
+    queryFn: () => productionApi.listMilkDispositionsWithTotals({ limit: RECENT_CALF_FEEDINGS }),
     enabled: !!tenantId && !!farmId,
   });
 
@@ -257,13 +258,13 @@ export default function YieldLog() {
   const sessionActions = (row, record, name) => {
     const session = sessionLabel(name);
     return {
-      verify: canVerify && record.status !== 'Verified' ? { key: `verify-${name}`, label: copy.verifySession(session), run: () => verify({ id: record.id, day: row.day }) } : null,
+      verify: canVerify && record.status !== 'Verified' ? { key: `verify-${name}`, label: copy.verifySession(session), run: () => verify({ id: record.id }) } : null,
       edit: { key: `edit-${name}`, label: copy.editSession(session), run: () => openEditLog(record) },
       remove: { key: `delete-${name}`, label: copy.deleteSession(session), run: () => handleDeleteFromTable(record) },
     };
   };
 
-  // A cow-day with a session being verified is busy until the server's answer and day are back.
+  // A cow-day with a session being verified is busy until the server's answer is back.
   const isRowBusy = (row) => recordedSessions(row, sessionOrder).some(([, record]) => isVerifying(record.id));
 
   const actionsMenu = (row, size = 'h-8 w-8') => (
@@ -375,8 +376,9 @@ export default function YieldLog() {
             { key: 'recordedBy', label: phoneCopy.recordedBy, value: people.recordedBy },
             // TODO(BR-029): shown once the backend sends `recorded_at`.
             record.recordedAt && { key: 'recordedAt', label: phoneCopy.recordedAt, value: farmMomentText(record.recordedAt) },
-            // From the server's answer only; who verified it follows BR-047.
+            // From the server only.
             record.verifiedAt && { key: 'verifiedAt', label: phoneCopy.verifiedAt, value: farmMomentText(record.verifiedAt) },
+            people.verifiedBy && { key: 'verifiedBy', label: phoneCopy.verifiedBy, value: people.verifiedBy },
           ].filter(Boolean),
           actions: [
             { key: actions.edit.key, label: actions.edit.label, onClick: close(actions.edit.run), primary: true },
@@ -421,7 +423,7 @@ export default function YieldLog() {
       />
 
       <RecentCalfFeedings
-        records={(calfFeedings?.items ?? []).slice(0, 5)}
+        records={calfFeedings?.items ?? []}
         count={calfFeedings?.count ?? null}
         totalLitres={calfFeedings?.totalLitres ?? null}
         isLoading={isLoadingMilkDispositions}
