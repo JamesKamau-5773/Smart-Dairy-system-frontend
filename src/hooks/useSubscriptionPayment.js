@@ -33,7 +33,8 @@ const pendingPaymentId = (error) => {
  * - `409 SUBSCRIPTION_PAYMENT_PENDING`: follow that payment (`details.payment_id`), start no other.
  * - Following: reads per lib/subscriptionPayment (PAYMENT_POLLING) while PENDING, stops on any
  *   other status, and on its own after STOP_AFTER_MS (`checkAgain` reads once more).
- * - PAID: the session is read again, for the new period end (and a read-only farm is writable).
+ * - PAID: the session is read again, for the new period end (and a read-only farm is writable);
+ *   `sessionUpdated` says when that read is done.
  * - `notConfigured`: the backend answered MPESA_NOT_CONFIGURED; show the manual instructions.
  */
 export function useSubscriptionPayment() {
@@ -46,6 +47,7 @@ export function useSubscriptionPayment() {
   const [stoppedPolling, setStoppedPolling] = useState(false);
   // TODO(BR-055): known only after a tap; the session will say so before it.
   const [notConfigured, setNotConfigured] = useState(false);
+  const [sessionReadFor, setSessionReadFor] = useState(null);
   const sending = useRef(false);
   const refreshedFor = useRef(null);
 
@@ -95,9 +97,10 @@ export function useSubscriptionPayment() {
   // A paid farm's session changes (period end, writable again): read it once per payment.
   useEffect(() => {
     if (payment?.status !== PAYMENT_STATUS.PAID || refreshedFor.current === payment.id) return;
-    refreshedFor.current = payment.id;
-    refreshUser().catch(() => {});
-  }, [payment?.status, payment?.id, refreshUser]);
+    const { id } = payment;
+    refreshedFor.current = id;
+    refreshUser().then(() => setSessionReadFor(id)).catch(() => {});
+  }, [payment, refreshUser]);
 
   const { mutate, reset } = start;
   const pay = useCallback(({ plan, phone }) => {
@@ -135,6 +138,8 @@ export function useSubscriptionPayment() {
     checkAgain,
     checking: status.isFetching,
     tryAgain,
+    // True once the session was read again after this PAID: its period end is the new one.
+    sessionUpdated: payment?.status === PAYMENT_STATUS.PAID && sessionReadFor === payment.id,
     notConfigured,
     notConfiguredMessage: notConfigured ? getApiErrorMessage(start.error) : null,
     fieldErrors,

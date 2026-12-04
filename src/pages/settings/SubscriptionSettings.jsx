@@ -110,7 +110,7 @@ export default function SubscriptionSettings() {
               <PaymentStatus
                 phase={payment.phase}
                 payment={payment.payment}
-                paidUntil={farmDay(subscription.period_ends_at)}
+                paidUntil={payment.sessionUpdated ? farmDay(subscription.period_ends_at) : null}
                 onCheckAgain={payment.checkAgain}
                 checking={payment.checking}
                 onTryAgain={payment.tryAgain}

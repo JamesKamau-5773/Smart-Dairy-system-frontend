@@ -58,9 +58,12 @@ describe('Subscription page: waiting for M-Pesa and the result (P4)', () => {
     vi.useRealTimers();
   });
 
-  it('success: asks for the PIN, reads the payment every 5 s, then thanks, reads the session once and shows the period end', async () => {
+  it('success: asks for the PIN, reads the payment every 5 s, then thanks, reads the session once and shows the new period end', async () => {
     api.start.mockResolvedValue(payment());
     api.get.mockResolvedValueOnce(payment()).mockResolvedValue(payment({ status: 'PAID', completed_at: '2027-02-01T07:16:10Z' }));
+    auth.refreshUser.mockResolvedValueOnce({}).mockImplementationOnce(async () => {
+      auth.currentUser = owner({ status: 'ACTIVE', period_ends_at: '2027-05-01T20:59:59Z' });
+    });
     renderPage();
     await tapPay();
     expect(screen.getByText('Check your phone and enter your M-Pesa PIN.')).toBeTruthy();
@@ -70,10 +73,21 @@ describe('Subscription page: waiting for M-Pesa and the result (P4)', () => {
     expect(api.get).toHaveBeenCalledTimes(1);
     await advance(5000);
     expect(screen.getByText('Payment received. Thank you!')).toBeTruthy();
-    expect(screen.getByText('Your farm is paid until 01 Apr 2027.')).toBeTruthy();
+    expect(screen.getByText('Your farm is paid until 01 May 2027.')).toBeTruthy();
     expect(auth.refreshUser).toHaveBeenCalledTimes(2); // once on opening the page, once for the payment
     await advance(60_000);
     expect(api.get).toHaveBeenCalledTimes(2); // stopped on PAID
+  });
+
+  it('success, but the session could not be read again: thanks, without a period end that may be the old one', async () => {
+    api.start.mockResolvedValue(payment());
+    api.get.mockResolvedValue(payment({ status: 'PAID' }));
+    auth.refreshUser.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('offline'));
+    renderPage();
+    await tapPay();
+    await advance(5000);
+    expect(screen.getByText('Payment received. Thank you!')).toBeTruthy();
+    expect(screen.queryByText(/Your farm is paid until/)).toBeNull();
   });
 
   it('cancelled on the phone: says so, nothing charged, and Try again brings the form back', async () => {
