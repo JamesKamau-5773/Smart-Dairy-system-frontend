@@ -1,0 +1,41 @@
+/** Text for the subscription page (pages/settings/SubscriptionSettings.jsx). */
+export const subscriptionCopy = {
+  title: 'Subscription',
+  subtitle: 'Your farm’s plan, as Maziwa Smart records it. Every plan includes every feature.',
+  menuLink: 'Subscription',
+  loading: 'Loading subscription…',
+  nothingYet: 'There is no subscription to show for this farm yet.',
+  // The backend's status and tier codes, by code.
+  statuses: {
+    TRIAL: 'Free trial',
+    ACTIVE: 'Active',
+    GRACE: 'Grace period',
+    READ_ONLY: 'Read-only',
+    NOT_STARTED: 'Not started',
+    EXEMPT: 'Not billed',
+  },
+  tiers: { SMALL: 'Small', MEDIUM: 'Growing', LARGE: 'Large' },
+  plan: {
+    title: 'Your plan',
+    status: 'Status',
+    tier: 'Plan',
+    animalsCounted: 'Animals counted',
+    animalsCountedHint: 'Active animals on the register, calves included. The plan follows this count.',
+    periodEnds: 'Period ends',
+    graceEnds: 'Grace ends',
+    readOnlySince: 'Read-only since',
+    monthly: 'Monthly price',
+    yearly: 'Yearly price',
+    credit: 'Credit',
+    founding: 'Founding farm price',
+    foundingUntil: (date) => `Launch price until ${date}`,
+    foundingFromFirstPayment: 'Launch price, locked from your first payment',
+  },
+  pay: {
+    title: 'How to pay',
+    instructionsPending: 'Payment details will be shown here.',
+    reference: 'Farm code',
+    referenceHint: 'Quote this code with your payment so it is recorded against this farm.',
+    recordedByHand: 'Payments are recorded by hand for now. This page updates once your payment is recorded.',
+  },
+};

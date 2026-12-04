@@ -1,3 +1,4 @@
+import { SIGN_UP } from './signUp';
 /**
  * Kiswahili for the sign-in, sign-up, verification and password recovery flows. Same keys as
  * auth.en.js; any key missing here falls back to English. Lines marked REVIEW need checking by a
@@ -276,7 +277,7 @@ export const authCopy = {
     readyFor: (minutes) => `Shamba lako la majaribio liko tayari. Una dakika ${minutes} za kulitazama.`, // REVIEW
     failedTitle: 'Shamba la majaribio halikuanza', // REVIEW
     retry: 'Jaribu tena',
-    createFarm: 'Fungua shamba lako bure', // REVIEW
+    createFarm: SIGN_UP.sw.label, // REVIEW
     backHome: 'Rudi mwanzo', // REVIEW
   },
 
@@ -321,7 +322,7 @@ export const authCopy = {
         fallback: 'Hatukuweza kufungua akaunti yako. Angalia sehemu zote ujaribu tena.',
       },
       demo: {
-        NOT_FOUND: 'Shamba la majaribio halipatikani sasa hivi. Unaweza kufungua shamba lako bure badala yake.', // REVIEW
+        NOT_FOUND: `Shamba la majaribio halipatikani sasa hivi. Badala yake, ${SIGN_UP.sw.inSentence}.`, // REVIEW
         server: 'Hatukuweza kuanzisha shamba la majaribio sasa hivi. Tafadhali jaribu tena baadaye kidogo.', // REVIEW
         fallback: 'Hatukuweza kuanzisha shamba la majaribio. Tafadhali jaribu tena.', // REVIEW
       },

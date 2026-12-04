@@ -1,3 +1,4 @@
+import { SIGN_UP } from './signUp';
 /**
  * Words for failed requests, chosen by the backend's error `code` (and per-field reason codes),
  * never by the backend's English `error` text. Read through lib/apiErrors.js (getApiErrorMessage),
@@ -131,8 +132,8 @@ export const errorsCopy = {
   plan: {
     SUBSCRIPTION_READ_ONLY: 'This wasn’t saved. Your farm’s subscription has ended, so its records can be viewed but not changed. Your records are safe.',
     SUBSCRIPTION_NOT_STARTED: 'This wasn’t saved. Your farm starts when the owner verifies their phone number; until then you can view records but not change them.',
-    DEMO_READ_ONLY: 'This is a demo. Create a free farm to save your own records.',
-    DEMO_FEATURE_UNAVAILABLE: 'This isn’t available in the demo. Create a free farm to use it.',
+    DEMO_READ_ONLY: `This is a demo. ${SIGN_UP.en.label} to save your own records.`,
+    DEMO_FEATURE_UNAVAILABLE: `This isn’t available in the demo. ${SIGN_UP.en.label} to use it.`,
   },
 
   offline: {

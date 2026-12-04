@@ -22,6 +22,18 @@ export function setFarmTimeZone(timeZone) {
   }
 }
 
+/**
+ * The farm calendar day (YYYY-MM-DD) a moment falls on, in the farm's timezone from the backend
+ * (the device's until it is known); null when it can't be read. Formatting only: for showing a
+ * backend instant such as a subscription's period end as the day the farm sees.
+ */
+export function farmCalendarDate(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return farmDateFormat ? farmDateFormat.format(date) : asLocalIso(date).slice(0, 10);
+}
+
 /** Today's farm calendar date as YYYY-MM-DD. */
 export function todayLocalIso(now = new Date()) {
   return farmDateFormat ? farmDateFormat.format(now) : asLocalIso(now).slice(0, 10);

@@ -58,3 +58,29 @@ describe('QueuedMilkEntries: a milk record held for NOT_STARTED', () => {
     expect(screen.getByText('Sign in to save')).toBeTruthy();
   });
 });
+
+describe('QueuedMilkEntries: a milk record held for READ_ONLY', () => {
+  afterEach(() => {
+    cleanup();
+    auth.currentUser = null;
+  });
+
+  it('shows "Renew to save" to whoever has subscription.pay', () => {
+    auth.currentUser = { id: 1, capabilities: ['subscription.pay'] };
+    queue.entries = [heldMilk('SUBSCRIPTION_READ_ONLY')];
+    renderList();
+    expect(screen.getByText('Renew to save')).toBeTruthy();
+    expect(screen.queryByText('Waiting for the farm to be renewed')).toBeNull();
+  });
+
+  it.each([
+    ['staff', { id: 2, role: 'FARM_HAND', capabilities: [] }],
+    ['a FARMER without subscription.pay', { id: 3, role: 'FARMER', account_flags: { is_farm_owner: true }, capabilities: [] }],
+  ])('tells %s it waits for the farm to be renewed', (_who, user) => {
+    auth.currentUser = user;
+    queue.entries = [heldMilk('SUBSCRIPTION_READ_ONLY')];
+    renderList();
+    expect(screen.getByText('Waiting for the farm to be renewed')).toBeTruthy();
+    expect(screen.queryByText('Renew to save')).toBeNull();
+  });
+});

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { forFarmOwner, getSubscriptionState, isFarmOwner, isFarmWritable, notStartedPrompt, SUBSCRIPTION_REFUSALS } from '../subscription';
+import {
+  canPayForFarm, canReleaseHold, forHoldReleaser, getSubscriptionState, isFarmOwner, isFarmWritable, notStartedPrompt, subscriptionNotice,
+  SUBSCRIPTION_REFUSALS, TRIAL_PROMINENT_DAYS,
+} from '../subscription';
 
 const withStatus = (status) => ({ id: 1, subscription: { status, tier: 'SMALL', days_left: null } });
 
@@ -56,7 +59,7 @@ describe('notStartedPrompt', () => {
   });
 });
 
-describe('isFarmOwner and forFarmOwner', () => {
+describe('isFarmOwner', () => {
   it('is the owner only when the backend says so', () => {
     expect(isFarmOwner({ account_flags: { is_farm_owner: true } })).toBe(true);
     expect(isFarmOwner({ account_flags: { is_farm_owner: false } })).toBe(false);
@@ -64,10 +67,73 @@ describe('isFarmOwner and forFarmOwner', () => {
     expect(isFarmOwner(null)).toBe(false);
   });
 
-  it('picks the owner words for the owner, the shared words otherwise or when there are none', () => {
-    const owner = { account_flags: { is_farm_owner: true } };
-    expect(forFarmOwner(owner, 'mine', 'shared')).toBe('mine');
-    expect(forFarmOwner(owner, undefined, 'shared')).toBe('shared');
-    expect(forFarmOwner({ account_flags: {} }, 'mine', 'shared')).toBe('shared');
+});
+
+describe('canReleaseHold and forHoldReleaser', () => {
+  const owner = { account_flags: { is_farm_owner: true }, capabilities: [] };
+  const payer = { account_flags: { is_farm_owner: false }, capabilities: ['subscription.pay'] };
+  const staff = { role: 'FARMER', account_flags: {}, capabilities: [] };
+
+  it('NOT_STARTED is released by the owner the backend names', () => {
+    expect(canReleaseHold(owner, 'SUBSCRIPTION_NOT_STARTED')).toBe(true);
+    expect(canReleaseHold(payer, 'SUBSCRIPTION_NOT_STARTED')).toBe(false);
+    expect(canReleaseHold(staff, 'SUBSCRIPTION_NOT_STARTED')).toBe(false);
+  });
+
+  it('READ_ONLY is released by whoever has subscription.pay, never by role', () => {
+    expect(canReleaseHold(payer, 'SUBSCRIPTION_READ_ONLY')).toBe(true);
+    expect(canReleaseHold(owner, 'SUBSCRIPTION_READ_ONLY')).toBe(false);
+    expect(canReleaseHold(staff, 'SUBSCRIPTION_READ_ONLY')).toBe(false);
+  });
+
+  it('nobody releases a sign-in hold or an unknown reason', () => {
+    expect(canReleaseHold(owner, 'SIGN_IN')).toBe(false);
+    expect(canReleaseHold(payer, 'SOMETHING_ELSE')).toBe(false);
+    expect(canReleaseHold(payer, null)).toBe(false);
+  });
+
+  it('picks the can-act words for the releaser, the shared words otherwise or when there are none', () => {
+    expect(forHoldReleaser(payer, 'SUBSCRIPTION_READ_ONLY', 'mine', 'shared')).toBe('mine');
+    expect(forHoldReleaser(payer, 'SUBSCRIPTION_READ_ONLY', undefined, 'shared')).toBe('shared');
+    expect(forHoldReleaser(staff, 'SUBSCRIPTION_READ_ONLY', 'mine', 'shared')).toBe('shared');
+  });
+});
+
+describe('subscriptionNotice', () => {
+  const PAY = 'subscription.pay';
+  const farm = (status, daysLeft, capabilities = []) => ({ subscription: { status, days_left: daysLeft }, capabilities });
+
+  it('is nothing for ACTIVE, EXEMPT, an unknown status or no subscription', () => {
+    for (const user of [farm('ACTIVE', 20, [PAY]), farm('EXEMPT', null), farm('SOMETHING_NEW', 3), { subscription: null }, null]) {
+      expect(subscriptionNotice(user)).toBeNull();
+    }
+  });
+
+  it('keeps a trial quiet until the backend says TRIAL_PROMINENT_DAYS or fewer are left', () => {
+    expect(TRIAL_PROMINENT_DAYS).toBe(7);
+    expect(subscriptionNotice(farm('TRIAL', 8))).toEqual({ kind: 'trial', daysLeft: 8, prominent: false, canPay: false });
+    expect(subscriptionNotice(farm('TRIAL', 7, [PAY]))).toEqual({ kind: 'trial', daysLeft: 7, prominent: true, canPay: true });
+    expect(subscriptionNotice(farm('TRIAL', 1)).prominent).toBe(true);
+  });
+
+  it('never invents days_left: a missing one stays null and the trial stays quiet', () => {
+    expect(subscriptionNotice(farm('TRIAL', undefined))).toEqual({ kind: 'trial', daysLeft: null, prominent: false, canPay: false });
+  });
+
+  it('reports grace and read-only with who may pay, from subscription.pay only', () => {
+    expect(subscriptionNotice(farm('GRACE', 3, [PAY]))).toEqual({ kind: 'grace', daysLeft: 3, canPay: true });
+    expect(subscriptionNotice(farm('READ_ONLY', 0, [PAY]))).toEqual({ kind: 'read_only', canPay: true });
+    expect(subscriptionNotice({ ...farm('READ_ONLY', 0), role: 'FARMER' })).toEqual({ kind: 'read_only', canPay: false });
+  });
+
+  it('passes NOT_STARTED through to notStartedPrompt', () => {
+    const user = { subscription: { status: 'NOT_STARTED' }, account_flags: { is_farm_owner: true } };
+    expect(subscriptionNotice(user)).toEqual({ kind: 'not_started', prompt: 'verify_phone' });
+  });
+
+  it('canPayForFarm reads the capability, never the role', () => {
+    expect(canPayForFarm({ capabilities: [PAY] })).toBe(true);
+    expect(canPayForFarm({ role: 'FARMER', capabilities: [] })).toBe(false);
+    expect(canPayForFarm({ role: 'FARMER' })).toBe(false);
   });
 });

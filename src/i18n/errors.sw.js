@@ -1,3 +1,4 @@
+import { SIGN_UP } from './signUp';
 /**
  * Kiswahili for failed requests (keys as errors.en.js; anything missing falls back to English).
  * Lines marked REVIEW need checking by a native speaker before release.
@@ -121,8 +122,8 @@ export const errorsCopy = {
   plan: {
     SUBSCRIPTION_READ_ONLY: 'Hili halikuhifadhiwa. Usajili wa shamba lako umeisha, kwa hiyo rekodi zinaweza kutazamwa lakini si kubadilishwa. Rekodi zako ziko salama.', // REVIEW
     SUBSCRIPTION_NOT_STARTED: 'Hili halikuhifadhiwa. Shamba lako linaanza mmiliki atakapothibitisha namba yake ya simu; hadi hapo unaweza kutazama rekodi lakini si kuzibadilisha.', // REVIEW
-    DEMO_READ_ONLY: 'Hili ni shamba la majaribio. Fungua shamba lako bure ili kuhifadhi rekodi zako.', // REVIEW
-    DEMO_FEATURE_UNAVAILABLE: 'Hili halipatikani kwenye shamba la majaribio. Fungua shamba lako bure ili ulitumie.', // REVIEW
+    DEMO_READ_ONLY: `Hili ni shamba la majaribio. ${SIGN_UP.sw.label} ili kuhifadhi rekodi zako.`, // REVIEW
+    DEMO_FEATURE_UNAVAILABLE: `Hili halipatikani kwenye shamba la majaribio. ${SIGN_UP.sw.label} ili ulitumie.`, // REVIEW
   },
 
   offline: {

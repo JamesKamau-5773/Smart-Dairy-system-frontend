@@ -1,3 +1,4 @@
+import { SIGN_UP } from './signUp';
 /** Kiswahili text for the profile page (keys as in account.en.js). */
 export const accountCopy = {
   title: 'Wasifu wangu', // REVIEW
@@ -6,7 +7,7 @@ export const accountCopy = {
   loadFailed: 'Hatukuweza kupakia wasifu wako.', // REVIEW
   retry: 'Jaribu tena', // REVIEW
   memberSince: (date) => `Mwanachama tangu ${date}`, // REVIEW
-  demoNotice: 'Hili ni shamba la majaribio. Fungua akaunti bure ili ubadilishe wasifu au nenosiri.', // REVIEW
+  demoNotice: `Hili ni shamba la majaribio. ${SIGN_UP.sw.label} ili ubadilishe wasifu au nenosiri.`, // REVIEW
 
   namePrompt: {
     title: 'Ongeza jina lako', // REVIEW

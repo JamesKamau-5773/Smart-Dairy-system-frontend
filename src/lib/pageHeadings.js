@@ -28,6 +28,7 @@ export const PAGES_WITH_OWN_HEADING = Object.freeze([
   '/operations/lab',
   '/operations/unit-conversions',
   '/settings/farm',
+  '/settings/subscription',
   // Phase 5a: finance, supply and reports.
   '/finance/buyers',
   '/operations/customers',

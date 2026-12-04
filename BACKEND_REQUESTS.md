@@ -18,7 +18,7 @@ Everything below is open. Suggested order:
    filter, and `verified_count` counts unverified records.
 3. **Errors farmers can act on: BR-017** (per-field reason codes) and **BR-001** (milk edit
    duplicates).
-4. **Plans and access: BR-014, BR-015, BR-020.**
+4. **Plans and access: BR-015, BR-020; receipt upload limits: BR-014 (narrowed).**
 5. **Data the browser still works out for itself:** BR-002, BR-003, BR-004, BR-008, BR-009,
    BR-011, BR-012, BR-013, and the open questions in `docs/contracts/period-totals.md`.
    **Summary strips and the dashboard chart: BR-021, BR-022, BR-023.**
@@ -339,54 +339,37 @@ Add to `GET /api/animals/<id>/milk-history`:
 
 ---
 
-## BR-014 — Plan, limits and demo status on the session (`entitlements`)
+## BR-014 — Receipt upload limits on the session (narrowed)
 
-**Status:** Open · **Raised:** 2026-11-09 (UX audit Phase 5) · **Frontend:** `useEntitlements`, `DemoBanner`, `LockedFeature`, `receiptAttachments.receiptLimits`, `apiErrors.getPlanErrorMessage`
+**Status:** Open (narrowed 2026-12-04, frontend Phase 2) · **Raised:** 2026-11-09 (UX audit Phase 5) · **Backend:** `app/utils/uploads.py:67` (`MAX_RECEIPT_SIZE_BYTES`) · **Frontend:** `lib/receiptAttachments.js` (`receiptLimits`), `components/finance/ReceiptPhotosModal.jsx`
 
-Maziwa Smart has paid plans and a demo account, but the backend sends nothing about either, so
-the app can't show a plan, a limit, a locked feature or a demo marker. The frontend is ready
-and shows nothing until this arrives (it never assumes a plan); the backend enforces access.
+**What Phase 2 covers (no longer requested).** This entry first asked for an `entitlements`
+object: plan, features, limits, usage, upgrade link, demo flag and plan refusals. Backend Phase 2
+and 2b replace all of it except the receipt limits below:
 
-Add `entitlements` to the session returned by login, `GET /api/auth/me` and switch-farm:
+- plan and usage: `session.subscription` (`tier`, `active_cows`, prices, status);
+- features and plan limits: none exist (every tier has every feature, no plan limits), so
+  `features`, `limits.cows`, `limits.staff_accounts`, `PLAN_LIMIT_REACHED` and
+  `FEATURE_NOT_IN_PLAN` are not needed;
+- an ended subscription: `402 SUBSCRIPTION_READ_ONLY` (not `SUBSCRIPTION_EXPIRED`), and write
+  actions leave `capabilities`;
+- upgrade or renew: `subscription.pay` and the app's `/settings/subscription` page (no
+  `upgrade_url`);
+- the demo: `is_demo` on the session and `403 DEMO_READ_ONLY`.
+
+**What remains.** The receipt photo limits are upload limits, not plan limits. The backend
+hard-codes the size (`MAX_RECEIPT_SIZE_BYTES = 4 MB`, `app/utils/uploads.py:67`) and sends
+neither number, so the app cannot tell the farmer the limit before an upload is refused.
+
+**Request:** send them on the session (login, `GET /api/auth/me`, switch farm), e.g.
 
 ```json
-{
-  "entitlements": {
-    "plan": { "id": "starter", "name": "Starter" },
-    "is_demo": false,
-    "features": ["dashboard", "production", "tasks", "herd", "breeding", "medical", "feeding", "feed", "customers", "finance", "inventory", "reports", "safety", "staff", "payroll"],
-    "limits": {
-      "cows": 50,
-      "staff_accounts": 3,
-      "receipt_upload_max_bytes": 4194304,
-      "receipts_per_entry": 5
-    },
-    "usage": { "cows": 42, "staff_accounts": 2 },
-    "upgrade_url": "https://maziwasmart.co.ke/plans"
-  }
-}
+{ "upload_limits": { "receipt_max_bytes": 4194304, "receipts_per_entry": 5 } }
 ```
 
-- `features`: every area the plan includes, using the **same keys as `page_access`** (`dashboard`,
-  `production`, `tasks`, `herd`, `breeding`, `medical`, `feeding`, `feed`, `customers`, `finance`,
-  `inventory`, `reports`, `safety`, `staff`, `payroll`, `member_admin`). A key missing from the
-  list means that area is locked: the app shows an "isn't in your plan" card on its pages
-  (`PageAccessGate` in `DashboardLayout.jsx`, list in `pageRoutes.js`). Send the full list, not
-  just the extras: an empty list locks every area. Omit `features` entirely if unknown.
-  Which plans include which areas is the backend's decision; the frontend holds no such table.
-- `limits` / `usage`: numbers, or `null` for unlimited / unknown.
-- `upgrade_url`: https only; when absent the app shows the support phone number instead.
-- `is_demo: true` for the shared demo account. The backend must refuse changes that would alter
-  or delete shared demo data.
-
-Refusals, with these codes (the app shows a clear message for each; `apiErrors.js`):
-
-| Status | Code | Body extras | When |
-|---|---|---|---|
-| 402 | `PLAN_LIMIT_REACHED` | `limit`, `resource` (e.g. `50`, `"cows"`) | Creating beyond a plan limit. |
-| 402 | `FEATURE_NOT_IN_PLAN` | `feature` | Using a feature the plan lacks. |
-| 402 | `SUBSCRIPTION_EXPIRED` | — | Writes after the subscription ended (reads still allowed). |
-| 403 | `DEMO_READ_ONLY` | — | Destructive or shared-data changes on the demo account. |
+`receipts_per_entry` only if the backend enforces a count (it does not today; `null` then).
+`receiptLimits` in `lib/receiptAttachments.js` reads them; the rest of the frontend's
+`entitlements` plumbing can then be removed.
 
 ---
 
@@ -474,8 +457,6 @@ Reason codes the app already words (`i18n/errors.*.js` `fieldReasons`): `require
 `too_long`, `too_short`, `too_large`, `too_small`, `must_be_positive`, `in_future`, `duplicate`,
 `not_found`. New codes are fine; tell us so we can word them. `error` stays for logs and older clients.
 
-Also: `PLAN_LIMIT_REACHED` (BR-014) sends `resource` as an English word ("cows"); a resource
-**code** with the app supplying the words would let Kiswahili readers see it translated.
 
 ---
 
@@ -1264,6 +1245,29 @@ the trial grant), on `GET /api/auth/me` and every answer that starts a session.
 **Until it is sent:** everyone sees "Ask the farm owner to verify their phone number", and the
 existing phone banner stays visible, so an unverified owner is still asked to verify. Nothing is
 guessed from the role.
+
+## BR-046 — The billed animal count must use the herd-register rule
+
+**Status:** Open · **Raised:** 2026-12-04 (frontend Phase 2) · **Backend:** `app/services/subscription_service.py` (`active_cows`) · **Frontend:** `pages/settings/SubscriptionSettings.jsx` ("Animals counted", shown as sent)
+
+The tier, and so the price, is set by the animals on the farm's register, calves included
+(`subscription.active_cows`). The backend counts every cow record that is not archived:
+
+- `app/services/subscription_service.py:210-213`: `Cow.query.filter_by(tenant_id=tenant_id,
+  is_active=True).count()`, used for the tier at lines 239 and 281.
+- The herd register's own rule is `Cow.in_herd` (`app/models/livestock.py:102-114`): active
+  **and** status neither `Sold` nor `Died`.
+- Only deleting an animal archives it (`app/api/operations.py:917`, `DELETE /api/animals/<id>`
+  sets `is_active = False`). Recording an animal as sold or dead changes its `status` and leaves
+  `is_active` true.
+
+So a farm with animals marked sold or dead, but not deleted, is counted and can be billed a higher
+tier than its herd. Calves are counted correctly (they are cow records with status `Calf`).
+
+**Request:** count with the `in_herd` rule (`Cow.query.filter(Cow.tenant_id == tenant_id,
+Cow.in_herd).count()`) wherever `active_cows` sets the tier, and say so in
+`docs/contracts/frontend-impact-phase-2.md` S1 (`active_cows`: animals on the register, calves
+included, sold and dead animals never). No field changes; the frontend only shows the number.
 
 ## BR-047 — Verify answer: who verified, and the cow-day's status
 
