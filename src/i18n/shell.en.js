@@ -1,6 +1,7 @@
 // The raw English labels: this file is the English source, so it must not follow the language.
 import { labelsCopy as LABELS } from './labels.en';
 import { SIGN_UP } from './signUp';
+import { plural } from './locale';
 
 /**
  * Text for the signed-in app shell: header, menu, bottom navigation, connection banner and the
@@ -218,5 +219,11 @@ export const shellCopy = {
       payroll: 'Payroll',
       member_admin: 'Member onboarding',
     },
+  },
+
+  // The app shell's banner stack on phones: the most serious notice shows, the rest fold into a line.
+  bannerStack: {
+    more: (count) => plural(count, { one: '{n} more notice', other: '{n} more notices' }),
+    hide: 'Hide notices',
   },
 };

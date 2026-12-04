@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext';
 import AlertBanner from '../ui/AlertBanner';
-import { SUBSCRIPTION_PAGE_PATH, subscriptionNotice } from '../../lib/subscription';
+import { SUBSCRIPTION_PAGE_PATH } from '../../lib/subscription';
+import { useSubscriptionBannerNotice } from '../../hooks/useSubscriptionBannerNotice';
 import { shellCopy } from '../../i18n/shell';
 
 const { subscription: copy } = shellCopy;
@@ -28,21 +28,21 @@ const BANNERS = {
 };
 
 /**
- * The farm's subscription state on every app page, as the backend reports it in the session
- * (lib/subscription.js decides what applies; this only renders it). Not dismissible: each state
- * lasts exactly as long as the backend reports it. Nothing for ACTIVE, EXEMPT or no subscription.
+ * The farm's subscription state, as the backend reports it in the session (the notice comes from
+ * useSubscriptionBannerNotice; this only renders it). Not dismissible: each state lasts exactly as
+ * long as the backend reports it. `compact` is the banner stack's phone layout.
  */
-export default function SubscriptionBanner() {
-  const { currentUser } = useAuth();
+export function SubscriptionBannerView({ notice, compact = false }) {
   const navigate = useNavigate();
-  const notice = subscriptionNotice(currentUser);
   const toBanner = notice && BANNERS[notice.kind];
   if (!toBanner) return null;
 
   const go = (label, path) => ({ label, onClick: () => navigate(path) });
-  return (
-    <div className="px-4 pt-4 sm:px-6 md:px-8">
-      <AlertBanner {...toBanner(notice, go)} />
-    </div>
-  );
+  const banner = toBanner(notice, go);
+  return <AlertBanner {...banner} compact={compact || banner.compact} />;
+}
+
+/** The subscription banner on its own (the app shell places it through ShellBannerStack). */
+export default function SubscriptionBanner(props) {
+  return <SubscriptionBannerView notice={useSubscriptionBannerNotice()} {...props} />;
 }

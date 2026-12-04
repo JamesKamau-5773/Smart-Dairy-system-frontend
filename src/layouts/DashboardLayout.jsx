@@ -3,10 +3,7 @@ import Sidebar from './Sidebar';
 import Header from './Header';
 import MobileBottomNav from './MobileBottomNav';
 import DebugBar from './DebugBar';
-import OfflineBanner from '../components/ui/OfflineBanner';
-import PhoneVerificationBanner from '../components/auth/PhoneVerificationBanner';
-import DemoBanner from '../components/plan/DemoBanner';
-import SubscriptionBanner from '../components/plan/SubscriptionBanner';
+import ShellBannerStack from './ShellBannerStack';
 import DemoRefusalNotice from '../components/plan/DemoRefusalNotice';
 import ErrorBoundary from '../components/errors/ErrorBoundary';
 import SessionExpiredSheet from '../components/ui/SessionExpiredSheet';
@@ -81,10 +78,7 @@ export default function DashboardLayout({ children = null }) {
       <main className={`relative z-10 flex h-dvh min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:pl-60 xl:pl-64 ${isDevelopment ? 'pb-40 md:pb-16' : 'pb-24 md:pb-0'}`}>
         
         <Header onMenuClick={() => setMobileMenuOpen((open) => !open)} />
-        <DemoBanner />
-        <SubscriptionBanner />
-        <OfflineBanner />
-        <PhoneVerificationBanner />
+        <ShellBannerStack />
         
         {/* Page Content Injection - responsive padding */}
         <div ref={pageContentRef} className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-4 sm:p-6 md:p-8">

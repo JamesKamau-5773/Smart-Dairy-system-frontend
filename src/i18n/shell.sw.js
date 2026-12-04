@@ -1,4 +1,5 @@
 import { SIGN_UP } from './signUp';
+import { plural } from './locale';
 /**
  * Kiswahili for the app shell. Same keys as shell.en.js; anything missing falls back to English.
  * Lines marked REVIEW need checking by a native speaker before release.
@@ -212,5 +213,12 @@ export const shellCopy = {
       payroll: 'Mishahara',
       member_admin: 'Kusajili wanachama',
     },
+  },
+
+  // The app shell's banner stack on phones: the most serious notice shows, the rest fold into a line.
+  bannerStack: {
+    // REVIEW: "arifa" is the same in the singular and the plural, so both forms read alike.
+    more: (count) => plural(count, { one: 'Arifa {n} zaidi', other: 'Arifa {n} zaidi' }),
+    hide: 'Ficha arifa', // REVIEW
   },
 };
