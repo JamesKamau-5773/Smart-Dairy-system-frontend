@@ -1248,7 +1248,7 @@ guessed from the role.
 
 ## BR-046 — The billed animal count must use the herd-register rule
 
-**Status:** Open · **Raised:** 2026-12-04 (frontend Phase 2) · **Backend:** `app/services/subscription_service.py` (`active_cows`) · **Frontend:** `pages/settings/SubscriptionSettings.jsx` ("Animals counted", shown as sent)
+**Status:** Done (backend 79e9cc5, 2026-12-04: the billing count is the herd register; the frontend already shows `active_cows` as sent, nothing to drop) · **Raised:** 2026-12-04 (frontend Phase 2) · **Backend:** `app/services/subscription_service.py` (`active_cows`) · **Frontend:** `pages/settings/SubscriptionSettings.jsx` ("Animals counted", shown as sent)
 
 The tier, and so the price, is set by the animals on the farm's register, calves included
 (`subscription.active_cows`). The backend counts every cow record that is not archived:
@@ -1332,3 +1332,39 @@ screen.
 **Until it is sent:** the frontend reads the same pages as today. Whether it should load only the
 visible window (newest month first, older months on demand, with the group totals giving every
 header) is a separate frontend decision.
+
+## BR-055 — Whether M-Pesa payment is available, before the tap
+
+**Status:** Open · **Raised:** 2026-12-04 (frontend Phase 4) · **Backend:** `POST /api/subscription/payments` (checks `settings.credentials()` first), session `subscription` (`frontend-impact-phase-4.md` P1) · **Frontend:** `hooks/useSubscriptionPayment.js` (`notConfigured`, `TODO(BR-055)`), `pages/settings/SubscriptionSettings.jsx`
+
+The subscription page shows "Pay with M-Pesa" to whoever has `subscription.pay`. Only a tap on
+Pay finds out that M-Pesa is not set up on the server (`503 MPESA_NOT_CONFIGURED`). The page then
+swaps the form for the manual "How to pay" instructions. Until that tap, the payer is offered a
+form that cannot work, and the manual instructions are hidden.
+
+**Request:** `subscription.mpesa_available` (boolean) on the session's `subscription`
+(`GET /api/auth/me` and every answer that starts a session): true when
+`POST /api/subscription/payments` would try M-Pesa, false when it would answer
+`MPESA_NOT_CONFIGURED`.
+
+**Until it is sent:** the form shows, and the first tap's `503` brings the manual instructions.
+Nothing is sent to M-Pesa and nothing is charged. When the field arrives, the page picks the form
+or the instructions from it, and the `503` handling stays as a fallback.
+
+## BR-056 — The payment still waiting, after a reload
+
+**Status:** Open · **Raised:** 2026-12-04 (frontend Phase 4) · **Backend:** session `subscription`, `GET /api/subscription/payments/<id>` (P4) · **Frontend:** `hooks/useSubscriptionPayment.js` (`paymentId`, `TODO(BR-056)`)
+
+The page follows a payment by its id, which it holds in memory only. It does not store the id or
+the phone in the browser. After a reload, or on another device, the page cannot find a payment
+that is still PENDING. It shows the form, and only a tap reveals the pending payment
+(`409 SUBSCRIPTION_PAYMENT_PENDING` with `details.payment_id`). The page then follows that
+payment. Meanwhile the payer is offered Pay while their phone may still show the first prompt.
+
+**Request:** `subscription.pending_payment_id` (integer or null) on the session's `subscription`:
+the farm's payment that is PENDING now, the same one the `409` would name; null when there is
+none.
+
+**Until it is sent:** after a reload the form shows, and a tap follows the pending payment
+through the `409` without starting another. When the field arrives, the page opens on "waiting"
+for that payment.

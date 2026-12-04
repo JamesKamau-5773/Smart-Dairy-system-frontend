@@ -40,9 +40,11 @@ export function useSubscriptionPayment() {
   const { currentUser, refreshUser } = useAuth();
   const queryClient = useQueryClient();
   const tenantId = currentUser?.tenant_id ?? null;
+  // TODO(BR-056): in memory only, so a reload loses a PENDING payment until a tap's 409 names it.
   const [paymentId, setPaymentId] = useState(null);
   const [waitingSince, setWaitingSince] = useState(null);
   const [stoppedPolling, setStoppedPolling] = useState(false);
+  // TODO(BR-055): known only after a tap; the session will say so before it.
   const [notConfigured, setNotConfigured] = useState(false);
   const sending = useRef(false);
   const refreshedFor = useRef(null);
