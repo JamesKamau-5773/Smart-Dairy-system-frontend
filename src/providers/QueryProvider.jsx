@@ -5,7 +5,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useAuth } from '../contexts/AuthContext';
-import offlineQueue from '../lib/offlineQueue';
+import offlineQueue, { QUEUE_ANSWERED_EVENT } from '../lib/offlineQueue';
 import { DATA_SAVER_EVENT, DATA_SAVER_STALE_TIME_MS, NORMAL_STALE_TIME_MS, isDataSaverEnabled } from '../lib/dataSaver';
 
 const OFFLINE_RETRY_INTERVAL_MS = 30 * 1000;
@@ -38,6 +38,10 @@ export const QUERY_KEYS = {
   LEDGER_SUMMARY: (tenantId, farmId) => [tenantId, farmId, 'ledger_summary'],
   LEDGER_GROUP_TOTALS: (tenantId, farmId) => [tenantId, farmId, 'ledger_group_totals'],
   YIELD_ROWS: (tenantId, farmId) => ['production-yield-rows', tenantId, farmId],
+  // Under YIELD_ROWS, so a save refetches them: the cow-day lists (one entry per params) and the
+  // status counts (the yield list's `summary`).
+  YIELD_DAILY: (tenantId, farmId) => ['production-yield-rows', tenantId, farmId, 'daily'],
+  YIELD_TOTALS: (tenantId, farmId) => ['production-yield-rows', tenantId, farmId, 'totals'],
   PRODUCTION_PERIOD_SUMMARY: (tenantId, farmId) => [tenantId, farmId, 'production_period_summary'],
   PRODUCTION_GROUP_TOTALS: (tenantId, farmId) => [tenantId, farmId, 'production_group_totals'],
 };
@@ -91,16 +95,21 @@ export function QueryProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    // The one refresh after queued changes: whatever started the flush, once the server answered
+    // them, lists are read again. Saved ones appear as real rows; a held or refused one no longer
+    // shows as done (e.g. a verify shown ahead of its answer goes back to the server's status).
+    const onAnswered = () => { queryClient.invalidateQueries(); };
+    window.addEventListener(QUEUE_ANSWERED_EVENT, onAnswered);
+    return () => window.removeEventListener(QUEUE_ANSWERED_EVENT, onAnswered);
+  }, []);
+
+  useEffect(() => {
     // Flush any queued offline writes when back online
     if (typeof indexedDB === 'undefined') return; // test env or old browser — skip
 
     const onOnline = () => {
-      offlineQueue.flush()
-        .then((result) => {
-          // Saved-offline changes are now on the server; refresh lists so they appear as real rows.
-          if (result?.synced > 0) queryClient.invalidateQueries();
-        })
-        .catch((e) => console.warn('offlineQueue flush failed', e));
+      // Lists are refreshed by the queue's answered event (below), as for every other flush.
+      offlineQueue.flush().catch((e) => console.warn('offlineQueue flush failed', e));
     };
 
     // Entries that failed while online back off (offlineQueue retryDelay); without a timer they

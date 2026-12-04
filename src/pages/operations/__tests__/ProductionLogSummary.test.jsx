@@ -12,6 +12,8 @@ globalThis.CSS ??= { escape: (value) => value };
 Element.prototype.scrollIntoView ??= () => {};
 
 const api = vi.hoisted(() => ({ listDailyYield: vi.fn(), getPeriodSummary: vi.fn(), getGroupTotals: vi.fn(), yieldTotals: vi.fn(), listMilkDispositionsWithTotals: vi.fn(), verifyYield: vi.fn(), deleteYield: vi.fn() }));
+const toast = vi.hoisted(() => Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }));
+vi.mock('react-hot-toast', () => ({ default: toast }));
 // The farm milks Morning and Evening (the session's milking_sessions, BR-034).
 const auth = vi.hoisted(() => ({ currentUser: { id: 1, role: 'FARMER', milking_sessions: ['Morning', 'Evening'], capabilities: [] } }));
 
@@ -465,5 +467,129 @@ describe('Production Log: one row per cow per day (BR-034)', () => {
   it('still reads an older one-day link (?date=)', async () => {
     renderLog('/operations/yield?date=2026-11-10');
     await waitFor(() => expect(api.listDailyYield).toHaveBeenCalledWith({ date_from: '2026-11-10', date_to: '2026-11-10' }));
+  });
+});
+
+describe('Production Log: Verify', () => {
+  const recordedDay = () => cowDay('Joyce', '2026-11-15', {
+    Morning: record('y0', 'Morning', { status: 'RECORDED' }),
+    Evening: record('y1', 'Evening'),
+  }, { status: 'RECORDED' });
+  const verifiedAt = '2026-11-15T05:00:00+00:00';
+  const verifiedDay = () => cowDay('Joyce', '2026-11-15', {
+    Morning: record('y0', 'Morning', { verified_by: 9, verified_at: verifiedAt }),
+    Evening: record('y1', 'Evening'),
+  });
+
+  beforeEach(() => {
+    auth.currentUser = { ...auth.currentUser, capabilities: ['production.yield.verify'] };
+    api.listDailyYield.mockImplementation((params) => Promise.resolve(list(params.date_from === '2026-11-15' ? [verifiedDay()] : [recordedDay()])));
+  });
+
+  it('shows the session Verified on tap, busy until the server answers, then the server’s time and day; reads only the day and the counts again', async () => {
+    let answer;
+    api.verifyYield.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    renderLog();
+    const card = await within(phoneList()).findByRole('button', { name: /^Joyce Joyce, / });
+    fireEvent.click(card);
+    const sheet = await screen.findByRole('dialog', { name: 'Joyce · Joyce' });
+    const morning = within(sheet).getByRole('region', { name: 'Morning · 06:10' });
+    expect(termsOf(morning)).toContainEqual(['Status', 'Pending']);
+
+    fireEvent.click(within(morning).getByRole('button', { name: 'Verify Morning' }));
+
+    // At once: the session reads Verified, its Verify is gone and the cow-day is busy.
+    await waitFor(() => expect(termsOf(morning)).toContainEqual(['Status', 'Verified']));
+    expect(within(morning).queryByRole('button', { name: 'Verify Morning' })).toBeNull();
+    expect(card.getAttribute('aria-busy')).toBe('true');
+    // No time is shown before the server sends it.
+    expect(termsOf(morning).map(([term]) => term)).not.toContain('Verified');
+
+    await act(async () => { answer({ ...verifiedDay().sessions.Morning, bucket: { day: '2026-11-15' } }); });
+
+    await waitFor(() => expect(card.getAttribute('aria-busy')).toBeNull());
+    expect(termsOf(morning)).toContainEqual(['Verified', 'Sun 15 Nov 2026 · 08:00']);
+    // One click: verify, the day's cow-days and the counts. The litres totals don't change.
+    expect(api.verifyYield).toHaveBeenCalledTimes(1);
+    expect(api.listDailyYield.mock.calls).toEqual([[yearParams], [{ date_from: '2026-11-15', date_to: '2026-11-15' }]]);
+    expect(api.yieldTotals).toHaveBeenCalledTimes(2);
+    expect(api.getGroupTotals).toHaveBeenCalledTimes(1);
+    expect(api.getPeriodSummary).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks the table row busy and turns its menu off while verifying, then shows the server’s day status and verified time', async () => {
+    let answer;
+    api.verifyYield.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    renderLog();
+    const table = await screen.findByRole('table');
+    const cells = await cellsOf(table, 'Joyce');
+    const menu = within(cells[cells.length - 1]).getByRole('button', { name: 'Milk actions for Joyce · Joyce' });
+    fireEvent.click(menu);
+    await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: 'Verify Morning' })); });
+
+    const row = await rowOf(table, 'Joyce');
+    expect(row.getAttribute('aria-busy')).toBe('true');
+    expect(menu.disabled).toBe(true);
+
+    await act(async () => { answer({ ...verifiedDay().sessions.Morning, bucket: { day: '2026-11-15' } }); });
+    await waitFor(() => expect(row.getAttribute('aria-busy')).toBeNull());
+    expect(menu.disabled).toBe(false);
+    expect(within(row).getByText('Verified')).toBeTruthy();
+    expect(termsOf(await openDetails(table, 'Joyce'))).toContainEqual(['Morning: verified', 'Sun 15 Nov 2026 · 08:00']);
+  });
+
+  it('puts the session back with the usual message when verifying fails', async () => {
+    const refusal = Object.assign(new Error('boom'), { response: { status: 409, data: {} } });
+    api.verifyYield.mockRejectedValue(refusal);
+    renderLog();
+    fireEvent.click(await within(phoneList()).findByRole('button', { name: /^Joyce Joyce, / }));
+    const morning = within(await screen.findByRole('dialog', { name: 'Joyce · Joyce' })).getByRole('region', { name: 'Morning · 06:10' });
+
+    fireEvent.click(within(morning).getByRole('button', { name: 'Verify Morning' }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Couldn’t verify this milk record. Try again.'));
+    expect(refusal.response.status).toBe(409);
+    expect(termsOf(morning)).toContainEqual(['Status', 'Pending']);
+    expect(within(morning).getByRole('button', { name: 'Verify Morning' })).toBeTruthy();
+    expect(api.listDailyYield).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens with one request per endpoint and range', async () => {
+    renderLog();
+    await within(phoneList()).findByRole('button', { name: /^Joyce Joyce, / });
+    await waitFor(() => expect(api.getPeriodSummary).toHaveBeenCalled());
+
+    expect(api.listDailyYield.mock.calls).toEqual([[yearParams]]);
+    expect(api.yieldTotals.mock.calls).toEqual([[yearParams]]);
+    expect(api.getGroupTotals.mock.calls).toEqual([[{ ...yearParams, levels: 'year,month,day' }]]);
+    expect(api.getPeriodSummary.mock.calls).toEqual([[{ ...yearParams, period: 'year', anchor: '2026-01-01' }]]);
+    expect(api.listMilkDispositionsWithTotals).toHaveBeenCalledTimes(1);
+    expect(api.verifyYield).not.toHaveBeenCalled();
+  });
+
+  it('reads the day once for two cows verified together on that day', async () => {
+    const sofiaDay = () => cowDay('Sofia', '2026-11-15', { Evening: record('y2', 'Evening', { status: 'RECORDED' }) }, { status: 'RECORDED' });
+    api.listDailyYield.mockImplementation((params) => Promise.resolve(list(params.date_from === '2026-11-15' ? [verifiedDay(), sofiaDay()] : [recordedDay(), sofiaDay()])));
+    const answers = {};
+    api.verifyYield.mockImplementation((id) => new Promise((resolve) => { answers[id] = resolve; }));
+    renderLog();
+    const table = await screen.findByRole('table');
+    const verifyFrom = async (cow, item) => {
+      const cells = await cellsOf(table, cow);
+      fireEvent.click(within(cells[cells.length - 1]).getByRole('button', { name: `Milk actions for ${cow} · ${cow}` }));
+      await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: item })); });
+    };
+
+    await verifyFrom('Joyce', 'Verify Morning');
+    await verifyFrom('Sofia', 'Verify Evening');
+    await act(async () => { answers.y0({ ...verifiedDay().sessions.Morning, bucket: { day: '2026-11-15' } }); });
+    await act(async () => { answers.y2({ ...sofiaDay().sessions.Evening, status: 'VERIFIED', bucket: { day: '2026-11-15' } }); });
+
+    await waitFor(() => expect((document.querySelectorAll('tr[aria-busy]')).length).toBe(0));
+    expect(api.verifyYield).toHaveBeenCalledTimes(2);
+    expect(api.listDailyYield.mock.calls).toEqual([[yearParams], [{ date_from: '2026-11-15', date_to: '2026-11-15' }]]);
+    expect(api.yieldTotals).toHaveBeenCalledTimes(2);
+    expect(api.getGroupTotals).toHaveBeenCalledTimes(1);
+    expect(api.getPeriodSummary).toHaveBeenCalledTimes(1);
   });
 });

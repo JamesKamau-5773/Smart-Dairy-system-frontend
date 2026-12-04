@@ -88,8 +88,14 @@ export function normalizeYieldRow(row) {
     // Null until sent: the page shows the recorder, and no "Recorded at" line.
     recordedByIsMilker: booleanOrNull(row?.recorded_by_is_milker),
     recordedAt: row?.recorded_at ?? null,
+    // When it was verified, from the server only (never set on this phone); null until then.
+    // TODO(BR-047): who verified it, once the backend sends `verified_by_name`.
+    verifiedAt: row?.verified_at ?? null,
   };
 }
+
+/** A cow-day's key in /production/yield/daily: the backend's `key`, else its day and cow. */
+export const dailyRowKey = (item) => item?.key ?? `${item?.day}|${item?.cow_id}`;
 
 /**
  * One cow's farm day from GET /production/yield/daily (BR-034), mapped for display. Each session
@@ -104,7 +110,7 @@ export function normalizeDailyYieldRow(item) {
     entry ? { ...normalizeYieldRow({ ...entry, session: entry.session ?? name }), recordCount: Number(entry.record_count) || 1 } : null,
   ]));
   return {
-    id: item?.key ?? `${item?.day}|${item?.cow_id}`,
+    id: dailyRowKey(item),
     day: item?.day ?? item?.bucket?.day ?? null,
     bucket: item?.bucket ?? null,
     cowId: item?.cow_tag ?? '',

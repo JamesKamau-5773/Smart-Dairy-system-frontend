@@ -26,8 +26,9 @@ import { VISIBLE_FROM, cellClass, collapsibleColumns, widestVisibleFrom } from '
  * toggleLabel:      the button's accessible name, e.g. "More details for Joyce · 002"
  * className:        classes for the record's <tr>
  * detailsClassName: classes for the details cell (e.g. to line it up with a column)
+ * busy:             true while the record is being saved (aria-busy on its <tr>)
  */
-export default function ExpandableRow({ columns, details = [], row, toggleColumnId, toggleLabel, className = '', detailsClassName = '' }) {
+export default function ExpandableRow({ columns, details = [], row, toggleColumnId, toggleLabel, className = '', detailsClassName = '', busy = false }) {
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const folded = collapsibleColumns(columns);
@@ -61,7 +62,7 @@ export default function ExpandableRow({ columns, details = [], row, toggleColumn
 
   return (
     <>
-      <tr className={className}>
+      <tr className={className} aria-busy={busy || undefined}>
         {columns.map((column) => (
           <td key={column.id} className={cellClass(column, column.cellClassName)}>
             {column.id === toggleColumnId ? toggle : column.render?.(row)}

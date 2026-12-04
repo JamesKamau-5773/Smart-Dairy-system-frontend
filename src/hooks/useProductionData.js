@@ -21,7 +21,7 @@ export function useProductionData({ filters, range }) {
   // Under the rows' key (a save refetches it), marked `daily`: a milk list cached by an older
   // version under the plain key is never read as days.
   const rowsQuery = useQuery({
-    queryKey: [...QUERY_KEYS.YIELD_ROWS(tenantId, farmId), 'daily', tableParams],
+    queryKey: [...QUERY_KEYS.YIELD_DAILY(tenantId, farmId), tableParams],
     queryFn: () => productionApi.listDailyYield(tableParams),
     placeholderData: keepPreviousData,
   });
@@ -29,7 +29,7 @@ export function useProductionData({ filters, range }) {
   // Record and status counts from the yield list's `summary` (verified, pending, flagged…).
   // Under the rows' key, so saving a record refetches them too.
   const totalsQuery = useQuery({
-    queryKey: [...QUERY_KEYS.YIELD_ROWS(tenantId, farmId), 'totals', tableParams],
+    queryKey: [...QUERY_KEYS.YIELD_TOTALS(tenantId, farmId), tableParams],
     queryFn: () => productionApi.yieldTotals(tableParams),
     placeholderData: keepPreviousData,
   });
