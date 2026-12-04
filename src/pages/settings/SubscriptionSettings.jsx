@@ -7,6 +7,14 @@ import { farmCalendarDate } from '../../lib/localDate';
 import { formatCount, formatKES } from '../../lib/numberFormat';
 import { paymentInstructions, paymentReference } from '../../lib/manualPayment';
 import AlertBanner from '../../components/ui/AlertBanner';
+import PayForm from '../../components/subscription/PayForm';
+import PaymentStatus from '../../components/subscription/PaymentStatus';
+import ManualPayment from '../../components/subscription/ManualPayment';
+import FarmCode from '../../components/subscription/FarmCode';
+import { PAY_PHASE, useSubscriptionPayment } from '../../hooks/useSubscriptionPayment';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { canPayForFarm } from '../../lib/subscription';
+import { defaultPayPlan, planPrices, prefillPayerPhone } from '../../lib/subscriptionPayment';
 
 // A backend instant shown as the farm day it falls on; null when the backend sent none.
 const farmDay = (instant) => formatDate(farmCalendarDate(instant), null);
@@ -36,7 +44,8 @@ function planRows(subscription) {
 /**
  * The farm's subscription and how to pay (/settings/subscription, `subscription.pay`; the route
  * checks it). Display only: every value is the session's `subscription` as the backend sent it,
- * read again from /me when the page opens. Payments are recorded by hand until Phase 4.
+ * read again from /me when the page opens. Whoever may pay pays by M-Pesa (useSubscriptionPayment);
+ * the manual instructions are the fallback when M-Pesa is not set up.
  */
 export default function SubscriptionSettings() {
   const { currentUser, refreshUser } = useAuth();
@@ -49,6 +58,11 @@ export default function SubscriptionSettings() {
   const subscription = currentUser?.subscription;
   const reference = paymentReference(currentUser);
   const instructions = paymentInstructions(getLocale());
+  const online = useOnlineStatus();
+  const payment = useSubscriptionPayment();
+  // M-Pesa for whoever may pay; the manual instructions otherwise, or once the backend says
+  // M-Pesa is not set up (MPESA_NOT_CONFIGURED).
+  const payByMpesa = Boolean(subscription?.status) && canPayForFarm(currentUser) && !payment.notConfigured;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pb-12 pt-6 sm:px-6">
@@ -76,18 +90,37 @@ export default function SubscriptionSettings() {
         </section>
       )}
 
-      {/* TODO(Phase 4): automatic M-Pesa payment replaces this section. */}
       <section aria-labelledby="subscription-pay" className="rounded-card border border-ink/10 bg-card p-5">
-        <h2 id="subscription-pay" className="m-0 text-section-title text-ink">{copy.pay.title}</h2>
-        <p className="mt-3 whitespace-pre-line text-body text-ink">{instructions ?? copy.pay.instructionsPending}</p>
-        {reference && (
-          <div className="mt-4">
-            <p className="m-0 text-field-label text-ink-muted">{copy.pay.reference}</p>
-            <p className="m-0 mt-1 text-body-strong text-ink">{reference}</p>
-            <p className="m-0 mt-1 text-meta text-ink-muted">{copy.pay.referenceHint}</p>
-          </div>
+        <h2 id="subscription-pay" className="m-0 text-section-title text-ink">{payByMpesa ? copy.mpesa.title : copy.pay.title}</h2>
+        {payment.notConfiguredMessage && <AlertBanner type="info" compact message={payment.notConfiguredMessage} className="mt-3" />}
+        {payByMpesa ? (
+          <>
+            {payment.phase === PAY_PHASE.FORM ? (
+              <PayForm
+                prices={planPrices(subscription)}
+                defaultPlan={defaultPayPlan(subscription)}
+                defaultPhone={prefillPayerPhone(currentUser)}
+                onPay={payment.pay}
+                busy={payment.busy}
+                online={online}
+                fieldErrors={payment.fieldErrors}
+                errorMessage={payment.errorMessage}
+              />
+            ) : (
+              <PaymentStatus
+                phase={payment.phase}
+                payment={payment.payment}
+                paidUntil={payment.sessionUpdated ? farmDay(subscription.period_ends_at) : null}
+                onCheckAgain={payment.checkAgain}
+                checking={payment.checking}
+                onTryAgain={payment.tryAgain}
+              />
+            )}
+            <FarmCode code={reference} />
+          </>
+        ) : (
+          <ManualPayment instructions={instructions} farmCode={reference} />
         )}
-        <p className="mt-4 text-meta text-ink-muted">{copy.pay.recordedByHand}</p>
       </section>
     </div>
   );

@@ -1,6 +1,6 @@
-// How a farm pays for its subscription until the app takes payments itself. One place for the
-// manual instructions and the reference a payment is recorded against.
-// TODO(Phase 4): automatic M-Pesa payments replace the manual instructions.
+// How a farm pays by hand: the fallback when the backend answers MPESA_NOT_CONFIGURED, or for
+// someone who may not pay in the app. One place for the manual instructions and the reference a
+// payment is recorded against.
 
 export const MANUAL_PAYMENT = Object.freeze({
   // TODO(Mau): M-Pesa instructions, in English and Kiswahili. Never put a number, till or

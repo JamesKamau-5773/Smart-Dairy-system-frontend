@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import SubscriptionSettings from '../SubscriptionSettings';
 import { setFarmTimeZone } from '../../../lib/localDate';
@@ -24,9 +25,13 @@ const subscription = (overrides = {}) => ({
   credit_balance_kes: 0,
   ...overrides,
 });
-const renderPage = (sub = subscription()) => {
-  auth.currentUser = { id: 1, tenant_id: 'tenant_12', capabilities: ['subscription.pay'], subscription: sub };
-  return render(<SubscriptionSettings />);
+const renderPage = (sub = subscription(), capabilities = ['subscription.pay']) => {
+  auth.currentUser = { id: 1, tenant_id: 'tenant_12', capabilities, subscription: sub };
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}>
+      <SubscriptionSettings />
+    </QueryClientProvider>,
+  );
 };
 const row = (label) => screen.getByText(label).closest('div');
 
@@ -71,8 +76,9 @@ describe('Subscription page', () => {
     expect(screen.queryByText('Founding farm price')).toBeNull();
   });
 
-  it('says how to pay with the backend’s farm code, never the tenant id, and never invents a number or till', () => {
-    renderPage();
+  it('without subscription.pay: the manual instructions with the farm code, never the tenant id, and no invented number or till', () => {
+    renderPage(subscription(), []);
+    expect(screen.queryByRole('button', { name: /^Pay / })).toBeNull();
     const pay = screen.getByRole('region', { name: 'How to pay' });
     expect(within(pay).getByText('Payment details will be shown here.')).toBeTruthy();
     expect(within(pay).getByText('Farm code')).toBeTruthy();
@@ -82,7 +88,7 @@ describe('Subscription page', () => {
   });
 
   it('shows no farm code when the backend sent none', () => {
-    renderPage(subscription({ farm_code: null }));
+    renderPage(subscription({ farm_code: null }), []);
     expect(screen.queryByText('Farm code')).toBeNull();
   });
 
