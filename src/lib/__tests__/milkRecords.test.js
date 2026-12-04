@@ -69,6 +69,12 @@ describe('normalizeDailyYieldRow: a slim session entry (BR-048)', () => {
     expect(morning).toMatchObject({ id: 9812, session: 'Morning', cowId: 'SF-009', cowName: 'Upendo', animalRefId: 'SF-009', date: '2026-12-04', day: '2026-12-04', milkerId: 3, recordedById: 4, amount: '6.0' });
   });
 
+  it('takes who verified it from the server’s name only, null when it sends none (BR-047)', () => {
+    const named = normalizeDailyYieldRow({ ...day, sessions: { Morning: { ...slim, verified_at: '2026-12-04T05:00:00+00:00', verified_by_name: 'Wanjiru Kamau' } } });
+    expect(named.sessions.Morning).toMatchObject({ verifiedAt: '2026-12-04T05:00:00+00:00', verifiedBy: 'Wanjiru Kamau' });
+    expect(normalizeDailyYieldRow({ ...day, sessions: { Morning: slim } }).sessions.Morning.verifiedBy).toBeNull();
+  });
+
   it('keeps the entry’s own values while it sends them', () => {
     const full = { ...slim, cow_tag: 'SF-009', cow_name: 'Upendo B', milkingDate: '2026-12-03', bucket: { day: '2026-12-03' } };
     const morning = normalizeDailyYieldRow({ ...day, sessions: { Morning: full } }).sessions.Morning;

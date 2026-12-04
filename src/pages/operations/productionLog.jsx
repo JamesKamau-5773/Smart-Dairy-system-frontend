@@ -257,13 +257,13 @@ export default function YieldLog() {
   const sessionActions = (row, record, name) => {
     const session = sessionLabel(name);
     return {
-      verify: canVerify && record.status !== 'Verified' ? { key: `verify-${name}`, label: copy.verifySession(session), run: () => verify({ id: record.id, day: row.day }) } : null,
+      verify: canVerify && record.status !== 'Verified' ? { key: `verify-${name}`, label: copy.verifySession(session), run: () => verify({ id: record.id }) } : null,
       edit: { key: `edit-${name}`, label: copy.editSession(session), run: () => openEditLog(record) },
       remove: { key: `delete-${name}`, label: copy.deleteSession(session), run: () => handleDeleteFromTable(record) },
     };
   };
 
-  // A cow-day with a session being verified is busy until the server's answer and day are back.
+  // A cow-day with a session being verified is busy until the server's answer is back.
   const isRowBusy = (row) => recordedSessions(row, sessionOrder).some(([, record]) => isVerifying(record.id));
 
   const actionsMenu = (row, size = 'h-8 w-8') => (
@@ -375,8 +375,9 @@ export default function YieldLog() {
             { key: 'recordedBy', label: phoneCopy.recordedBy, value: people.recordedBy },
             // TODO(BR-029): shown once the backend sends `recorded_at`.
             record.recordedAt && { key: 'recordedAt', label: phoneCopy.recordedAt, value: farmMomentText(record.recordedAt) },
-            // From the server's answer only; who verified it follows BR-047.
+            // From the server only.
             record.verifiedAt && { key: 'verifiedAt', label: phoneCopy.verifiedAt, value: farmMomentText(record.verifiedAt) },
+            people.verifiedBy && { key: 'verifiedBy', label: phoneCopy.verifiedBy, value: people.verifiedBy },
           ].filter(Boolean),
           actions: [
             { key: actions.edit.key, label: actions.edit.label, onClick: close(actions.edit.run), primary: true },
