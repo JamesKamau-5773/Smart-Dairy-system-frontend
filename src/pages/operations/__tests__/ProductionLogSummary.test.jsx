@@ -460,6 +460,18 @@ describe('Production Log: one row per cow per day (BR-034)', () => {
     expect(await screen.findByText('Showing all 2 rows (one per cow per day)')).toBeTruthy();
   });
 
+  it('asks for the newest 5 calf feedings and shows the backend’s count and litres for all of them (BR-049)', async () => {
+    api.listMilkDispositionsWithTotals.mockResolvedValue({
+      items: [{ id: 'd1', date: '2026-11-11', calfId: 9, calfName: 'Success', calfTag: 'S-009', liters: 4, notes: '' }],
+      count: 148,
+      totalLitres: 371.5,
+    });
+    renderLog();
+    const calves = await screen.findByRole('region', { name: 'Recent calf milk allocations' });
+    expect(await within(calves).findByText('148 feedings · 371.5 L allocated')).toBeTruthy();
+    expect(api.listMilkDispositionsWithTotals.mock.calls).toEqual([[{ limit: 5 }]]);
+  });
+
   it('shows the latest calf feedings with the backend’s count, and "—" for litres it didn’t send', async () => {
     renderLog();
     const calves = await screen.findByRole('region', { name: 'Recent calf milk allocations' });

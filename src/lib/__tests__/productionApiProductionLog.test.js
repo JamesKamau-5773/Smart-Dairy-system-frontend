@@ -21,3 +21,17 @@ describe('productionApi.listDailyYield', () => {
     expect(result).toEqual({ items: [{ key: 'p1' }, { key: 'p2' }], farmToday: '2026-12-04', total: 2 });
   });
 });
+
+describe('productionApi.listMilkDispositionsWithTotals', () => {
+  it('passes limit through and keeps the backend’s totals for every feeding (BR-049)', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { items: [{ id: 31, type: 'CALF_FEED', date: '2026-12-04', liters: 2.5, calf: { id: 9, tag_number: 'CALF-001', name: 'Young One' } }], count: 148, total_liters: 371.5 },
+    });
+
+    const result = await productionApi.listMilkDispositionsWithTotals({ limit: 5 });
+
+    expect(get).toHaveBeenCalledWith('/production/milk-dispositions', { params: { limit: 5 } });
+    expect(result).toMatchObject({ count: 148, totalLitres: 371.5 });
+    expect(result.items).toHaveLength(1);
+  });
+});
