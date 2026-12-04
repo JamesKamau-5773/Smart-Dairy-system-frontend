@@ -1271,7 +1271,7 @@ included, sold and dead animals never). No field changes; the frontend only show
 
 ## BR-047 — Verify answer: who verified, and the cow-day's status
 
-**Status:** Open · **Raised:** 2026-12-04 (frontend `production-log-verify`) · **Backend:** `app/api/operations.py` `verify_production_yield`, `_serialize_milk_session`, `app/services/milk_lists.py` (day status) · **Frontend:** `hooks/useVerifyMilkRecord.js`, `lib/milkRecords.js` (`verifiedAt`), `components/operations/milkLog/milkLogColumns.jsx` (`milkLogDetails`), `pages/operations/productionLog.jsx` (sheet)
+**Status:** Done (backend ef8a7d0, 2026-12-04; frontend `production-log-brs`: the row takes the answer's `day_status`, the one-day re-read is gone, "Verified by" shows `verified_by_name`) · **Raised:** 2026-12-04 (frontend `production-log-verify`) · **Backend:** `app/api/operations.py` `verify_production_yield`, `_serialize_milk_session`, `app/services/milk_lists.py` (day status) · **Frontend:** `hooks/useVerifyMilkRecord.js`, `lib/milkRecords.js` (`verifiedAt`), `components/operations/milkLog/milkLogColumns.jsx` (`milkLogDetails`), `pages/operations/productionLog.jsx` (sheet)
 
 `PATCH /api/production/yield/:id/verify` answers with the updated record. The Production Log
 shows its status and `verified_at` from that answer. Two things are missing:
@@ -1297,7 +1297,7 @@ dropped (TODO(BR-047) in `useVerifyMilkRecord.js`).
 
 ## BR-048 — Daily milk list: smaller pages
 
-**Status:** Open · **Raised:** 2026-12-04 (frontend `production-log-verify`) · **Updated:** 2026-12-04 (frontend `production-log-load`: exact field list) · **Backend:** `GET /api/production/yield/daily` (`app/services/milk_lists.py` `daily_page`, `_serialize_milk_session`) · **Frontend:** `lib/backendApi.js` `listDailyYield`, `hooks/useDailyRowsByMonth.js`, `lib/milkRecords.js` `normalizeDailyYieldRow`
+**Status:** Done (backend 6fe03af, 2026-12-04; frontend `production-log-brs`: `listDailyYield` sends `view=slim`) · **Raised:** 2026-12-04 (frontend `production-log-verify`) · **Updated:** 2026-12-04 (frontend `production-log-load`: exact field list) · **Backend:** `GET /api/production/yield/daily` (`app/services/milk_lists.py` `daily_page`, `_serialize_milk_session`) · **Frontend:** `lib/backendApi.js` `listDailyYield`, `hooks/useDailyRowsByMonth.js`, `lib/milkRecords.js` `normalizeDailyYieldRow`
 
 Each cow-day on `/production/yield/daily` is ~2.5 KB, because every session embeds the whole
 serialized record (`bucket`, cow fields, `milker`, `log_id`, `avg_litres`, `vs_avg_litres`,
@@ -1355,7 +1355,7 @@ Measured on the local backend (2026-12-04, local DB, demo farm, 3 runs each with
 
 ## BR-049 — Calf feedings: the newest few, and a date range
 
-**Status:** Open · **Raised:** 2026-12-04 (frontend `production-log-load`) · **Backend:** `GET /api/production/milk-dispositions` (`app/api/milk_dispositions.py` `list_milk_dispositions`, `MilkDispositionService.list_dispositions`) · **Frontend:** `pages/operations/productionLog.jsx` (Recent calf feedings), `lib/backendApi.js` `listMilkDispositionsWithTotals`
+**Status:** Done (backend 2bde748, 2026-12-04; frontend `production-log-brs`: Recent calf feedings asks for `limit=5` and shows the answer's `count` and `total_liters`) · **Raised:** 2026-12-04 (frontend `production-log-load`) · **Backend:** `GET /api/production/milk-dispositions` (`app/api/milk_dispositions.py` `list_milk_dispositions`, `MilkDispositionService.list_dispositions`) · **Frontend:** `pages/operations/productionLog.jsx` (Recent calf feedings), `lib/backendApi.js` `listMilkDispositionsWithTotals`
 
 The Production Log's "Recent calf feedings" card shows the 5 newest feedings and, from the same
 answer, `count` and `total_liters` for all of them. The list takes only `date` (one day) and
