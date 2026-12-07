@@ -15,6 +15,7 @@ import { notifyDemoRefusal, notifySubscriptionRefusal } from './demoRefusal';
 import { heldRequest, notifyPlatformRefusal } from './platformRefusal';
 import { personName } from './personName';
 import { filenameFromContentDisposition } from './download';
+import { getLocale } from '../i18n/locale';
 // The one error reader lives in apiErrors.js; pages import it from here as well.
 export { getApiErrorMessage };
 
@@ -90,6 +91,12 @@ const normalizeSemenInventoryPayload = (payload = {}) => ({
   cost: payload.cost ?? null,
   stock_level: Number(payload.stock_level ?? payload.strawsLeft ?? payload.quantity ?? 0),
   traits_to_improve: payload.traits_to_improve ?? payload.traitsToImprove ?? [],
+});
+
+/** A file response: the blob and the name the backend gave it in Content-Disposition (null when the header can't be read). */
+const toDownloadedFile = (response) => ({
+  blob: response.data,
+  filename: filenameFromContentDisposition(response.headers?.['content-disposition']),
 });
 
 const toObject = (value) => {
@@ -1373,9 +1380,14 @@ export const financeApi = {
   getReceipt(receiptId) {
     return apiClient.get(`/finance/receipts/${receiptId}`).then((response) => toObject(response.data));
   },
-  downloadReceiptPdf(receiptId) {
-    return apiClient.get(`/finance/receipts/${receiptId}/pdf`, { responseType: 'blob' })
-      .then((response) => response.data);
+  /**
+   * The receipt's customer copy as the backend stored it, in the app's language. `purpose: 'share'`
+   * when the app sends it on (the backend records a share, not a download). Resolves to the file and
+   * the name the backend gave it in Content-Disposition (null when the header can't be read).
+   */
+  async downloadReceiptPdf(receiptId, { purpose } = {}) {
+    const params = { lang: getLocale(), ...(purpose ? { purpose } : {}) };
+    return toDownloadedFile(await apiClient.get(`/finance/receipts/${receiptId}/pdf`, { params, responseType: 'blob' }));
   },
   // Daily milk delivery records: the backend is the sole source of truth for
   // billable_liters/amount — it must compute those from liters_delivered minus
@@ -2224,11 +2236,7 @@ export const reportsApi = {
    * file and the name the backend gave it in Content-Disposition (null when the header can't be read).
    */
   async downloadReportFile(path, params = {}) {
-    const response = await apiClient.get(path, { params, responseType: 'blob' });
-    return {
-      blob: response.data,
-      filename: filenameFromContentDisposition(response.headers?.['content-disposition']),
-    };
+    return toDownloadedFile(await apiClient.get(path, { params, responseType: 'blob' }));
   },
   /** `groupBy` is day (the backend's default), week (from Monday) or month. */
   getMilkInventory: (startDate, endDate, groupBy) => {

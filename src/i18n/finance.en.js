@@ -454,6 +454,8 @@ export const financeCopy = {
     shareTapAgain: 'The receipt PDF is ready. Tap Share again to send it.',
     // Where the device can't share files, the PDF is downloaded instead.
     downloadedToAttach: 'Receipt PDF downloaded. Attach it to a WhatsApp or email message to send it.',
+    // Download and Share fetch the backend's PDF, so both are off while offline.
+    onlineOnly: 'You’re offline. Download and Share need an internet connection.',
   },
 
   receiptPhotos: {
