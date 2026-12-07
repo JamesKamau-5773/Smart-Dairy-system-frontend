@@ -19,7 +19,7 @@ export default function AnimalSummaryCards({ animal, isLoading }) {
           {isLoading ? (
             <Skeleton className="h-full w-full rounded-full" />
           ) : (
-            <CowPhoto src={displayAnimal.photoUrl} alt={copy.avatarAlt} size={64} fallback={getAvatarLabel(displayAnimal)} />
+            <CowPhoto src={displayAnimal.photoUrl} alt={copy.avatarAlt} size={64} fallback={getAvatarLabel(displayAnimal)} openable />
           )}
         </div>
         <div className="mb-1 text-label text-ink-muted">{copy.breedParents}</div>
