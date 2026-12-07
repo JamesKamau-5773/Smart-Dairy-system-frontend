@@ -4,6 +4,7 @@ import BrandLogo from '../brand/BrandLogo';
 import { formatMoney, formatReceiptDate } from '../../lib/receipt';
 import { financeCopy } from '../../i18n/finance';
 import { humanizeEnum } from '../../lib/enumLabel';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 
 // The backend's receipt statuses (ReceiptStatus: ISSUED, then VOIDED after a correction).
 // Anything else it adds later shows humanised, in neutral colours.
@@ -34,9 +35,10 @@ function ActionLabel({ busy, icon: Icon, busyLabel, label }) {
 /**
  * The receipt as a document: brand and number on top, the amount it confirms, who issued it and
  * who paid, then the payment details. Every value is the backend's receipt as sent; a missing one
- * reads "Not recorded".
+ * reads "Not recorded". Download and Share fetch the backend's PDF, so both wait for a connection.
  */
 export default function ReceiptPreview({ receipt, isOpen, onClose, onDownload, onShare, isDownloading, isSharing = false }) {
+  const online = useOnlineStatus();
   if (!isOpen || !receipt) return null;
   const copy = financeCopy.receipt;
   const status = String(receipt.status ?? '').toUpperCase();
@@ -54,10 +56,11 @@ export default function ReceiptPreview({ receipt, isOpen, onClose, onDownload, o
       closeLabel={copy.close}
       footerActions={(
         <>
+          {!online && <p className="w-full text-meta text-ink-muted">{copy.onlineOnly}</p>}
           <button
             type="button"
             onClick={onDownload}
-            disabled={isDownloading}
+            disabled={isDownloading || !online}
             className="flex-1 rounded-button bg-brand px-4 py-2.5 text-control text-white transition-colors hover:bg-brand-dark disabled:opacity-70"
           >
             <ActionLabel busy={isDownloading} icon={Download} busyLabel={copy.preparing} label={copy.download} />
@@ -65,7 +68,7 @@ export default function ReceiptPreview({ receipt, isOpen, onClose, onDownload, o
           <button
             type="button"
             onClick={onShare}
-            disabled={isSharing}
+            disabled={isSharing || !online}
             className="flex-1 rounded-button border border-ink/15 bg-white px-4 py-2.5 text-control text-ink transition-colors hover:bg-ink-50 disabled:opacity-70"
           >
             <ActionLabel busy={isSharing} icon={Share2} busyLabel={copy.preparing} label={copy.share} />

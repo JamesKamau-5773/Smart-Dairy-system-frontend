@@ -446,6 +446,7 @@ export const financeCopy = {
     shareFailed: 'Imeshindwa kutuma risiti.',
     shareTapAgain: 'PDF ya risiti iko tayari. Gusa Tuma tena ili uitume.', // REVIEW
     downloadedToAttach: 'PDF ya risiti imepakuliwa. Iambatishe kwenye ujumbe wa WhatsApp au barua pepe ili uitume.', // REVIEW
+    onlineOnly: 'Huna intaneti. Kupakua na kutuma risiti kunahitaji intaneti.', // REVIEW
   },
 
   receiptPhotos: {
