@@ -45,6 +45,15 @@ export function findCowIdentityMatch(value, cows = []) {
   });
 }
 
+// The name the frontend shows when a cow has none (normalizeAnimal, herd rows): not a real name.
+const UNNAMED = 'Unnamed';
+
+/** The cow's real name, else its ear tag, else '' (never a placeholder or "null"). */
+export function cowNameOrTag(cow = {}) {
+  const { name, earTag } = normalizeCowIdentity(cow);
+  return (name && name !== UNNAMED ? name : '') || earTag;
+}
+
 export function formatCowIdentity(cow = {}, fallback = 'Unknown cow') {
   const { name, earTag } = normalizeCowIdentity(cow);
 

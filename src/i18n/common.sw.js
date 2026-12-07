@@ -157,6 +157,7 @@ export const commonCopy = {
   photo: {
     dataSaverHint: 'Okoa data imewashwa. Gusa ili kupakia picha hii.',
     show: 'Onyesha picha',
+    view: 'Tazama picha', // REVIEW
   },
 
   ui: {

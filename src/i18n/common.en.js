@@ -167,6 +167,7 @@ export const commonCopy = {
   photo: {
     dataSaverHint: 'Data saver is on. Tap to load this photo.',
     show: 'Show photo',
+    view: 'View photo',
   },
 
   // Small shared controls.
