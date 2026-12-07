@@ -37,3 +37,8 @@ came from. Larger work and anything the backend must do first lives in BACKEND_R
   `src/site/config.js` to its address and run `npm run vercel-config`, so previews use it and
   the preview Content-Security-Policy allows it. A preview build stops if this address is the
   production API. (From `seo-foundations`, 2026-11-26.)
+
+## Cow photos
+
+- **Herd list/card photos — needs backend thumbnails first (e.g. photo_thumb_url) so lists don't
+  download full 1280 px photos.** (From `cow-photo-viewer`, 2026-12-07.)

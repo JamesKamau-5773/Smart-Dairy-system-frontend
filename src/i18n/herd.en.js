@@ -106,6 +106,7 @@ export const herdCopy = {
 
     summary: {
       avatarAlt: 'Cow photo',
+      photoAlt: (label) => `Photo of ${label}`,
       breedParents: 'Breed & parents',
       sire: 'Sire',
       dam: 'Dam',

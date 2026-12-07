@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useBrokenImage } from '../../hooks/useBrokenImage';
 import { useDataSaver } from '../../hooks/useDataSaver';
 import { commonCopy } from '../../i18n/common';
 import PhotoViewer from './PhotoViewer';
@@ -13,10 +14,10 @@ import PhotoViewer from './PhotoViewer';
 export default function CowPhoto({ src, alt, size, fallback = null, openable = false, className = 'h-full w-full object-cover' }) {
   const [dataSaver] = useDataSaver();
   const [revealed, setRevealed] = useState(false);
-  const [failedSrc, setFailedSrc] = useState(null);
+  const { broken, onError } = useBrokenImage(src);
   const [viewing, setViewing] = useState(false);
 
-  if (!src || failedSrc === src) return fallback;
+  if (!src || broken) return fallback;
 
   if (dataSaver && !revealed) {
     return (
@@ -31,7 +32,7 @@ export default function CowPhoto({ src, alt, size, fallback = null, openable = f
     );
   }
 
-  const photo = <img src={src} alt={alt} width={size} height={size} loading="lazy" decoding="async" className={className} onError={() => setFailedSrc(src)} />;
+  const photo = <img src={src} alt={alt} width={size} height={size} loading="lazy" decoding="async" className={className} onError={onError} />;
   if (!openable) return photo;
 
   return (
@@ -44,7 +45,7 @@ export default function CowPhoto({ src, alt, size, fallback = null, openable = f
       >
         {photo}
       </button>
-      <PhotoViewer isOpen={viewing} onClose={() => setViewing(false)} src={src} alt={alt} />
+      <PhotoViewer isOpen={viewing} onClose={() => setViewing(false)} src={src} alt={alt} fallback={fallback} />
     </>
   );
 }

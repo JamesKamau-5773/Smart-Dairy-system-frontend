@@ -59,6 +59,15 @@ describe('CowPhoto openable', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('shows the fallback when the photo fails to load inside the viewer', () => {
+    renderOpenable();
+    const dialog = openViewer();
+    fireEvent.error(dialog.querySelector('img'));
+
+    expect(dialog.querySelector('img')).toBeNull();
+    expect(dialog.textContent).toContain('NE');
+  });
+
   it('offers nothing to open without a photo, after a failed load, or before data saver reveals it', () => {
     renderOpenable({ src: null });
     expect(screen.queryByRole('button', { name: commonCopy.photo.view })).toBeNull();

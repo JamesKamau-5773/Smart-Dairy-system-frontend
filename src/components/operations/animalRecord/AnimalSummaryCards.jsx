@@ -2,6 +2,7 @@ import CowPhoto from '../../ui/CowPhoto';
 import { Skeleton } from '../../ui';
 import { getAvatarLabel } from './animalRecordUtils';
 import { formatDate } from '../../../lib/dateFormat';
+import { cowNameOrTag } from '../../../lib/cowIdentity';
 import AnimalAge from '../AnimalAge';
 import { herdCopy, herdStatusLabel, pregnancyLabel } from '../../../i18n/herd';
 
@@ -11,6 +12,7 @@ export default function AnimalSummaryCards({ animal, isLoading }) {
   const pregnancyStatus = displayAnimal.pregnancyStatus ?? 'Unknown';
   const birthDate = displayAnimal.dateOfBirth ?? displayAnimal.date_of_birth ?? displayAnimal.dob;
   const birthDateLabel = formatDate(birthDate, copy.notRecorded);
+  const photoLabel = cowNameOrTag(displayAnimal);
 
   return (
     <div className="grid grid-cols-1 gap-6 mb-8 md:grid-cols-2 lg:grid-cols-4">
@@ -19,7 +21,7 @@ export default function AnimalSummaryCards({ animal, isLoading }) {
           {isLoading ? (
             <Skeleton className="h-full w-full rounded-full" />
           ) : (
-            <CowPhoto src={displayAnimal.photoUrl} alt={copy.avatarAlt} size={64} fallback={getAvatarLabel(displayAnimal)} openable />
+            <CowPhoto src={displayAnimal.photoUrl} alt={photoLabel ? copy.photoAlt(photoLabel) : copy.avatarAlt} size={64} fallback={getAvatarLabel(displayAnimal)} openable />
           )}
         </div>
         <div className="mb-1 text-label text-ink-muted">{copy.breedParents}</div>

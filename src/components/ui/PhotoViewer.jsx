@@ -1,29 +1,28 @@
-import { useRef } from 'react';
 import { X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useBrokenImage } from '../../hooks/useBrokenImage';
+import { useModalDialog } from '../../hooks/useModalDialog';
 import { commonCopy } from '../../i18n/common';
 
 /**
- * A photo shown full-screen over a dark backdrop, fitted to the screen. The close button,
- * Escape, or a tap anywhere outside the photo closes it; focus returns to the opener.
+ * A photo shown full-screen over a dark backdrop, fitted to the screen. It behaves like every
+ * other modal dialog (useModalDialog); only the look differs. The close button, Escape, or a
+ * tap anywhere outside the photo closes it. If the photo can't load, `fallback` shows instead.
+ * No touch-action is set, so the browser's own pinch-zoom keeps working.
  *
  * @example
- * <PhotoViewer isOpen={open} onClose={() => setOpen(false)} src={url} alt="Neema" />
+ * <PhotoViewer isOpen={open} onClose={() => setOpen(false)} src={url} alt="Photo of Neema" fallback="N" />
  */
-export default function PhotoViewer({ isOpen, onClose, src, alt }) {
-  const dialogRef = useRef(null);
-  useFocusTrap(dialogRef, isOpen, { onEscape: onClose });
+export default function PhotoViewer({ isOpen, onClose, src, alt, fallback = null }) {
+  const dialogProps = useModalDialog(isOpen, { onClose });
+  const { broken, onError } = useBrokenImage(src);
 
   if (!isOpen) return null;
 
   return createPortal(
     <div
-      ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
+      {...dialogProps}
       aria-label={alt}
-      tabIndex={-1}
       className="fixed inset-0 z-[100] flex items-center justify-center bg-brand-dark/90 p-4 outline-none sm:p-12"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
@@ -37,7 +36,11 @@ export default function PhotoViewer({ isOpen, onClose, src, alt }) {
       >
         <X size={24} aria-hidden="true" />
       </button>
-      <img src={src} alt={alt} decoding="async" className="max-h-full max-w-full rounded-md object-contain" />
+      {broken ? (
+        <div className="flex h-32 w-32 items-center justify-center rounded-full bg-surface text-section-title text-brand">{fallback}</div>
+      ) : (
+        <img src={src} alt={alt} decoding="async" onError={onError} className="max-h-full max-w-full rounded-md object-contain" />
+      )}
     </div>,
     document.body,
   );

@@ -104,6 +104,7 @@ export const herdCopy = {
 
     summary: {
       avatarAlt: 'Picha ya ng’ombe',
+      photoAlt: (label) => `Picha ya ${label}`, // REVIEW
       breedParents: 'Aina na wazazi',
       sire: 'Baba',
       dam: 'Mama',

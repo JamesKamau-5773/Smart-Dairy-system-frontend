@@ -1,7 +1,7 @@
-import { useId, useRef } from 'react';
+import { useId } from 'react';
 import { X } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useModalDialog } from '../../hooks/useModalDialog';
 import { commonCopy } from '../../i18n/common';
 
 const WIDTHS = {
@@ -54,12 +54,11 @@ export default function BaseModal({
   footerActions,
   children,
 }) {
-  const panelRef = useRef(null);
   const titleId = useId();
   const requestClose = () => {
     if (dismissible) onClose?.();
   };
-  useFocusTrap(panelRef, isOpen, { onEscape: requestClose });
+  const dialogProps = useModalDialog(isOpen, { onClose: requestClose });
 
   if (!isOpen) return null;
 
@@ -73,11 +72,8 @@ export default function BaseModal({
       }}
     >
       <Panel
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
+        {...dialogProps}
         aria-labelledby={titleId}
-        tabIndex={-1}
         onSubmit={onSubmit}
         className={`my-auto flex max-h-[calc(100dvh-1.5rem)] min-h-0 w-full ${WIDTHS[size] ?? WIDTHS['2xl']} flex-col overflow-hidden rounded-xl bg-white shadow-2xl outline-none sm:max-h-[90dvh]`}
       >
