@@ -42,3 +42,15 @@ came from. Larger work and anything the backend must do first lives in BACKEND_R
 
 - **Herd list/card photos — needs backend thumbnails first (e.g. photo_thumb_url) so lists don't
   download full 1280 px photos.** (From `cow-photo-viewer`, 2026-12-07.)
+
+## Dialogs
+
+- **Dialogs: Android back closes the top dialog.** App-wide change via useModalDialog; also move
+  BottomSheet and Confirmation onto the hook; consider routing, nested dialogs and unsaved forms.
+  (From `cow-photo-viewer`, 2026-12-07.)
+
+## Animal record
+
+- **Animal timeline footer shows 'page undefined' when the response has no page.** Check the real
+  /events response; the backend should always send page, and the frontend never renders
+  undefined. (From `cow-photo-viewer`, 2026-12-07.)
