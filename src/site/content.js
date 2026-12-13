@@ -25,7 +25,9 @@ import {
  *   widths: number[],
  *   position?: string,
  *   source?: string,
+ *   sizes?: string,
  * }} Photo  A photo in public/ (`source`, default images/<name>.jpg). `npm run images` writes its `widths` variants to public/images/landing/.
+ *   `sizes` is the <img sizes> value (default 100vw).
  * @typedef {{ quote: string, name: string, location: string, herd: string }} Testimonial
  * @typedef {{ title: string, text: string, icon?: string, tone?: 'danger', href?: string }} FeatureCard
  */
@@ -40,7 +42,9 @@ const zip = (name, structure, texts, join = (item, text) => ({ ...item, ...text 
 
 /** The full-bleed photos. Alt text is per language (copy/site.*.js `photos`). */
 export const PHOTOS = {
-  hero: { name: 'calf', width: 1200, height: 1600, widths: [640, 960, 1200], position: 'center 58%' },
+  // On phones the hero sits under a flat 80% scrim (parts/photoBand.js), so a 480px file is
+  // enough there at any pixel density; from md up the photo shows and gets full width.
+  hero: { name: 'calf', width: 1200, height: 1600, widths: [480, 640, 960, 1200], sizes: '(min-width: 768px) 100vw, 160px', position: 'center 58%' },
   testimonials: { name: 'testimonials-cows', width: 1600, height: 939, widths: [640, 1024, 1600], position: 'center 40%' },
   cta: { name: 'cta-cows-feeding', width: 1600, height: 843, widths: [640, 1024, 1600], position: 'center 45%' },
 };

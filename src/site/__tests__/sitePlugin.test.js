@@ -221,6 +221,13 @@ describe('photos', () => {
     });
   });
 
+  it('serves phones a small hero, which sits under a flat scrim there, and preloads that same file', () => {
+    const html = render();
+    const sizes = '\\(min-width: 768px\\) 100vw, 160px';
+    expect(html).toMatch(new RegExp(`<img src="/images/landing/calf-1200\\.jpg"[^>]+sizes="${sizes}"[^>]+fetchpriority="high"`));
+    expect(html).toMatch(new RegExp(`<link rel="preload" as="image" type="image/avif" imagesrcset="/images/landing/calf-480\\.avif 480w[^"]*" imagesizes="${sizes}"`));
+  });
+
   it('sizes the screenshots to the phone frames and lazy-loads them', () => {
     const html = render();
     SHOWCASE_SCREENS.forEach((shot) => {
@@ -345,10 +352,30 @@ describe('contact details and actions', () => {
 describe('schema.org JSON-LD', () => {
   const graphNode = (type, id = 'home', locale = 'en') => buildJsonLd(content(id, locale))['@graph'].find((node) => node['@type'] === type);
 
-  it('emits Organization, WebSite, SoftwareApplication and FAQPage on the home page, Organization and WebSite elsewhere', () => {
+  it('emits Organization, WebSite, SoftwareApplication and FAQPage on the home page, a breadcrumb elsewhere, and the app on feature pages', () => {
     expect(types(render())).toEqual(['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage']);
     expect(types(render('home', 'sw'))).toEqual(['Organization', 'WebSite', 'SoftwareApplication', 'FAQPage']);
-    expect(types(render('worksOffline'))).toEqual(['Organization', 'WebSite']);
+    expect(types(render('worksOffline'))).toEqual(['Organization', 'WebSite', 'BreadcrumbList', 'SoftwareApplication']);
+    expect(types(render('about'))).toEqual(['Organization', 'WebSite', 'BreadcrumbList']);
+  });
+
+  it('names the app and the page\'s feature on a feature page, in the page\'s language', () => {
+    for (const locale of ['en', 'sw']) {
+      const node = graphNode('SoftwareApplication', 'milkSales', locale);
+      expect(node['@id']).toBe('https://www.maziwasmart.co.ke/#software');
+      expect(node.featureList).toBe(content('milkSales', locale).meta.navLabel);
+    }
+  });
+
+  it('gives every page but home a two-step breadcrumb trail in its own language', () => {
+    expect(graphNode('BreadcrumbList', 'milkRecords').itemListElement).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Maziwa Smart', item: 'https://www.maziwasmart.co.ke/' },
+      { '@type': 'ListItem', position: 2, name: content('milkRecords').meta.navLabel, item: 'https://www.maziwasmart.co.ke/features/milk-records' },
+    ]);
+    expect(graphNode('BreadcrumbList', 'milkRecords', 'sw').itemListElement.map((crumb) => crumb.item)).toEqual([
+      'https://www.maziwasmart.co.ke/sw',
+      'https://www.maziwasmart.co.ke/sw/features/milk-records',
+    ]);
   });
 
   it('mirrors the visible FAQ exactly, in the page\'s language', () => {
@@ -364,6 +391,11 @@ describe('schema.org JSON-LD', () => {
     expect(organization['@id']).toBe('https://www.maziwasmart.co.ke/#organization');
     expect(organization.logo).toBe('https://www.maziwasmart.co.ke/brand/icon-512.png');
     expect(organization).not.toHaveProperty('sameAs');
+  });
+
+  it('gives the organisation and the website the other spelling of the name', () => {
+    expect(graphNode('Organization').alternateName).toEqual(['MaziwaSmart']);
+    expect(graphNode('WebSite', 'milkRecords').alternateName).toEqual(['MaziwaSmart']);
   });
 
   it('lists only filled-in sameAs profiles', () => {
@@ -395,15 +427,19 @@ describe('build output', () => {
     'index.html': { type: 'asset', fileName: 'index.html', source: html },
     'assets/landing-abc.css': { type: 'asset', fileName: 'assets/landing-abc.css', source: 'body{margin:0}' },
     'assets/manrope-latin-wght-normal-XyZ1.woff2': { type: 'asset', fileName: 'assets/manrope-latin-wght-normal-XyZ1.woff2', source: '' },
+    'assets/inter-latin-wght-normal-AbC2.woff2': { type: 'asset', fileName: 'assets/inter-latin-wght-normal-AbC2.woff2', source: '' },
   });
   // index.html as Vite emits it: the source stylesheet tag replaced by the hashed one.
   const built = template.replace('<link rel="stylesheet" href="/src/site/landing.css" />', '<link rel="stylesheet" crossorigin href="/assets/landing-abc.css">');
 
-  it('inlines the stylesheet and preloads the text font', () => {
+  it('inlines the stylesheet, preloads the text font, and preloads Inter from md up', () => {
     const bundle = bundleOf(built);
     expect(inlineStylesheets(built, bundle)).toContain('<style>body{margin:0}</style>');
     expect(inlineStylesheets(built, bundle)).not.toContain('landing-abc.css');
-    expect(fontPreloads(bundle)).toEqual(['<link rel="preload" as="font" type="font/woff2" href="/assets/manrope-latin-wght-normal-XyZ1.woff2" crossorigin />']);
+    expect(fontPreloads(bundle)).toEqual([
+      '<link rel="preload" as="font" type="font/woff2" href="/assets/manrope-latin-wght-normal-XyZ1.woff2" crossorigin />',
+      '<link rel="preload" as="font" type="font/woff2" href="/assets/inter-latin-wght-normal-AbC2.woff2" media="(min-width: 768px)" crossorigin />',
+    ]);
   });
 
   it('writes every page in every language and the crawler files', () => {

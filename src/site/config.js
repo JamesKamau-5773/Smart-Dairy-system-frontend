@@ -23,6 +23,9 @@ const SAME_AS = {
 
 export const SITE = {
   name: 'Maziwa Smart',
+  // Other ways people write the name (the domain's spelling), so search engines tie them to
+  // this site and not to other products called Maziwa. JSON-LD alternateName.
+  alternateNames: ['MaziwaSmart'],
   legalName: 'Maziwa Smart', // TODO: registered company name
   url: 'https://www.maziwasmart.co.ke', // the one canonical host; the bare domain redirects here (Vercel domain settings)
   logo: 'https://www.maziwasmart.co.ke/brand/icon-512.png',

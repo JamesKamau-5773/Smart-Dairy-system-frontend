@@ -770,6 +770,7 @@ export const authApi = {
       tenant_type: payload?.tenant_type ?? payload?.tenantType ?? undefined,
       bootstrap_key: payload?.bootstrap_key ?? payload?.bootstrapKey ?? undefined,
       bootstrap_code: payload?.bootstrap_code ?? payload?.bootstrapCode ?? undefined,
+      signup_source: payload?.signup_source ?? undefined,
     };
 
     return authClient.post('/auth/register', requestBody).then((response) => normalizeSessionUser(response.data));
@@ -819,6 +820,7 @@ export const authApi = {
       farm_name: payload?.farm_name ?? '',
       phone_number: payload?.phone_number ?? '',
       name: payload?.name || undefined,
+      signup_source: payload?.signup_source ?? undefined,
     }).then((response) => normalizeSessionUser(response.data, { allowCookieSession: true }));
   },
 

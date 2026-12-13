@@ -20,7 +20,7 @@ export const photoVariants = (photo) => photo.widths.flatMap((width) => FORMATS.
  * <picture> with AVIF and WebP sources and a JPEG fallback.
  * `eager` is for the one above-the-fold photo; every other photo lazy-loads.
  */
-export const picture = (photo, { sizes = '100vw', eager = false, className } = {}) => {
+export const picture = (photo, { sizes = photo.sizes ?? '100vw', eager = false, className } = {}) => {
   const largest = photo.widths[photo.widths.length - 1];
   const loading = eager ? 'fetchpriority="high"' : 'loading="lazy"';
   return `<picture>
@@ -31,4 +31,4 @@ export const picture = (photo, { sizes = '100vw', eager = false, className } = {
 };
 
 /** <link rel="preload"> for the hero photo, in the format modern browsers pick. */
-export const preloadPhoto = (photo, { sizes = '100vw' } = {}) => `<link rel="preload" as="image" type="image/avif" imagesrcset="${srcset(photo, 'avif')}" imagesizes="${sizes}" fetchpriority="high" />`;
+export const preloadPhoto = (photo, { sizes = photo.sizes ?? '100vw' } = {}) => `<link rel="preload" as="image" type="image/avif" imagesrcset="${srcset(photo, 'avif')}" imagesizes="${sizes}" fetchpriority="high" />`;

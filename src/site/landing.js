@@ -1,4 +1,7 @@
-// The public pages' only script: the phone menu, feature tabs, the page's action buttons and the remembered language.
+// The public pages' only script: the phone menu, feature tabs, the page's action buttons, the remembered language,
+// analytics and the signup source.
+import { captureSignupSource } from '../lib/signupSource.js';
+import { startWebAnalytics } from '../lib/webAnalytics.js';
 import { LOCALE_STORAGE_KEY } from '../i18n/localeStorageKey.js';
 import { APP_PATHS, DEFAULT_LOCALE, LOCALES } from './config.js';
 import { initSiteMenu } from './siteMenu.js';
@@ -112,6 +115,8 @@ initSiteMenu();
 initShowcaseTabs();
 initActions();
 initLocaleMemory();
+captureSignupSource();
+startWebAnalytics();
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) resetBusyActions();
 });

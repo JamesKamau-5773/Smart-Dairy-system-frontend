@@ -8,6 +8,7 @@ import SubmitButton from './SubmitButton';
 import { PhoneField, TextField } from './AuthFields';
 import { useAsyncAction } from '../../hooks/useAsyncAction';
 import { authApi } from '../../lib/backendApi';
+import { withSignupSource } from '../../lib/signupSource';
 import { getGateRoute, safeNextPath } from '../../lib/authState';
 import { normalizeKenyanPhone } from '../../lib/phone';
 import { validateGoogleSignup } from '../../lib/authValidation';
@@ -60,12 +61,12 @@ export default function GoogleSignupForm({ next, online }) {
       return;
     }
 
-    const result = await signup.run({
+    const result = await signup.run(withSignupSource({
       signup_token: pending.data.signup_token,
       farm_name: form.farm_name.trim(),
       phone_number: normalizeKenyanPhone(form.phone_number),
       name: form.name.trim(),
-    });
+    }));
 
     if (result.ok) {
       await adoptSession(result.data);

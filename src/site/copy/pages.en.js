@@ -32,7 +32,7 @@ export const pagesCopy = {
 
   milkDropAlerts: {
     title: 'Milk drop alerts | Maziwa Smart',
-    description: 'Spot a sudden fall in a cow’s milk early, so you can act before a small problem becomes a lost lactation.',
+    description: 'Spot a sudden fall in a cow’s milk the day it happens, with her treatments and vet visits beside it, and act before a small problem becomes a lost lactation.',
     navLabel: 'Milk drop alerts',
     h1: 'Catch a sick cow before the milk drops for good.',
     lead: 'A sharp fall in milk is often the first sign that something is wrong. Maziwa Smart flags it the day it happens, while there’s still time to act.',
@@ -45,7 +45,7 @@ export const pagesCopy = {
 
   milkSafety: {
     title: 'Milk safety and withdrawal | Maziwa Smart',
-    description: 'Keep milk from cows on hold out of sale until it’s released, and protect your buyers and your name.',
+    description: 'Keep milk from cows on hold out of sale until the owner, a farm admin or the vet releases it, and record milk tests to protect your buyers and your name.',
     navLabel: 'Milk safety',
     h1: 'Never sell milk that should be held back.',
     lead: 'One can of milk from a treated cow can cost you a buyer. Maziwa Smart keeps milk from a cow on hold apart until it’s released, so a busy morning never becomes a costly mistake.',
@@ -58,7 +58,7 @@ export const pagesCopy = {
 
   milkSales: {
     title: 'Milk sales and buyer balances | Maziwa Smart',
-    description: 'Track milk sold to each buyer, payments received and what is still owed, with statements you can share.',
+    description: 'Track milk sold to each buyer, payments matched to their sales and what is still owed, with statements you can share instead of arguing over figures.',
     navLabel: 'Milk sales',
     h1: 'Every litre counted. Every shilling accounted for.',
     lead: 'Small amounts owed by many buyers add up to real money. Maziwa Smart keeps every buyer’s balance current, so you know who to follow up and how much to ask for.',
@@ -84,7 +84,7 @@ export const pagesCopy = {
 
   farmWorkers: {
     title: 'Farm workers and records | Maziwa Smart',
-    description: 'See who milked, who recorded and what each worker can open, so the farm runs properly when you’re away.',
+    description: 'See who milked, who recorded and what each worker can open, and keep records saved without network, so the farm runs properly when you’re away.',
     navLabel: 'Farm workers',
     h1: 'Your farm runs right, even when you’re away.',
     lead: 'You can’t stand in the shed for every milking. Maziwa Smart shows you what happened and who did it, wherever you are.',
