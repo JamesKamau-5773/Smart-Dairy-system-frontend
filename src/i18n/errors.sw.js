@@ -123,6 +123,11 @@ export const errorsCopy = {
     MPESA_REQUEST_FAILED: 'M-Pesa haikuweza kuanzisha malipo. Hakuna pesa iliyokatwa; tafadhali jaribu tena.', // REVIEW
     MPESA_PHONE_REJECTED: NOT_MPESA,
     MPESA_NOT_CONFIGURED: 'Malipo ya M-Pesa hayapatikani kwa sasa. Tafadhali jaribu tena baadaye.', // REVIEW
+    MANUAL_PAYMENT_NOT_CONFIGURED: 'Maelezo ya malipo bado hayajawekwa. Tafadhali jaribu tena baadaye.', // REVIEW
+    PAYMENT_CLAIM_PENDING: 'Nambari ya M-Pesa tayari inasubiri kuthibitishwa. Unaweza kutuma nyingine ikishakaguliwa.', // REVIEW
+    PAYMENT_CLAIM_DUPLICATE_CODE: 'Nambari hii ya M-Pesa imeshatumwa.', // REVIEW
+    PAYMENT_CLAIM_BELOW_QUOTE: 'Kiasi ni kidogo kuliko bei ya mpango.', // REVIEW
+    PAYMENT_CLAIM_ALREADY_DECIDED: 'Malipo haya yameshathibitishwa au kukataliwa.', // REVIEW
   },
 
   reference: (requestId) => `Namba ya kumbukumbu: ${requestId}`, // REVIEW
@@ -154,6 +159,7 @@ export const errorsCopy = {
     duplicate: 'Hii tayari inatumika.',
     not_found: 'Hii haipo tena. Chagua nyingine.',
     not_mpesa: NOT_MPESA,
+    below_quote: 'Hiki ni kidogo kuliko bei ya mpango.', // REVIEW
   },
   rules: {
     required: 'Sehemu hii inahitajika',

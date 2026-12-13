@@ -2,12 +2,13 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SubscriptionSettings from '../SubscriptionSettings';
+import { PROMPT_READY, seedManualPayments } from '../../../test/manualPayments';
 import { setFarmTimeZone } from '../../../lib/localDate';
 
 const auth = vi.hoisted(() => ({ currentUser: null, refreshUser: vi.fn() }));
 const api = vi.hoisted(() => ({ start: vi.fn(), get: vi.fn() }));
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => auth }));
-vi.mock('../../../lib/backendApi', async (importOriginal) => ({ ...(await importOriginal()), subscriptionPaymentsApi: api }));
+vi.mock('../../../lib/backendApi', async (importOriginal) => ({ ...(await importOriginal()), subscriptionPaymentsApi: api, manualPaymentsApi: { list: async () => PROMPT_READY, submit: vi.fn() } }));
 
 const owner = (subscriptionOverrides = {}) => ({
   id: 1,
@@ -30,6 +31,7 @@ let client;
 const renderPage = (user = owner()) => {
   auth.currentUser = user;
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  seedManualPayments(client, user);
   return render(
     <QueryClientProvider client={client}>
       <SubscriptionSettings />

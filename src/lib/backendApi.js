@@ -1078,6 +1078,48 @@ export const subscriptionPaymentsApi = {
   },
 };
 
+/**
+ * Paying the subscription by M-Pesa outside the app (Send Money, Buy Goods or paybill), then
+ * entering the M-Pesa code. A claim adds no paid time until the platform admin confirms it.
+ * Online only (lib/offlinePolicy).
+ */
+export const manualPaymentsApi = {
+  /** `{ instructions, prompt_available, claims }`: where to send the money, and this farm's claims. */
+  list() {
+    return apiClient.get('/subscription/manual-payments').then((response) => {
+      const body = toObject(response.data);
+      return {
+        instructions: body.instructions ?? null,
+        promptAvailable: body.prompt_available === true,
+        claims: Array.isArray(body.claims) ? body.claims : [],
+      };
+    });
+  },
+  /** `{ plan, mpesa_code, amount_kes, paid_on }` → the claim. */
+  submit(body) {
+    return apiClient.post('/subscription/manual-payments', body).then((response) => toObject(response.data).claim ?? null);
+  },
+};
+
+/** The platform admin's list of M-Pesa codes to check (backend: platform admin only). */
+export const paymentClaimsApi = {
+  list(status) {
+    return apiClient.get('/subscription/admin/payment-claims', { params: { status } })
+      .then((response) => {
+        const { claims } = toObject(response.data);
+        return Array.isArray(claims) ? claims : [];
+      });
+  },
+  approve(claimId) {
+    return apiClient.post(`/subscription/admin/payment-claims/${encodeURIComponent(claimId)}/approve`)
+      .then((response) => toObject(response.data).claim ?? null);
+  },
+  reject(claimId, reason) {
+    return apiClient.post(`/subscription/admin/payment-claims/${encodeURIComponent(claimId)}/reject`, { reason })
+      .then((response) => toObject(response.data).claim ?? null);
+  },
+};
+
 export const farmSettingsApi = {
   get() {
     return apiClient.get('/farm/settings').then((response) => toObject(response.data));

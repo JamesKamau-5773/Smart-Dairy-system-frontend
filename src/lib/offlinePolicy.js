@@ -7,6 +7,9 @@ const ONLINE_ONLY_PATHS = [
   // Any payment, including the subscription's M-Pesa prompt (POST /subscription/payments): a
   // payment replayed later would prompt the phone again, so it is never queued.
   /\/payments(?:\/|$)/,
+  // An M-Pesa code entered after paying outside the app, and the platform admin's decision on it:
+  // the farm needs to see the code accepted or refused now.
+  /^\/subscription\/(?:manual-payments|admin\/)/,
   // Payroll runs move money and must not be replayed later from a stale device.
   /^\/hr\/payroll/,
   /\/void-and-replace$/,
