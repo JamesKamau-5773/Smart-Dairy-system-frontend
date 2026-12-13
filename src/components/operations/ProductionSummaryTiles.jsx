@@ -1,11 +1,12 @@
 import Skeleton from '../ui/Skeleton';
 import { formatCount, formatLitres } from '../../lib/numberFormat';
 import { productionCopy } from '../../i18n/production';
+import { STAT_SCROLL_CELL, STAT_SCROLL_ROW } from '../data/surface';
 
 function Tile({ label, isLoading, children }) {
   return (
-    <div className="flex flex-col justify-center rounded-xl border border-ink/10 bg-card p-5 shadow-sm">
-      <dt className="mb-2 text-label text-ink-500">{label}</dt>
+    <div className={`${STAT_SCROLL_CELL} flex min-w-32 flex-col justify-center rounded-xl border border-ink/10 bg-card p-3 shadow-sm sm:p-5`}>
+      <dt className="mb-1 whitespace-nowrap text-label text-ink-500 sm:mb-2">{label}</dt>
       <dd className="m-0 flex items-baseline gap-2 text-stat-value">
         {isLoading ? <Skeleton className="h-9 w-24" /> : children}
       </dd>
@@ -25,8 +26,9 @@ export default function ProductionSummaryTiles({ litres, litresLoading = false, 
   const copy = productionCopy.tiles;
   const total = formatLitres(litres, { unit: false });
   return (
-    <section aria-label={copy.label} className="rounded-2xl border border-brand/10 bg-brand-50/50 p-6">
-      <dl className="m-0 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    // Phones: one short row that scrolls sideways, so the records start on the first screen.
+    <section aria-label={copy.label} className="rounded-2xl border border-brand/10 bg-brand-50/50 p-3 sm:p-6">
+      <dl className={`m-0 ${STAT_SCROLL_ROW} sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:pb-0 lg:grid-cols-4`}>
         <Tile label={copy.totalVolume} isLoading={litresLoading}>
           <span className="text-brand">{total}</span>
           {total !== '—' && <span className="text-body-strong text-brand/70">L</span>}

@@ -20,6 +20,7 @@ import HeatsDueCard from '../components/dashboard/HeatsDueCard';
 import { MILK_CARDS, MONEY_CARDS, statCardProps } from '../components/dashboard/dailySummaryCards';
 import { swahiliGreeting } from '../lib/welcomeProgress';
 import { todayLocalIso } from '../lib/localDate';
+import { formatDate } from '../lib/dateFormat';
 import { dashboardCopy } from '../i18n/dashboard';
 import { Skeleton } from '@/components/ui';
 import { shellCopy } from '../i18n/shell';
@@ -53,6 +54,10 @@ export default function CommandCenter() {
   // milked, and hidden for the rest of the session (per farm and day) once dismissed.
   const [noMilkDismissed, dismissNoMilk] = useSessionDismissal(`jivu:dashboard:no-milk:${tenantId}:${farmId}:${todayLocalIso()}`);
   const showNoMilkNotice = daily.hasRecordsToday === false && !noMilkDismissed;
+  const lastEntryDate = daily.figures.lastEntryDate;
+  const noMilkMessage = lastEntryDate
+    ? `${copy.noMilkToday} ${copy.lastMilking(formatDate(lastEntryDate))}`
+    : copy.noMilkToday;
 
   return (
     <div className="animate-entrance space-y-10 max-w-7xl mx-auto">
@@ -117,23 +122,27 @@ export default function CommandCenter() {
         </div>
       </section>
 
-      {/* Milk: one flat grid, always all seven cards in fixed places (order in MILK_CARDS). */}
+      {/* Milk: one flat grid of seven cards in fixed places (order in MILK_CARDS), or the notice. */}
       <section className={REGION} aria-label={copy.milkRegion}>
         {showNoMilkNotice && (
           <InlineAlert
             className="mb-3 sm:mb-4"
-            message={copy.noMilkToday}
+            message={noMilkMessage}
             actionLabel={copy.recordMilk}
             actionTo={RECORD_MILK_PATH}
             onDismiss={dismissNoMilk}
             dismissLabel={copy.dismissNoMilk}
           />
         )}
-        <div className={GRID}>
-          {MILK_CARDS.map((card) => (
-            <StatCard key={card.id} {...cardProps(card)} loading={daily.isLoading} />
-          ))}
-        </div>
+        {/* While the notice shows, today's milk cards would all read zero: the notice stands in
+            for them. Dismissing it brings the cards back. */}
+        {!showNoMilkNotice && (
+          <div className={GRID}>
+            {MILK_CARDS.map((card) => (
+              <StatCard key={card.id} {...cardProps(card)} loading={daily.isLoading} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Shown with heat alerts (breeding.heats_due.view); HeatsDueCard decides. */}

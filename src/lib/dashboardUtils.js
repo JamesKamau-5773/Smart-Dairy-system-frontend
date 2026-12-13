@@ -41,6 +41,8 @@ export function metricFromSummary(summary, keys) {
  * (`cows_milked` is 0), and null when it did not say (unknown: the normal grid shows).
  * TODO(BR-028): read the backend's `records_today` instead of `cows_milked` once it is sent.
  */
+const isoDay = (value) => (typeof value === 'string' && ISO_DAY.test(value) ? value : null);
+
 export function readDailySummary(summary) {
   const metric = (keys) => metricFromSummary(summary, keys);
   const cowsMilked = metric(['cows_milked', 'cowsMilked', 'today_cows_milked', 'todayCowsMilked', 'milked_cows', 'milkedCows']);
@@ -64,6 +66,9 @@ export function readDailySummary(summary) {
     profitPerLiter: metric(['profit_per_liter', 'profitPerLiter']),
     currency: typeof summary?.currency === 'string' && summary.currency ? summary.currency : null,
     hasRecordsToday: cowsMilked === null ? null : cowsMilked > 0,
+    // The farm's most recent milk entry (YYYY-MM-DD, farm-local), shown beside the "no milking
+    // today" notice. Null until the backend sends it. TODO(BR-028): `last_entry_date`.
+    lastEntryDate: isoDay(summary?.last_entry_date),
   };
 }
 

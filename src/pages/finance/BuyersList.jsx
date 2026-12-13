@@ -5,6 +5,7 @@ import { Plus, MoreVertical } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useTenant } from '../../hooks/useTenant';
 import { BUYER_STATUSES, useBuyerFilters } from '../../hooks/useBuyerFilters';
+import { BUYER_SORTS, balanceOf, balanceStatusKey, sortBuyers } from '../../lib/buyerBalance';
 import FilterPanel from '../../components/data/FilterPanel';
 import { Toolbar, ToolbarSearch, ToolbarSelect } from '../../components/data/Toolbar';
 import { financeApi, getApiErrorMessage } from '../../lib/backendApi';
@@ -31,12 +32,8 @@ const toAmount = (value) => {
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 };
-const balanceOf = (customer) => toAmount(customer?.account_balance ?? customer?.balance);
 const rateOf = (customer) => toAmount(customer?.agreed_rate_per_liter ?? customer?.rate_per_liter);
-const balanceStatus = (balance) => {
-  const labels = financeCopy.balanceStatus;
-  return balance === null ? labels.unknown : balance > 0 ? labels.outstanding : labels.settled;
-};
+const balanceStatus = (balance) => financeCopy.balanceStatus[balanceStatusKey(balance)];
 
 /**
  * SRP: Renders a single Financial KPI Widget.
@@ -63,7 +60,7 @@ export default function BuyersList() {
   const { tenantId, farmId } = useTenant();
   // The status lives in the address; the search stays here (see useBuyerFilters).
   const filters = useBuyerFilters();
-  const { search: searchTerm, status: statusFilter } = filters.values;
+  const { search: searchTerm, status: statusFilter, sort: sortOrder } = filters.values;
   const setSearchTerm = filters.setSearch;
   const [selectedCustomerIds, setSelectedCustomerIds] = useState([]);
   const [isAddPanelOpen, setIsAddPanelOpen] = useState(false);
@@ -102,10 +99,10 @@ export default function BuyersList() {
   // Defensive: Ensure customers is always an array
   const safeCustomers = useMemo(() => Array.isArray(customers) ? customers : [], [customers]);
 
-  // Derived State (Filtering)
+  // Derived State (Filtering, then the chosen order: most owed first by default)
   const filteredCustomers = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    return safeCustomers.filter((customer) => {
+    return sortBuyers(safeCustomers.filter((customer) => {
       const balance = balanceOf(customer);
       const matchesStatus = statusFilter === 'all'
         || (statusFilter === 'outstanding' && balance !== null && balance > 0)
@@ -120,8 +117,8 @@ export default function BuyersList() {
       ], term);
 
       return matchesStatus && matchesTerm;
-    });
-  }, [safeCustomers, searchTerm, statusFilter]);
+    }), sortOrder);
+  }, [safeCustomers, searchTerm, statusFilter, sortOrder]);
 
   // Typo-tolerant "Did you mean…" for buyer names when a search finds nothing.
   const buyerSuggestions = searchTerm.trim() && filteredCustomers.length === 0
@@ -248,6 +245,12 @@ export default function BuyersList() {
                   value={statusFilter}
                   onChange={filters.setStatus}
                   options={BUYER_STATUSES.map((status) => [status, status === 'all' ? copy.allStatuses : financeCopy.balanceStatus[status]])}
+                />
+                <ToolbarSelect
+                  label={copy.sortLabel}
+                  value={sortOrder}
+                  onChange={filters.setSort}
+                  options={BUYER_SORTS.map((sort) => [sort, copy.sorts[sort]])}
                 />
               </Toolbar>
             </FilterPanel>

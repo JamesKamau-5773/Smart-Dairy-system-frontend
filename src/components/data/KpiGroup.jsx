@@ -2,9 +2,11 @@ import { Link } from 'react-router-dom';
 import KpiCard from './KpiCard';
 import { getApiErrorMessage } from '../../lib/backendApi';
 import { commonCopy } from '../../i18n/common';
+import { STAT_SCROLL_ROW } from './surface';
 
 // 'tiles': equal columns for any number of cards from sm up; one card per line on phones.
 // 'list': one card per row group, a line per figure with hairline dividers.
+// 'scroll': phones; every figure in one short row that scrolls sideways (rows keep their look).
 const ROW_STYLES = {
   tiles: {
     default: 'grid gap-2 sm:auto-cols-fr sm:grid-flow-col',
@@ -15,7 +17,7 @@ const ROW_STYLES = {
     emphasis: 'divide-y divide-brand-800 rounded-card bg-brand-900 px-4',
   },
 };
-const CARD_LAYOUT = { tiles: 'tile', list: 'row' };
+const CARD_LAYOUT = { tiles: 'tile', list: 'row', scroll: 'compact' };
 const Block = ({ className }) => <div aria-hidden="true" className={`rounded-badge bg-ink/5 ${className}`} />;
 
 function Retry({ onRetry }) {
@@ -36,12 +38,14 @@ function Retry({ onRetry }) {
  * scope:     what the figures cover ("2026"): "Totals for 2026" ('tiles') or "Summary · 2026" ('list')
  * reportTo:  the full report's route
  * loadState: 'loading' | 'ready' | 'stale' | 'error' | 'offline'
- * layout:    'tiles' (cards side by side) | 'list' (label-left / value-right rows, for phones)
+ * layout:    'tiles' (cards side by side) | 'list' (label-left / value-right rows) | 'scroll'
+ *            (one row of figures that scrolls sideways, for phones)
  */
 export default function KpiGroup({ label, rows, values, scope, reportTo, loadState, error, onRetry, layout = 'tiles' }) {
   const hasData = Boolean(values);
   const rowStyles = ROW_STYLES[layout] ?? ROW_STYLES.tiles;
-  const isList = layout === 'list';
+  const isScroll = layout === 'scroll';
+  const isList = layout === 'list' || isScroll;
 
   let body;
   if (!hasData && loadState === 'loading') {
@@ -64,6 +68,14 @@ export default function KpiGroup({ label, rows, values, scope, reportTo, loadSta
         <span className="min-w-0">{commonCopy.summary.loadFailed} {getApiErrorMessage(error, commonCopy.list.errorDetail)}</span>
         <Retry onRetry={onRetry} />
       </div>
+    );
+  } else if (isScroll) {
+    body = (
+      <dl className={`m-0 ${STAT_SCROLL_ROW}`}>
+        {rows.flatMap((row) => row.items.map((item) => (
+          <KpiCard key={item.key} label={item.label} info={item.info} value={item.render(values)} variant={row.variant} layout="compact" />
+        )))}
+      </dl>
     );
   } else {
     body = (

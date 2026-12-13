@@ -13,6 +13,7 @@ export const dashboardCopy = {
     moneyRegion: 'Today’s money',
     milkRegion: 'Today’s milk',
     noMilkToday: 'No milking recorded yet today.',
+    lastMilking: (date) => `Last milking recorded: ${date}.`,
     dismissNoMilk: 'Dismiss this notice',
     recordMilk: 'Record milk',
     feedCost: 'Today’s feed cost',

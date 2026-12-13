@@ -1,5 +1,5 @@
 import InfoTip from '../ui/InfoTip';
-import { SURFACE } from './surface';
+import { STAT_SCROLL_CELL, SURFACE } from './surface';
 
 // Two looks from the theme: a light card, and a tile on the dark brand band.
 const VARIANTS = {
@@ -26,11 +26,24 @@ const VARIANTS = {
  * info:    optional explanation behind an ⓘ
  * variant: 'default' (light) | 'emphasis' (on the dark brand band)
  * layout:  'tile' (small-caps label over the value; label-left on phones) | 'row' (one line of a
- *          list: label left, value right; the list draws the dividers)
+ *          list: label left, value right; the list draws the dividers) | 'compact' (label over
+ *          the value, sized to its content, for the phone row that scrolls sideways)
  */
 export default function KpiCard({ label, value, info, variant = 'default', layout = 'tile' }) {
   const look = VARIANTS[variant] ?? VARIANTS.default;
   const tip = info && <InfoTip topic={label} className={look.info}>{info}</InfoTip>;
+
+  if (layout === 'compact') {
+    return (
+      <div className={`${STAT_SCROLL_CELL} ${look.box}`}>
+        <dt className={`flex items-center gap-1 whitespace-nowrap text-label ${look.label}`}>
+          <span>{label}</span>
+          {tip}
+        </dt>
+        <dd className={`m-0 mt-1 whitespace-nowrap text-stat-value tabular-nums ${look.value}`}>{value}</dd>
+      </div>
+    );
+  }
 
   if (layout === 'row') {
     return (

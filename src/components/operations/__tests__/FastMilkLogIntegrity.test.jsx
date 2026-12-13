@@ -62,6 +62,8 @@ async function fillNewEntry(litres = '12.5') {
   await waitFor(() => expect(screen.getAllByRole('option').length).toBeGreaterThan(1));
   fireEvent.change(cowSelect, { target: { value: '57' } });
   fireEvent.change(screen.getByPlaceholderText('0.0'), { target: { value: litres } });
+  // The session starts on the farm clock's suggestion; these tests record morning milk.
+  fireEvent.click(screen.getByRole('button', { name: 'Morning' }));
 }
 
 const saveButton = () => screen.getByRole('button', { name: /Save Record|Saving/i });
