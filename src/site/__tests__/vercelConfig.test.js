@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ENVIRONMENTS } from '../config.js';
 import { CSP_HEADER, headersFor, inlineScriptHashes } from '../securityHeaders.js';
-import { APP_REWRITE_SOURCE, BUILD_COMMAND, buildVercelConfig, vercelJson } from '../vercelConfig.js';
+import { APP_REWRITE_SOURCE, BUILD_COMMAND, buildVercelConfig } from '../vercelConfig.js';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -19,7 +19,7 @@ describe('vercel.json', () => {
   const [production, other] = config.headers;
 
   it('is up to date with src/site/ (run `npm run vercel-config`)', () => {
-    expect(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).toBe(vercelJson({ indexHtml }));
+    expect(JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'))).toEqual(config);
   });
 
   it('runs the unit tests before the build, so a failing test stops the deploy', () => {
