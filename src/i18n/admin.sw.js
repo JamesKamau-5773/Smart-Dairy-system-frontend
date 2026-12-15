@@ -1,9 +1,31 @@
 /** Kiswahili for admin.en.js; keys and function arguments match the English file. */
 export const adminCopy = {
   platform: {
-    title: 'Eneo la msimamizi wa mfumo linakuja hivi karibuni', // REVIEW
-    body: 'Zana za kusimamia vyama vya ushirika na mashamba zitakuwa programu tofauti. Hakuna cha kufanya hapa kwa sasa.', // REVIEW
+    title: 'Msimamizi wa mfumo', // REVIEW
+    body: 'Thibitisha malipo ya M-Pesa yaliyotumwa na mashamba hapa chini. Zana za kusimamia vyama vya ushirika na mashamba zitakuwa programu tofauti.', // REVIEW
     signedInAs: (name) => `Umeingia kama ${name}, msimamizi wa mfumo.`, // REVIEW
+  },
+
+  paymentClaims: {
+    title: 'Malipo ya M-Pesa ya kuthibitisha', // REVIEW
+    intro: 'Kagua kila nambari kwenye taarifa yako ya M-Pesa. Ukithibitisha, shamba linaongezewa muda wa malipo.', // REVIEW
+    filters: { PENDING: 'Ya kukagua', APPROVED: 'Yaliyothibitishwa', REJECTED: 'Yaliyokataliwa' }, // REVIEW
+    loading: 'Inapakia malipo…', // REVIEW
+    loadFailed: 'Hatukuweza kupakia malipo. Angalia mtandao kisha ujaribu tena.', // REVIEW
+    empty: 'Hakuna kitu hapa.', // REVIEW
+    plans: { MONTHLY: 'Mwezi 1', YEARLY: 'Miezi 12' }, // REVIEW
+    code: 'Nambari ya M-Pesa', // REVIEW
+    amount: 'Kiasi kilichotumwa', // REVIEW
+    owed: 'Bei ya mpango', // REVIEW
+    paidOn: 'Ilitumwa', // REVIEW
+    plan: 'Mpango', // REVIEW
+    approve: 'Thibitisha malipo', // REVIEW
+    reject: 'Kataa', // REVIEW
+    rejectReason: 'Kwa nini? Shamba litaona hili.', // REVIEW
+    rejectSubmit: 'Kataa malipo', // REVIEW
+    cancel: 'Ghairi', // REVIEW
+    working: 'Inahifadhi…', // REVIEW
+    rejectedBecause: (reason) => `Sababu: ${reason}`, // REVIEW
   },
 
   members: {

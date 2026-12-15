@@ -71,5 +71,33 @@ export const subscriptionCopy = {
     reference: 'Namba ya shamba', // REVIEW
     referenceHint: 'Taja namba hii ya shamba unapolipa ili malipo yarekodiwe kwa shamba hili.', // REVIEW
     recordedByHand: 'Kwa sasa malipo yanarekodiwa kwa mkono. Ukurasa huu utabadilika malipo yako yakirekodiwa.', // REVIEW
+    ownerPays: 'Mmiliki wa shamba hulipa usajili kutoka kwenye akaunti yake.', // REVIEW
+  },
+  manual: {
+    title: 'Lipa kwa M-Pesa', // REVIEW
+    loading: 'Inapakia jinsi ya kulipa…', // REVIEW
+    readFailed: 'Hatukuweza kupakia maelezo ya malipo. Angalia mtandao kisha ufungue ukurasa huu tena.', // REVIEW
+    steps: 'Tuma pesa kwa M-Pesa, kisha weka nambari ya muamala kutoka kwenye ujumbe wa M-Pesa hapa chini.', // REVIEW
+    paybill: 'Paybill (namba ya biashara)', // REVIEW
+    till: 'Namba ya till ya Buy Goods', // REVIEW
+    sendMoney: 'Tuma pesa kwa', // REVIEW
+    accountNumber: 'Namba ya akaunti', // REVIEW
+    payee: 'Jina linaloonyeshwa na M-Pesa', // REVIEW
+    formTitle: 'Nimelipa', // REVIEW
+    amount: 'Kiasi kilichotumwa (KES)', // REVIEW
+    code: 'Nambari ya muamala ya M-Pesa', // REVIEW
+    codePlaceholder: 'mf. TLA1B2C3D4', // REVIEW
+    codeHint: 'Herufi na namba 10 mwanzoni mwa ujumbe wa M-Pesa.', // REVIEW
+    paidOn: 'Tarehe ya kutuma', // REVIEW
+    paidOnHint: 'Acha wazi kama ulituma leo.', // REVIEW
+    submit: 'Tuma ili kuthibitishwa', // REVIEW
+    submitting: 'Inatuma…', // REVIEW
+    needsConnection: 'Kutuma nambari kunahitaji mtandao.', // REVIEW
+    waitingTitle: 'Inasubiri kuthibitishwa', // REVIEW
+    waiting: (amount, code) => `${amount}, nambari ya M-Pesa ${code}. Tunaikagua na kuongeza muda wako wa malipo, kwa kawaida ndani ya siku moja.`, // REVIEW
+    historyTitle: 'Nambari zako za M-Pesa', // REVIEW
+    statuses: { PENDING: 'Inasubiri kuthibitishwa', APPROVED: 'Imethibitishwa', REJECTED: 'Haijathibitishwa' }, // REVIEW
+    entry: (amount, code, date) => `${amount} · ${code} · ilitumwa ${date}`, // REVIEW
+    rejectedBecause: (reason) => `Sababu: ${reason}`, // REVIEW
   },
 };

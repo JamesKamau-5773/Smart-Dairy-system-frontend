@@ -5,9 +5,32 @@
 export const adminCopy = {
   // Where the platform admin lands after two-factor, until the platform admin app exists.
   platform: {
-    title: 'Platform admin area coming soon',
-    body: 'The tools for managing cooperatives and farms will be a separate app. There is nothing to do here yet.',
+    title: 'Platform admin',
+    body: 'Confirm the M-Pesa payments farms sent below. The tools for managing cooperatives and farms will be a separate app.',
     signedInAs: (name) => `Signed in as ${name}, platform admin.`,
+  },
+
+  // The platform admin's list of M-Pesa codes farms entered after paying outside the app.
+  paymentClaims: {
+    title: 'M-Pesa payments to confirm',
+    intro: 'Check each code in your M-Pesa statement. Confirming adds the paid time to the farm.',
+    filters: { PENDING: 'To check', APPROVED: 'Confirmed', REJECTED: 'Rejected' },
+    loading: 'Loading payments…',
+    loadFailed: 'We could not load the payments. Check your connection and try again.',
+    empty: 'Nothing here.',
+    plans: { MONTHLY: '1 month', YEARLY: '12 months' },
+    code: 'M-Pesa code',
+    amount: 'Amount sent',
+    owed: 'Price of the plan',
+    paidOn: 'Sent on',
+    plan: 'Plan',
+    approve: 'Confirm payment',
+    reject: 'Reject',
+    rejectReason: 'Why? The farm will see this.',
+    rejectSubmit: 'Reject payment',
+    cancel: 'Cancel',
+    working: 'Saving…',
+    rejectedBecause: (reason) => `Reason: ${reason}`,
   },
 
   members: {

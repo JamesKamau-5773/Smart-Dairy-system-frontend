@@ -2,11 +2,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SubscriptionSettings from '../SubscriptionSettings';
+import { PROMPT_READY, seedManualPayments } from '../../../test/manualPayments';
 
 const auth = vi.hoisted(() => ({ currentUser: null, refreshUser: vi.fn() }));
 const api = vi.hoisted(() => ({ start: vi.fn(), get: vi.fn() }));
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => auth }));
-vi.mock('../../../lib/backendApi', async (importOriginal) => ({ ...(await importOriginal()), subscriptionPaymentsApi: api }));
+vi.mock('../../../lib/backendApi', async (importOriginal) => ({ ...(await importOriginal()), subscriptionPaymentsApi: api, manualPaymentsApi: { list: async () => PROMPT_READY, submit: vi.fn() } }));
 
 const PAY = 'subscription.pay';
 const owner = (subscriptionOverrides = {}, userOverrides = {}) => ({
@@ -26,8 +27,10 @@ const pending = (overrides = {}) => ({ id: 41, status: 'PENDING', plan: 'MONTHLY
 const setOnline = (value) => Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => value });
 const renderPage = (user = owner()) => {
   auth.currentUser = user;
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  seedManualPayments(client, user);
   return render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <SubscriptionSettings />
     </QueryClientProvider>,
   );
@@ -118,15 +121,13 @@ describe('Subscription page: the M-Pesa pay form (backend Phase 4)', () => {
     expect(document.getElementById('pay-phone-error').textContent).toBeTruthy();
   });
 
-  it('falls back to the manual instructions when the backend answers MPESA_NOT_CONFIGURED', async () => {
+  it('turns to paying outside the app when the backend answers MPESA_NOT_CONFIGURED', async () => {
     api.start.mockRejectedValue(apiError(503, { code: 'MPESA_NOT_CONFIGURED', error: 'Not configured.' }));
     renderPage();
     await act(async () => { fireEvent.click(payButton()); });
-    expect(await screen.findByRole('heading', { name: 'How to pay' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Pay / })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Pay / })).toBeNull());
     expect(screen.getByText('Payment details will be shown here.')).toBeTruthy();
     expect(screen.getByText('MS-0012')).toBeTruthy();
-    expect(screen.getByText('M-Pesa payments are not available right now. Please try again later.')).toBeTruthy();
   });
 
   it.each([
