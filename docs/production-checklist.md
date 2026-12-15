@@ -11,6 +11,7 @@ The backend repo has its own docs/production-checklist.md. Complete both before 
 
 - [ ] Fill in the business email (`SITE.email`) and the other placeholders `npm run build` warns about.
 - [ ] In Vercel's project settings, remove any `VITE_API_BASE_URL` variable: Vercel builds take the API address from `ENVIRONMENTS` in src/site/config.js and ignore it.
+- [ ] In Vercel's project settings, turn on Web Analytics and Speed Insights. The site already loads both (src/lib/webAnalytics.js); until they are on, their requests get a 404 and nothing is recorded.
 - [ ] After a production deploy that changes public pages, run `npm run indexnow`.
 - [ ] Set SUBSCRIPTIONS_LIVE=true only when subscriptions launch (backend SUBSCRIPTION_LAUNCH_DATE set and payments working); then run npm run indexnow.
   The flag is `SUBSCRIPTIONS_LIVE` in [src/site/config.js](../src/site/config.js).

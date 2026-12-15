@@ -7,6 +7,7 @@ const organization = () => ({
   '@type': 'Organization',
   '@id': ORGANIZATION_ID,
   name: SITE.name,
+  alternateName: SITE.alternateNames,
   legalName: SITE.legalName,
   url: `${SITE.url}/`,
   logo: SITE.logo,
@@ -34,6 +35,7 @@ const website = (lang) => ({
   '@id': `${SITE.url}/#website`,
   url: `${SITE.url}/`,
   name: SITE.name,
+  alternateName: SITE.alternateNames,
   inLanguage: lang,
   publisher: { '@id': ORGANIZATION_ID },
 });
@@ -65,6 +67,21 @@ const offers = (content) => content.pricing.tiers.map((tier) => ({
   url: pageUrl(content.page, content.locale),
 }));
 
+// Every page but the home page: home, then this page, named as the header's logo link and the
+// page's own navigation label name them.
+const breadcrumbs = (content) => ({
+  '@type': 'BreadcrumbList',
+  '@id': `${pageUrl(content.page, content.locale)}#breadcrumbs`,
+  itemListElement: [
+    { name: SITE.name, item: `${SITE.url}${content.header.home}` },
+    { name: content.meta.navLabel, item: pageUrl(content.page, content.locale) },
+  ].map((crumb, index) => ({ '@type': 'ListItem', position: index + 1, ...crumb })),
+});
+
+// A feature page describes one part of the app, so it names the app and that feature.
+const isFeaturePage = (content) => content.page.path.startsWith('/features/');
+const featuredApplication = (content) => ({ ...softwareApplication(content), featureList: content.meta.navLabel });
+
 const faqPage = (content) => ({
   '@type': 'FAQPage',
   '@id': `${pageUrl(content.page, content.locale)}#faq`,
@@ -79,9 +96,9 @@ const faqPage = (content) => ({
 /**
  * schema.org structured data for a page, built only from its content so search results match
  * the visible page. Every page: Organization and WebSite. The home page (the only page with
- * the product description and FAQ) adds SoftwareApplication and FAQPage; the pricing page adds
- * SoftwareApplication with its tiers as offers. No ratings or
- * reviews are claimed.
+ * the product description and FAQ) adds SoftwareApplication and FAQPage; every other page adds
+ * a BreadcrumbList, each feature page also SoftwareApplication with its feature listed, and the
+ * pricing page SoftwareApplication with its tiers as offers. No ratings or reviews are claimed.
  * @param {ReturnType<typeof import('./content.js').pageContent>} content
  */
 export const buildJsonLd = (content) => ({
@@ -89,8 +106,9 @@ export const buildJsonLd = (content) => ({
   '@graph': [
     organization(),
     website(content.lang),
-    ...(content.page.template === 'landing' ? [softwareApplication(content), faqPage(content)] : []),
+    ...(content.page.template === 'landing' ? [softwareApplication(content), faqPage(content)] : [breadcrumbs(content)]),
     ...(content.page.template === 'pricing' ? [{ ...softwareApplication(content), offers: offers(content) }] : []),
+    ...(isFeaturePage(content) ? [featuredApplication(content)] : []),
   ],
 });
 

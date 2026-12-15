@@ -5,8 +5,13 @@ import { crawlerFiles } from './crawlerFiles.js';
 import { PAGES, allVersions, findVersion, outputFile } from './pages.js';
 import { renderDocument } from './renderDocument.js';
 
-// The text font's Latin file (src/site/landing.css), preloaded so text paints in Manrope sooner.
-const PRELOADED_FONT = /^assets\/manrope-latin-wght-normal-[\w-]+\.woff2$/;
+// Fonts preloaded so text paints in them sooner: the text font (src/site/landing.css) everywhere,
+// and Inter (numbers in `font-mono`) from md up, where the top bar shows the phone number above
+// the fold. On phones that number is in the closed menu, so Inter isn't fetched early there.
+const PRELOADED_FONTS = [
+  { file: /^assets\/manrope-latin-wght-normal-[\w-]+\.woff2$/ },
+  { file: /^assets\/inter-latin-wght-normal-[\w-]+\.woff2$/, media: '(min-width: 768px)' },
+];
 
 const STYLESHEET_LINK = /<link rel="stylesheet"[^>]*href="\/(assets\/[^"]+\.css)"[^>]*>/g;
 
@@ -23,11 +28,12 @@ export function inlineStylesheets(html, bundle) {
   });
 }
 
-/** <link rel="preload"> for the text font, once Vite has named the file. */
+/** <link rel="preload"> for each preloaded font, once Vite has named the files. */
 export function fontPreloads(bundle) {
-  return Object.keys(bundle)
-    .filter((fileName) => PRELOADED_FONT.test(fileName))
-    .map((fileName) => `<link rel="preload" as="font" type="font/woff2" href="/${fileName}" crossorigin />`);
+  const fileNames = Object.keys(bundle);
+  return PRELOADED_FONTS.flatMap(({ file, media }) => fileNames
+    .filter((fileName) => file.test(fileName))
+    .map((fileName) => `<link rel="preload" as="font" type="font/woff2" href="/${fileName}"${media ? ` media="${media}"` : ''} crossorigin />`));
 }
 
 /**
@@ -37,7 +43,7 @@ export function fontPreloads(bundle) {
  *   script and stylesheet tags.
  * - Build: Vite processes index.html once (hashed script and stylesheet tags); then every page
  *   in every language is rendered from that output, with the stylesheet inlined and the text
- *   font preloaded, and robots.txt, sitemap.xml, llms.txt and the IndexNow key are emitted.
+ *   fonts preloaded, and robots.txt, sitemap.xml, llms.txt and the IndexNow key are emitted.
  * The SPA shell (app.html) is left untouched.
  */
 export function sitePlugin() {

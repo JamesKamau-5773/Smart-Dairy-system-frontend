@@ -14,7 +14,7 @@ const PLACEHOLDER = /\{\{[A-Z_]+\}\}|<!-- site:[a-z]+ -->/g;
  * @param {string} template index.html: the source in dev, Vite's processed copy in a build.
  * @param {ReturnType<typeof import('./content.js').pageContent>} content
  * @param {{ year?: number, preload?: string[], publishedLocales?: readonly string[] }} [options]
- *   `preload`: extra <link rel="preload"> tags (the build adds the text font).
+ *   `preload`: extra <link rel="preload"> tags (the build adds the fonts, see sitePlugin.js).
  */
 export function renderDocument(template, content, { year, preload = [], publishedLocales } = {}) {
   const preloads = [

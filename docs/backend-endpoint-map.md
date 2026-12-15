@@ -37,6 +37,7 @@ Where implemented, filtering supports `q` and route-specific keys such as `statu
 	- `name` (optional)
 	- `tenant_type` (`single` or `cooperative`, optional)
 	- `role` (optional; defaults to `FARMER`)
+	- `signup_source` (optional; `utm_source`, `utm_medium`, `utm_campaign`, `referrer_host`, `landing_path`, from src/lib/signupSource.js; also sent with `POST /api/auth/google/signup`)
 - `POST /api/auth/switch-farm`
 - `POST /api/auth/logout`
 - `GET /api/auth/me`
