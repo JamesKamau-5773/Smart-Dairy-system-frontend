@@ -101,7 +101,7 @@ describe('home page by the flag', () => {
     expect(closing(true)).toEqual({ title: siteEn.closingCta.title, intro: siteEn.closingCta.intro });
     for (const html of [render(false), render(true)]) {
       const section = region(html, 'id="cta-title"', '</section>');
-      expect(section).toContain('>Run your farm like the business it is.</h2>');
+      expect(section).toContain('>Know your farm is okay, even when you’re not there.</h2>');
       expect(section).toContain('>A notebook can’t tell you which cow is costing you money. Record tomorrow morning’s milking on Maziwa Smart and run your farm on records, not memory.</p>');
     }
   });
