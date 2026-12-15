@@ -116,7 +116,7 @@ describe('every public page', () => {
 describe('home page', () => {
   it('has the sections in the approved order', () => {
     const html = render();
-    const order = ['id="top"', 'id="features"', 'id="product"', 'id="app"', 'steps-title', 'id="faq"', 'id="stories"', 'cta-title'];
+    const order = ['id="top"', 'id="features"', 'id="stories"', 'id="product"', 'id="app"', 'steps-title', 'id="faq"', 'cta-title'];
     const positions = order.map((marker) => html.indexOf(marker));
     expect(positions.every((position) => position > -1)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
@@ -131,7 +131,7 @@ describe('home page', () => {
   it('links each outcome card to its page, in its language', () => {
     for (const locale of ['en', 'sw']) {
       const html = render('home', locale);
-      const strip = html.slice(html.indexOf('id="features"'), html.indexOf('id="product"'));
+      const strip = html.slice(html.indexOf('id="features"'), html.indexOf('id="stories"'));
       const hrefs = [...strip.matchAll(/<a href="([^"]+)"/g)].map((match) => match[1]);
       expect(hrefs, locale).toEqual(OUTCOME_PAGES.map((id) => localePath(page(id), locale)));
       expect(count(strip, /<h2 /g), locale).toBe(6);
@@ -254,6 +254,14 @@ describe('farmer stories', () => {
     const html = testimonials({ copy, photo });
     expect(count(html, /<figure/g)).toBe(copy.items.length);
     copy.items.forEach(({ name }) => expect(html).toContain(escapeQuote(name)));
+  });
+
+  it('shows the lead line above the full quote, and only where the copy has one', () => {
+    const [story] = copy.items;
+    const html = testimonials({ copy, photo });
+    expect(html.indexOf(`>${story.lead}</p>`)).toBeGreaterThan(-1);
+    expect(html.indexOf(`>${story.lead}</p>`)).toBeLessThan(html.indexOf(`>${story.quote}</blockquote>`));
+    expect(testimonials({ copy: { ...copy, items: [{ ...story, lead: '' }] }, photo })).not.toContain('<p class="m-0 text-[clamp(1.5rem');
   });
 
   it('adds a card when an entry is added to the copy', () => {

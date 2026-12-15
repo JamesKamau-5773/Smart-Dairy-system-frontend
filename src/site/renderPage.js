@@ -16,11 +16,11 @@ import { topBar } from './sections/topBar.js';
 const landingMain = (content) => [
   hero({ copy: content.hero, photo: content.heroPhoto, demo: content.demo }),
   outcomes(content.outcomes),
+  testimonials({ copy: content.testimonials, photo: content.testimonialsPhoto }),
   dashboardPreview(content.dashboardPreview),
   showcase(content.showcase),
   steps(content.steps),
   faq(content.faq),
-  testimonials({ copy: content.testimonials, photo: content.testimonialsPhoto }),
   closingCta({ copy: content.closingCta, photo: content.ctaPhoto }),
 ];
 

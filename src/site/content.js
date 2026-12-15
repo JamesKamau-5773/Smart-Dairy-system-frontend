@@ -28,7 +28,7 @@ import {
  *   sizes?: string,
  * }} Photo  A photo in public/ (`source`, default images/<name>.jpg). `npm run images` writes its `widths` variants to public/images/landing/.
  *   `sizes` is the <img sizes> value (default 100vw).
- * @typedef {{ quote: string, name: string, location: string, herd: string }} Testimonial
+ * @typedef {{ lead?: string, quote: string, name: string, location: string, herd: string }} Testimonial
  * @typedef {{ title: string, text: string, icon?: string, tone?: 'danger', href?: string }} FeatureCard
  */
 
