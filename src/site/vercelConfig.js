@@ -10,6 +10,9 @@ import { headersFor, inlineScriptHashes } from './securityHeaders.js';
 
 const PRODUCTION_HOST = new URL(SITE.url).host;
 
+/** Vercel's build: unit tests first, so a failing test stops the deploy (GitHub Actions can be off). */
+export const BUILD_COMMAND = 'npx vitest run && npm run build';
+
 /**
  * Every path not served by a file or a public page is the app (app.html), except
  * /.well-known/* and paths that end in a file extension: those 404 when the file doesn't
@@ -32,6 +35,7 @@ export function buildVercelConfig({ indexHtml, environments = ENVIRONMENTS }) {
   const host = [{ type: 'host', value: PRODUCTION_HOST }];
   return {
     $schema: 'https://openapi.vercel.sh/vercel.json',
+    buildCommand: BUILD_COMMAND,
     trailingSlash: false,
     headers: [
       // Production host: the production API.
