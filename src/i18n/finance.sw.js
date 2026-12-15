@@ -5,7 +5,7 @@ import { plural } from './locale';
  */
 export const financeCopy = {
   customerTypes: { individual: 'Mtu binafsi', cooperative: 'Chama cha ushirika', company: 'Kampuni', Standard: 'Kawaida' },
-  balanceStatus: { unknown: 'Salio halijulikani', outstanding: 'Anadaiwa', settled: 'Amelipa' },
+  balanceStatus: { unknown: 'Salio halijulikani', outstanding: 'Anadaiwa', settled: 'Amelipa', inCredit: 'Ana salio la ziada' }, // REVIEW inCredit
 
   statement: {
     unnamed: 'Mnunuzi asiye na jina',
@@ -34,6 +34,8 @@ export const financeCopy = {
     filtersTitle: 'Tafuta na uchuje wanunuzi', // REVIEW
     searchPlaceholder: 'Tafuta jina, namba au namba ya simu',
     status: 'Hali',
+    sortLabel: 'Mpangilio',
+    sorts: { owed: 'Wanaodaiwa zaidi kwanza', name: 'Jina A–Z' }, // REVIEW
     allStatuses: 'Hali zote',
     shareSelected: (count) => `Tuma Taarifa kwa WhatsApp (${count})`,
     showing: (shown, total) => plural(total, { one: `Mnunuzi ${shown} kati ya {n}`, other: `Wanunuzi ${shown} kati ya {n}` }),
@@ -446,6 +448,7 @@ export const financeCopy = {
     shareFailed: 'Imeshindwa kutuma risiti.',
     shareTapAgain: 'PDF ya risiti iko tayari. Gusa Tuma tena ili uitume.', // REVIEW
     downloadedToAttach: 'PDF ya risiti imepakuliwa. Iambatishe kwenye ujumbe wa WhatsApp au barua pepe ili uitume.', // REVIEW
+    onlineOnly: 'Huna intaneti. Kupakua na kutuma risiti kunahitaji intaneti.', // REVIEW
   },
 
   receiptPhotos: {

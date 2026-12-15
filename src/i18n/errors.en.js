@@ -132,6 +132,11 @@ export const errorsCopy = {
     MPESA_REQUEST_FAILED: 'M-Pesa could not start the payment. Nothing was charged; please try again.',
     MPESA_PHONE_REJECTED: NOT_MPESA,
     MPESA_NOT_CONFIGURED: 'M-Pesa payments are not available right now. Please try again later.',
+    MANUAL_PAYMENT_NOT_CONFIGURED: 'Payment details are not set up yet. Please try again later.',
+    PAYMENT_CLAIM_PENDING: 'An M-Pesa code is already waiting for confirmation. You can send another once it is checked.',
+    PAYMENT_CLAIM_DUPLICATE_CODE: 'This M-Pesa code has already been sent.',
+    PAYMENT_CLAIM_BELOW_QUOTE: 'The amount is less than the price of the plan.',
+    PAYMENT_CLAIM_ALREADY_DECIDED: 'This payment was already confirmed or rejected.',
   },
 
   // A 500 also shows the request's X-Request-ID, so the farmer can quote it to support.
@@ -165,6 +170,7 @@ export const errorsCopy = {
     duplicate: 'This is already used.',
     not_found: 'This no longer exists. Choose another.',
     not_mpesa: NOT_MPESA,
+    below_quote: 'This is less than the price of the plan.',
   },
   checkField: 'Check this field.',
   checkRow: 'Check this row.',

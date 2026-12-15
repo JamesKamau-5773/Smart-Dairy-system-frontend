@@ -42,3 +42,26 @@ export function useSubmissionKey() {
 
   return { keyFor, reset };
 }
+
+/**
+ * useSubmissionKey for a form that saves many rows at once: one key per row, by the same rules
+ * (the same row content reuses its key; changed content gets a fresh one; `reset(rowId)` once
+ * that row is settled).
+ *
+ * @returns {{ keyFor: (rowId: string, submission: object) => string, reset: (rowId: string) => void }}
+ */
+export function useSubmissionKeys() {
+  const keys = useRef(new Map());
+  const keyFor = useCallback((rowId, submission) => {
+    const fingerprint = JSON.stringify(submission);
+    const current = keys.current.get(rowId);
+    if (current?.fingerprint === fingerprint) return current.key;
+    const key = createIdempotencyKey();
+    keys.current.set(rowId, { fingerprint, key });
+    return key;
+  }, []);
+  const reset = useCallback((rowId) => {
+    keys.current.delete(rowId);
+  }, []);
+  return { keyFor, reset };
+}

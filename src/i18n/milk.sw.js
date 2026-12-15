@@ -53,6 +53,22 @@ export const milkCopy = {
   deleteFailed: 'Haikuweza kufuta rekodi hii. Jaribu tena.',
   deleted: 'Rekodi ya maziwa imefutwa.',
   deleteQueued: 'Itafutwa ukirudi mtandaoni.',
+  // Kurekodi ukamuaji mzima kwa mara moja (BatchMilkLog). REVIEW
+  batch: {
+    title: 'Rekodi ukamuaji',
+    subtitle: 'Chagua tarehe na kipindi mara moja, kisha weka lita za kila ng’ombe.',
+    litresFor: (cow) => `Lita za ${cow}`,
+    held: 'Maziwa yamezuiwa: yuko kwenye dawa',
+    noCows: 'Bado hakuna ng’ombe wanaokamuliwa kwenye kundi.',
+    herdFailed: 'Imeshindwa kupakia kundi. Angalia mtandao kisha ujaribu tena.',
+    save: (n) => plural(n, { one: 'Hifadhi rekodi {n}', other: 'Hifadhi rekodi {n}' }),
+    nothingToSave: 'Weka lita za angalau ng’ombe mmoja.',
+    rowFailed: 'Haijahifadhiwa',
+    doneAll: (n) => plural(n, { one: 'Rekodi {n} imehifadhiwa.', other: 'Rekodi {n} zimehifadhiwa.' }),
+    someFailed: (n) => plural(n, { one: 'Ng’ombe {n} hajahifadhiwa. Mwangalie hapa chini kisha ubonyeze Hifadhi tena.', other: 'Ng’ombe {n} hawajahifadhiwa. Waangalie hapa chini kisha ubonyeze Hifadhi tena.' }),
+    oneCow: 'Rekodi ng’ombe mmoja',
+  },
+
 
   history: {
     loadLabel: 'historia ya maziwa ya ng’ombe huyu',

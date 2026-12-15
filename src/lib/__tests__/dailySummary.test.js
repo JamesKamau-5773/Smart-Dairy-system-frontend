@@ -75,6 +75,7 @@ describe('readDailySummary', () => {
       profitPerLiter: 18,
       currency: 'KES',
       hasRecordsToday: true,
+      lastEntryDate: null,
     });
   });
 

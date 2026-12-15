@@ -3,7 +3,7 @@ import { plural } from './locale';
 export const financeCopy = {
   // Labels for the customer types saved with a customer; any other type is shown as typed.
   customerTypes: { individual: 'Individual', cooperative: 'Cooperative', company: 'Company', Standard: 'Standard' },
-  balanceStatus: { unknown: 'Balance unknown', outstanding: 'Outstanding', settled: 'Settled' },
+  balanceStatus: { unknown: 'Balance unknown', outstanding: 'Outstanding', settled: 'Settled', inCredit: 'In credit' },
 
   // WhatsApp statements a farmer sends to buyers.
   statement: {
@@ -34,6 +34,8 @@ export const financeCopy = {
     filtersTitle: 'Search and filter buyers',
     searchPlaceholder: 'Search name, ID, or phone number',
     status: 'Status',
+    sortLabel: 'Order',
+    sorts: { owed: 'Most owed first', name: 'Name A–Z' },
     allStatuses: 'All statuses',
     shareSelected: (count) => `Share Statements via WhatsApp (${count})`,
     showing: (shown, total) => `${shown} of ${plural(total, { one: '{n} buyer', other: '{n} buyers' })}`,
@@ -454,6 +456,8 @@ export const financeCopy = {
     shareTapAgain: 'The receipt PDF is ready. Tap Share again to send it.',
     // Where the device can't share files, the PDF is downloaded instead.
     downloadedToAttach: 'Receipt PDF downloaded. Attach it to a WhatsApp or email message to send it.',
+    // Download and Share fetch the backend's PDF, so both are off while offline.
+    onlineOnly: 'You’re offline. Download and Share need an internet connection.',
   },
 
   receiptPhotos: {

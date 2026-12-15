@@ -1,10 +1,17 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import BatchMilkLog from '../../components/operations/BatchMilkLog';
 import FastMilkLog from '../../components/operations/FastMilkLog';
 
+// "Record milk" (dashboard, herdsman, Production Log): a whole milking at once. One cow at a
+// time, for a late cow or a correction, stays a tap away in the single-cow form.
 export default function RecordMilk() {
-  // ClerkEntry route now hosts the kiosk-optimized FastMilkLog single-screen component.
+  const [searchParams] = useSearchParams();
+  const [showOneCow, setShowOneCow] = useState(false);
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <FastMilkLog />
+    <div className="p-4">
+      <BatchMilkLog onOneCow={() => setShowOneCow(true)} />
+      {showOneCow && <FastMilkLog initialDate={searchParams.get('date') ?? ''} onClose={() => setShowOneCow(false)} />}
     </div>
   );
 }

@@ -100,3 +100,30 @@ describe('medicalApi mutation responses', () => {
     await expect(medicalApi.completeFollowUp(12)).resolves.toBeNull();
   });
 });
+
+describe('financeApi.downloadReceiptPdf', () => {
+  const response = {
+    data: new Blob(['%PDF-1.4']),
+    headers: { 'content-disposition': "attachment; filename*=UTF-8''Receipt%20RCPT-1%20%E2%80%93%20Kamau%20Farm.pdf" },
+  };
+
+  it('asks for the copy in the app language, with no purpose for a download', async () => {
+    apiClientMock.get.mockResolvedValueOnce(response);
+    const file = await financeApi.downloadReceiptPdf(9);
+
+    expect(apiClientMock.get).toHaveBeenCalledWith('/finance/receipts/9/pdf', { params: { lang: 'en' }, responseType: 'blob' });
+    expect(file).toEqual({ blob: response.data, filename: 'Receipt RCPT-1 – Kamau Farm.pdf' });
+  });
+
+  it('sends purpose=share for a share', async () => {
+    apiClientMock.get.mockResolvedValueOnce(response);
+    await financeApi.downloadReceiptPdf(9, { purpose: 'share' });
+
+    expect(apiClientMock.get).toHaveBeenCalledWith('/finance/receipts/9/pdf', { params: { lang: 'en', purpose: 'share' }, responseType: 'blob' });
+  });
+
+  it('gives no file name when the header cannot be read', async () => {
+    apiClientMock.get.mockResolvedValueOnce({ data: response.data, headers: {} });
+    await expect(financeApi.downloadReceiptPdf(9)).resolves.toEqual({ blob: response.data, filename: null });
+  });
+});

@@ -1,17 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { getLocale } from '../../i18n/locale';
 import { subscriptionCopy as copy } from '../../i18n/subscription';
 import { formatDate } from '../../lib/dateFormat';
 import { farmCalendarDate } from '../../lib/localDate';
 import { formatCount, formatKES } from '../../lib/numberFormat';
-import { paymentInstructions, paymentReference } from '../../lib/manualPayment';
+import { paymentReference } from '../../lib/manualPayment';
 import AlertBanner from '../../components/ui/AlertBanner';
 import PayForm from '../../components/subscription/PayForm';
 import PaymentStatus from '../../components/subscription/PaymentStatus';
 import ManualPayment from '../../components/subscription/ManualPayment';
 import FarmCode from '../../components/subscription/FarmCode';
 import { PAY_PHASE, useSubscriptionPayment } from '../../hooks/useSubscriptionPayment';
+import { useManualPayments } from '../../hooks/useManualPayments';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { canPayForFarm } from '../../lib/subscription';
 import { defaultPayPlan, planPrices, prefillPayerPhone } from '../../lib/subscriptionPayment';
@@ -44,8 +44,10 @@ function planRows(subscription) {
 /**
  * The farm's subscription and how to pay (/settings/subscription, `subscription.pay`; the route
  * checks it). Display only: every value is the session's `subscription` as the backend sent it,
- * read again from /me when the page opens. Whoever may pay pays by M-Pesa (useSubscriptionPayment);
- * the manual instructions are the fallback when M-Pesa is not set up.
+ * read again from /me when the page opens. Whoever may pay pays by the in-app M-Pesa prompt
+ * (useSubscriptionPayment) when the backend says it is set up, and otherwise by M-Pesa outside the
+ * app, entering the code for the platform admin to confirm (useManualPayments). Anyone else sees
+ * the farm code and that the owner pays.
  */
 export default function SubscriptionSettings() {
   const { currentUser, refreshUser } = useAuth();
@@ -57,12 +59,13 @@ export default function SubscriptionSettings() {
 
   const subscription = currentUser?.subscription;
   const reference = paymentReference(currentUser);
-  const instructions = paymentInstructions(getLocale());
   const online = useOnlineStatus();
+  const canPay = Boolean(subscription?.status) && canPayForFarm(currentUser);
   const payment = useSubscriptionPayment();
-  // M-Pesa for whoever may pay; the manual instructions otherwise, or once the backend says
-  // M-Pesa is not set up (MPESA_NOT_CONFIGURED).
-  const payByMpesa = Boolean(subscription?.status) && canPayForFarm(currentUser) && !payment.notConfigured;
+  const manual = useManualPayments({ enabled: canPay });
+  // The prompt when the backend says it is set up (or could not say), until a tap answers
+  // MPESA_NOT_CONFIGURED; otherwise paying outside the app.
+  const payByPrompt = canPay && manual.promptAvailable !== false && !manual.loading && !payment.notConfigured;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pb-12 pt-6 sm:px-6">
@@ -91,9 +94,8 @@ export default function SubscriptionSettings() {
       )}
 
       <section aria-labelledby="subscription-pay" className="rounded-card border border-ink/10 bg-card p-5">
-        <h2 id="subscription-pay" className="m-0 text-section-title text-ink">{payByMpesa ? copy.mpesa.title : copy.pay.title}</h2>
-        {payment.notConfiguredMessage && <AlertBanner type="info" compact message={payment.notConfiguredMessage} className="mt-3" />}
-        {payByMpesa ? (
+        <h2 id="subscription-pay" className="m-0 text-section-title text-ink">{canPay ? copy.mpesa.title : copy.pay.title}</h2>
+        {payByPrompt ? (
           <>
             {payment.phase === PAY_PHASE.FORM ? (
               <PayForm
@@ -118,8 +120,19 @@ export default function SubscriptionSettings() {
             )}
             <FarmCode code={reference} />
           </>
+        ) : canPay ? (
+          <ManualPayment
+            manual={manual}
+            farmCode={reference}
+            prices={planPrices(subscription)}
+            defaultPlan={defaultPayPlan(subscription)}
+            online={online}
+          />
         ) : (
-          <ManualPayment instructions={instructions} farmCode={reference} />
+          <>
+            <p className="mt-3 text-body text-ink">{copy.pay.ownerPays}</p>
+            <FarmCode code={reference} />
+          </>
         )}
       </section>
     </div>

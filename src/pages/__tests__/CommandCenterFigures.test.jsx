@@ -90,17 +90,32 @@ describe('Dashboard: today’s figures', () => {
     expect(milkLabels).toHaveLength(7);
   });
 
-  it('keeps every card in place and adds a slim "Record milk" notice before today’s first milking', async () => {
+  it('shows the "Record milk" notice in place of today’s zero milk cards before the first milking', async () => {
     api.production.summary.mockResolvedValue({ cows_milked: 0, production_total_liters: 0, net_margin_kes: 0, revenue_total_kes: 0, feed_cost_total_kes: 0 });
     renderDashboard();
 
     expect(await screen.findByText('No milking recorded yet today.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Record milk' }).getAttribute('href')).toBe('/operations/clerk');
-    // All ten cards stay, with the backend's zeros as sent.
+    // The milk cards would all read zero, so the notice stands in for them; money stays.
     const milk = screen.getByRole('region', { name: 'Today’s milk' });
-    expect(milk.querySelectorAll('.text-stat-label')).toHaveLength(7);
-    expect(cardValue('Total milk (today)')).toContain('0.0');
+    expect(milk.querySelectorAll('.text-stat-label')).toHaveLength(0);
     expect(cardValue('Daily profit')).toContain('KES 0');
+  });
+
+  it('names the last milking day when the backend sends it', async () => {
+    api.production.summary.mockResolvedValue({ cows_milked: 0, last_entry_date: '2026-12-03' });
+    renderDashboard();
+
+    expect(await screen.findByText('No milking recorded yet today. Last milking recorded: 03 Dec 2026.')).toBeTruthy();
+  });
+
+  it('brings the milk cards back once the notice is dismissed', async () => {
+    sessionStorage.clear();
+    api.production.summary.mockResolvedValue({ cows_milked: 0 });
+    renderDashboard();
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss this notice' }));
+    expect(screen.getByRole('region', { name: 'Today’s milk' }).querySelectorAll('.text-stat-label')).toHaveLength(7);
+    sessionStorage.clear();
   });
 
   it('hides the notice for the rest of the session once dismissed', async () => {

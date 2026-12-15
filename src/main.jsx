@@ -15,10 +15,16 @@ import { readStoredTheme } from './lib/themePreference';
 import { API_AVAILABLE } from './lib/apiBaseUrl';
 import NoApiPage from './pages/NoApiPage';
 import { isSharedStatementPath } from './lib/sharedStatementRoute';
+import { captureSignupSource } from './lib/signupSource';
+import { startWebAnalytics } from './lib/webAnalytics';
 
 // Set the theme before React renders, to prevent a flash of the wrong one. ThemeProvider
 // reads the same saved value (src/lib/themePreference.js).
 document.documentElement.dataset.theme = readStoredTheme();
+
+// Page views and speed (production only, ids stripped), and where a first visit came from.
+startWebAnalytics();
+captureSignupSource();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 

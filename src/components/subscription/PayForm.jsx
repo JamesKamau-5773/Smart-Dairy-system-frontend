@@ -1,14 +1,8 @@
 import { useState } from 'react';
 import { subscriptionCopy as copy } from '../../i18n/subscription';
 import { formatKES } from '../../lib/numberFormat';
-import { PAY_PLAN, PAY_PLANS } from '../../lib/subscriptionPayment';
 import AlertBanner from '../ui/AlertBanner';
-
-// Read at render, so a language switch takes effect.
-const PLAN_TEXT = {
-  [PAY_PLAN.MONTHLY]: { label: () => copy.mpesa.monthly, price: (amount) => copy.mpesa.perMonth(amount) },
-  [PAY_PLAN.YEARLY]: { label: () => copy.mpesa.yearly, price: (amount) => copy.mpesa.perYear(amount) },
-};
+import PlanChoice from './PlanChoice';
 
 /**
  * The M-Pesa pay form: plan (with the session's prices), the phone to prompt, and Pay. It holds
@@ -28,19 +22,7 @@ export default function PayForm({ prices, defaultPlan, defaultPhone, onPay, busy
   return (
     <form onSubmit={submit} noValidate className="mt-4 space-y-5">
       {errorMessage && <AlertBanner type="danger" message={errorMessage} />}
-      <fieldset>
-        <legend className="mb-2 text-field-label text-ink-muted">{copy.mpesa.plan}</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {PAY_PLANS.filter((option) => prices[option] !== null).map((option) => (
-            <label key={option} className={`flex min-h-11 cursor-pointer flex-col justify-center rounded-md border px-4 py-3 transition-colors ${plan === option ? 'border-brand bg-brand-50 text-brand-900' : 'border-ink/15 bg-card text-ink hover:border-brand/40'}`}>
-              <input type="radio" name="pay-plan" value={option} checked={plan === option} onChange={() => setPlan(option)} className="sr-only" />
-              <span className="text-body-strong">{PLAN_TEXT[option].label()}</span>
-              <span className="text-meta">{PLAN_TEXT[option].price(formatKES(prices[option]))}</span>
-            </label>
-          ))}
-        </div>
-        {fieldErrors.plan && <p role="alert" className="mt-2 text-meta text-danger">{fieldErrors.plan}</p>}
-      </fieldset>
+      <PlanChoice name="pay-plan" prices={prices} value={plan} onChange={setPlan} error={fieldErrors.plan} />
       <div>
         <label htmlFor="pay-phone" className="mb-1.5 block text-field-label text-ink-muted">{copy.mpesa.phone}</label>
         <input

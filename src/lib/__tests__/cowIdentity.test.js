@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cowNameOrTag,
   formatCowIdentity,
   normalizeCowIdentity,
   resolveCowIdentityFromHerd,
@@ -28,5 +29,12 @@ describe('cowIdentity', () => {
 
   it('uses a safe fallback when no farmer-facing identity is available', () => {
     expect(formatCowIdentity({ id: 46 })).toBe('Unknown cow');
+  });
+
+  it('gives the real name, else the ear tag, never a placeholder or "null"', () => {
+    expect(cowNameOrTag({ name: 'Neema', ear_tag: 'KE-014' })).toBe('Neema');
+    expect(cowNameOrTag({ name: 'Unnamed', ear_tag: 'KE-014' })).toBe('KE-014');
+    expect(cowNameOrTag({ name: null, ear_tag: 'KE-014' })).toBe('KE-014');
+    expect(cowNameOrTag({ name: null, ear_tag: null })).toBe('');
   });
 });

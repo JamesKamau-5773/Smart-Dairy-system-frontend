@@ -51,6 +51,22 @@ export const milkCopy = {
   deleted: 'Milk record deleted.',
   deleteQueued: 'Will be deleted when you’re back online.',
 
+  // Recording a whole milking at once (BatchMilkLog).
+  batch: {
+    title: 'Record milking',
+    subtitle: 'Pick the date and session once, then enter each cow’s litres.',
+    litresFor: (cow) => `Litres for ${cow}`,
+    held: 'Milk held: on medication',
+    noCows: 'No milking cows in the herd yet.',
+    herdFailed: 'Couldn’t load the herd. Check your connection and try again.',
+    save: (n) => plural(n, { one: 'Save {n} record', other: 'Save {n} records' }),
+    nothingToSave: 'Enter litres for at least one cow.',
+    rowFailed: 'Not saved',
+    doneAll: (n) => plural(n, { one: '{n} record saved.', other: '{n} records saved.' }),
+    someFailed: (n) => plural(n, { one: '{n} cow wasn’t saved. Check it below and press Save again.', other: '{n} cows weren’t saved. Check them below and press Save again.' }),
+    oneCow: 'Record one cow',
+  },
+
   // One cow's milk history (MilkHistory).
   history: {
     loadLabel: 'this cow’s milk history',

@@ -5,27 +5,29 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useTenant } from '../../hooks/useTenant';
 import { useSubmissionKey } from '../../hooks/useSubmissionKey';
-import { QUERY_KEYS } from '../../providers/QueryProvider';
-import { getApiErrorMessage, herdApi, productionApi, safetyApi } from '../../lib/backendApi';
+import { getApiErrorMessage, productionApi } from '../../lib/backendApi';
 import { getApiErrorCode } from '../../lib/apiErrors';
 import { reportError } from '../../lib/telemetry';
 import AlertBanner from '../../components/ui/AlertBanner';
 import Confirmation, { useConfirmation } from '../ui/Confirmation';
-import offlineQueue from '../../lib/offlineQueue';
 import { queuedOfflineMessage, isQueuedOffline } from '../../lib/offlinePolicy';
 import { useFormDraft } from '../../hooks/useFormDraft';
 import DraftRestoredNotice from '../ui/DraftRestoredNotice';
 import { formatCowIdentity } from '../../lib/cowIdentity';
 import { ArrowLeft, CheckCircle2, AlertOctagon, CloudOff, X } from 'lucide-react';
 import { todayLocalIso } from '../../lib/localDate';
+import { FORM_SESSIONS, suggestedSession } from '../../lib/milkingSessions';
+import { saveMilkEntry } from '../../lib/milkSave';
+import { useMilkHerd } from '../../hooks/useMilkHerd';
+import { useAuth } from '../../contexts/AuthContext';
 import { useServerFieldErrors } from '../../hooks/useServerFieldErrors';
 import FieldError from '../ui/FieldError';
 import { fieldErrorProps } from '../ui/fieldErrorProps';
 import { milkCopy as copy } from '../../i18n/milk';
+import SessionPicker from './SessionPicker';
 
 const todayIso = () => todayLocalIso();
 
-const SESSION_OPTIONS = ['morning', 'midday', 'evening'];
 
 // How long the "Saved" / "Saved on this phone" screen shows before the form is ready again.
 const OUTCOME_SCREEN_MS = 1400;
@@ -46,18 +48,18 @@ const isMilkDraftEmpty = (values) => !values?.cowId && !values?.volume;
 
 // The backend sends sessions capitalised ("Evening"). An edited record keeps its own session;
 // if it has none the form recognises, nothing is pre-selected and the farmer must pick one,
-// so a save can never quietly move milk to the morning. New records start on morning.
+// so a save can never quietly move milk to the morning. New records start on the session the
+// farm's clock suggests (suggestedSession).
 const formSession = (record) => {
-  if (!record) return 'morning';
   const session = String(record.session ?? '').trim().toLowerCase();
-  return SESSION_OPTIONS.includes(session) ? session : '';
+  return FORM_SESSIONS.includes(session) ? session : '';
 };
 
-const normalizeFormData = (record, fallbackDate = todayIso()) => ({
+const normalizeFormData = (record, fallbackDate = todayIso(), newSession = 'morning') => ({
   cowId: record?.cowId || '',
   volume: record?.volume ?? record?.amount ?? '',
   date: record?.date || record?.milkingDate || record?.milking_date || fallbackDate,
-  session: formSession(record),
+  session: record ? formSession(record) : newSession,
   // '' = the person entering the record milked (the backend then shows them as milker).
   milkerId: record?.milkerId != null ? String(record.milkerId) : '',
 });
@@ -207,22 +209,12 @@ const FastMilkUI = ({
             <FieldError id="fast-milk-date" message={errorFor('date')} />
           </div>
           <div className="min-w-0 space-y-2">
-            <span id="fast-milk-session" className="block text-field-label text-ink-muted">{copy.session}</span>
-            <div role="group" aria-labelledby="fast-milk-session" {...fieldErrorProps('fast-milk-session', errorFor('session'))} className="grid grid-cols-3 gap-1 rounded-xl border-2 border-ink/10 bg-white p-1">
-              {SESSION_OPTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={formData.session === s}
-                  onClick={() => setFormData({ ...formData, session: s })}
-                  className={`min-w-0 truncate rounded-lg px-1 py-2.5 text-control transition-colors ${
-                    formData.session === s ? 'bg-brand text-surface' : 'text-ink-muted hover:bg-ink/5 hover:text-ink'
-                  }`}
-                >
-                  {copy.sessions[s]}
-                </button>
-              ))}
-            </div>
+            <SessionPicker
+              id="fast-milk-session"
+              value={formData.session}
+              onChange={(session) => setFormData({ ...formData, session })}
+              groupProps={fieldErrorProps('fast-milk-session', errorFor('session'))}
+            />
             <FieldError id="fast-milk-session" message={errorFor('session')} />
           </div>
         </div>
@@ -309,8 +301,11 @@ const FastMilkUI = ({
 export default function FastMilkLog({ onClose, onSaveSuccess, onDeleteSuccess, mode = 'create', record = null, initialDate = '' } = {}) {
   const navigate = useNavigate();
   const { tenantId, farmId } = useTenant();
+  const currentUser = useAuth()?.currentUser;
   const defaultCreateDate = initialDate || todayIso();
-  const [formData, setFormData] = useState(() => normalizeFormData(record, defaultCreateDate));
+  // A fresh form for the next new record, on the session the farm's clock suggests now.
+  const newEntryForm = () => normalizeFormData(null, defaultCreateDate, suggestedSession(currentUser).toLowerCase());
+  const [formData, setFormData] = useState(() => (record ? normalizeFormData(record, defaultCreateDate) : newEntryForm()));
   const [saveStatus, setSaveStatus] = useState(null);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('info');
@@ -327,22 +322,8 @@ export default function FastMilkLog({ onClose, onSaveSuccess, onDeleteSuccess, m
   // mounts a new FastMilkLog (productionLog opens one per record).
   const isEditMode = mode === 'edit' && !!record?.id;
 
-  // Herd fetch (scoped by tenant/farm)
-  const { data: cowsRaw } = useQuery({
-    queryKey: QUERY_KEYS.COWS(tenantId, farmId),
-    queryFn: () => herdApi.list(),
-    enabled: !!farmId,
-  });
-
-  const herd = Array.isArray(cowsRaw)
-    ? cowsRaw
-    : Array.isArray(cowsRaw?.items)
-      ? cowsRaw.items
-      : Array.isArray(cowsRaw?.data)
-        ? cowsRaw.data
-        : [];
-
-  const displayHerd = herd;
+  // The herd and held milk (hardlocks), as the batch form reads them.
+  const { herd: displayHerd, isLocked: isCowLocked } = useMilkHerd();
 
   // Who can be named as milker: the farm's current employees, as the backend lists them for
   // every role that records milk. The person's own record is left out ("Me" covers it). If the
@@ -357,22 +338,7 @@ export default function FastMilkLog({ onClose, onSaveSuccess, onDeleteSuccess, m
   const milkers = (Array.isArray(milkerList) ? milkerList : [])
     .filter((employee) => employee.id != null && !employee.isMe);
 
-  // Hardlocks
-  const { data: hardlocksRaw } = useQuery({
-    queryKey: ['hardlocks', tenantId, farmId],
-    queryFn: () => safetyApi.activeHardlocks(),
-    enabled: !!farmId,
-  });
-
-  const hardlocks = Array.isArray(hardlocksRaw)
-    ? hardlocksRaw
-    : Array.isArray(hardlocksRaw?.items)
-    ? hardlocksRaw.items
-    : Array.isArray(hardlocksRaw?.data)
-    ? hardlocksRaw.data
-    : [];
-
-  const isLocked = !!formData.cowId && hardlocks.some(h => h.cow_id === formData.cowId || h.cow_id === formData.cowId.replace(/^C-?/i, ''));
+  const isLocked = isCowLocked(formData.cowId);
 
   const milkDraft = useFormDraft('milk-log', formData, setFormData, { enabled: !isEditMode, isEmpty: isMilkDraftEmpty });
   const handleClose = onClose
@@ -393,7 +359,7 @@ export default function FastMilkLog({ onClose, onSaveSuccess, onDeleteSuccess, m
         onClose();
         return;
       }
-      setFormData(normalizeFormData(null, defaultCreateDate));
+      setFormData(newEntryForm());
       inputRef.current?.focus();
     }, OUTCOME_SCREEN_MS);
   };
@@ -402,14 +368,18 @@ export default function FastMilkLog({ onClose, onSaveSuccess, onDeleteSuccess, m
   // can never leave the farm with the old record deleted and the new one missing.
   // Every attempt of one submission carries the same Idempotency-Key (useSubmissionKey).
   const mutation = useMutation({
-    mutationFn: ({ entry, idempotencyKey }) => {
-      const config = { headers: { 'Idempotency-Key': idempotencyKey } };
-      return isEditMode
-        ? productionApi.updateYield(record.id, entry, config)
-        : productionApi.createYield(entry, config);
-    },
-    onSuccess: (data) => {
-      if (isQueuedOffline(data)) {
+    // A new record goes through saveMilkEntry (shared with the batch form: queued offline,
+    // duplicates answered); an edit is a PATCH.
+    mutationFn: ({ entry, idempotencyKey }) => (isEditMode
+      ? productionApi.updateYield(record.id, entry, { headers: { 'Idempotency-Key': idempotencyKey } })
+        .then((data) => (isQueuedOffline(data) ? { status: 'queued' } : { status: 'saved', data }))
+      : saveMilkEntry(entry, idempotencyKey)),
+    onSuccess: ({ status, data }) => {
+      if (status === 'duplicate') {
+        settleEntry('warning', copy.duplicate);
+        return;
+      }
+      if (status === 'queued') {
         // Queued by apiClient: there is no saved record yet. The milk log lists it under
         // "Not sent yet" from the offline queue until it syncs.
         settleEntry('info', queuedOfflineMessage());
@@ -418,25 +388,12 @@ export default function FastMilkLog({ onClose, onSaveSuccess, onDeleteSuccess, m
       if (onSaveSuccess) onSaveSuccess(data?.received || data?.updated || data);
       settleEntry('success', isEditMode ? copy.updated : copy.saved);
     },
-    onError: async (error, { entry, idempotencyKey }) => {
+    onError: (error) => {
       const code = getApiErrorCode(error);
 
       if (code === 'DUPLICATE_MILK_ENTRY') {
         settleEntry('warning', copy.duplicate);
         return;
-      }
-
-      // No answer from the server and apiClient didn't queue it (an error it doesn't treat
-      // as offline). The request may still have arrived, so it is queued under the same key:
-      // the backend then saves it once.
-      if (!error?.response && !isEditMode) {
-        try {
-          await offlineQueue.enqueue(entry, { idempotencyKey });
-          settleEntry('info', queuedOfflineMessage());
-          return;
-        } catch (queueError) {
-          reportError(queueError, { where: 'FastMilkLog.queue' });
-        }
       }
 
       // The first try is still being saved; keep the key so the next try is matched to it.
@@ -566,7 +523,7 @@ export default function FastMilkLog({ onClose, onSaveSuccess, onDeleteSuccess, m
         onBack={!onClose ? () => navigate(-1) : undefined}
         draftNotice={milkDraft.restored ? (
           <DraftRestoredNotice
-            onStartOver={() => { milkDraft.clearDraft(); setFormData(normalizeFormData(null, defaultCreateDate)); }}
+            onStartOver={() => { milkDraft.clearDraft(); setFormData(newEntryForm()); }}
             onDismiss={milkDraft.dismissRestored}
           />
         ) : null}

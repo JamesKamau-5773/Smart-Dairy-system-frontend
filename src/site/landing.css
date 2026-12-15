@@ -2,7 +2,8 @@
 
 /* Manrope, self-hosted: the text font of the public pages. One variable woff2, Latin subset
  * (English and Kiswahili need nothing else), covering the weights the pages use (400-800). The
- * build preloads it (src/site/sitePlugin.js). Numbers set in `font-mono` use Inter, from brand.css. */
+ * build preloads it (src/site/sitePlugin.js). Numbers set in `font-mono` use Inter, from brand.css,
+ * which the build preloads from md up. */
 @font-face {
   font-family: 'Manrope';
   font-style: normal;

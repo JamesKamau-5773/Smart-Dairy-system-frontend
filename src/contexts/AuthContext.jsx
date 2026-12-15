@@ -9,6 +9,7 @@ import { getApiErrorDetails } from '../lib/apiErrors';
 import offlineQueue from '../lib/offlineQueue';
 import { setFarmTimeZone, setFarmToday } from '../lib/localDate';
 import { reportError } from '../lib/telemetry';
+import { withSignupSource } from '../lib/signupSource';
 
 const AuthContext = createContext();
 
@@ -245,7 +246,7 @@ export function AuthProvider({ children }) {
 
   const register = async (payload) => {
     try {
-      await adoptSession(await authApi.register(payload));
+      await adoptSession(await authApi.register(withSignupSource(payload)));
       return { success: true };
     } catch (error) {
       const flow = payload?.role === 'SUPER_ADMIN' ? 'bootstrap' : 'register';
