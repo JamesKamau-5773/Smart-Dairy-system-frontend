@@ -2,10 +2,13 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setFarmTimeZone } from '../../../lib/localDate';
 import YieldLog from '../productionLog';
 
 void React;
+// Times show in the farm's timezone; pin it so they don't follow the machine's (UTC on CI).
+beforeAll(() => setFarmTimeZone('Africa/Nairobi'));
 afterEach(cleanup);
 // jsdom has no CSS.escape; the browser's is used to find the day to scroll to.
 globalThis.CSS ??= { escape: (value) => value };

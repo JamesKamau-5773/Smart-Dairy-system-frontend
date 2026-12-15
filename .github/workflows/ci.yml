@@ -27,6 +27,19 @@ jobs:
       - run: npm ci
       - run: npx vitest run
 
+  lint:
+    name: Lint
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+
   e2e-mocked:
     name: Journey (phone, mocked API)
     if: github.event_name != 'schedule'
