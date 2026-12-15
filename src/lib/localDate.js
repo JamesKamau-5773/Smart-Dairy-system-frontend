@@ -73,6 +73,12 @@ export function formatFarmTime(value) {
   }).format(date);
 }
 
+/** The hour (0–23) on the farm's clock at `now` (the device's until the farm's zone is known). */
+export function farmHour(now = new Date()) {
+  const match = /^(\d{2}):/.exec(formatFarmTime(now) ?? '');
+  return match ? Number(match[1]) : now.getHours();
+}
+
 /**
  * Now as YYYY-MM-DDTHH:mm in the device's time, the value an <input type="datetime-local">
  * expects (the browser reads that input in the device's time, not the farm's).

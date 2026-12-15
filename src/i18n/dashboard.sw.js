@@ -16,6 +16,7 @@ export const dashboardCopy = {
     moneyRegion: 'Fedha za leo',
     milkRegion: 'Maziwa ya leo',
     noMilkToday: 'Bado hakuna ukamuaji uliorekodiwa leo.',
+    lastMilking: (date) => `Ukamuaji wa mwisho uliorekodiwa: ${date}.`, // REVIEW
     dismissNoMilk: 'Ondoa ujumbe huu',
     recordMilk: 'Rekodi maziwa',
     feedCost: 'Gharama ya chakula leo',

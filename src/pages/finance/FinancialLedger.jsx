@@ -20,7 +20,7 @@ import LedgerFilters from '../../components/finance/ledger/LedgerFilters';
 import LedgerTable from '../../components/finance/ledger/LedgerTable';
 import LedgerList from '../../components/finance/ledger/LedgerList';
 import TransactionSheet from '../../components/finance/ledger/TransactionSheet';
-import { TABLE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { PHONE_QUERY, TABLE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { LEDGER_KPI_ROWS, ledgerReportRoute } from '../../components/finance/ledger/ledgerKpiConfig';
 import { summaryScope } from '../../components/periods/periodConfigs';
 import { financeCopy } from '../../i18n/finance';
@@ -41,6 +41,8 @@ const FinancialLedger = () => {
   const [entryFormType, setEntryFormType] = useState(null);
   // The table from xl up; below it the list, whose rows open a record's sheet.
   const isTable = useMediaQuery(TABLE_QUERY);
+  // Phones: the totals scroll sideways in one short row, so the records start on the first screen.
+  const isPhone = useMediaQuery(PHONE_QUERY);
   const [selected, setSelected] = useState(null);
   const empty = filters.activeCount > 0 ? copy.noMatches : copy.empty;
 
@@ -71,7 +73,7 @@ const FinancialLedger = () => {
         loadState={kpis.loadState}
         error={kpis.error}
         onRetry={kpis.refetch}
-        layout={isTable ? 'tiles' : 'list'}
+        layout={isTable ? 'tiles' : isPhone ? 'scroll' : 'list'}
       />
 
       <FilterPanel title={copy.filtersTitle} activeCount={filters.activeCount} onReset={filters.reset} resultsSummary={resultsSummary}>

@@ -195,12 +195,9 @@ export default function YieldLog() {
     }
   };
 
-  const openCreateLog = () => {
-    setFastLogMode('create');
-    setSelectedRecord(null);
-    setFastLogInitialDate(chosenDay || todayLocalIso());
-    setShowFastLog(true);
-  };
+  // New milk is recorded a whole milking at a time, on the chosen day (ClerkEntry); the form
+  // below stays for editing one record.
+  const openCreateLog = () => navigate(`/operations/clerk?date=${chosenDay || todayLocalIso()}`);
 
   const milkFirstTimeEmpty = (
     <div className="flex flex-col items-center gap-3">
