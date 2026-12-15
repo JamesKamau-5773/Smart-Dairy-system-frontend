@@ -6,7 +6,7 @@
 export const landingCopy = {
   hero: {
     title: 'Know what every cow earns you.',
-    intro: 'Maziwa Smart turns your daily milk, breeding and sales records into clear answers: which cows pay, who owes you, and how the farm is doing. On your phone, even without network.',
+    intro: 'Stop guessing and stop worrying. See which cows pay, who owes you and what needs attention today. On your phone, even without network.',
     // Under the call to action, only while subscriptions are live (SUBSCRIPTIONS_LIVE); the
     // lowest monthly price and the standard trial days come from PRICING (the founding offer
     // stays on the pricing page, with its conditions).
@@ -19,11 +19,11 @@ export const landingCopy = {
   // OUTCOME_PAGES in src/site/content.js.
   outcomes: [
     { title: 'Know which cows pay you', text: 'See every cow’s litres and how today compares with her last 7 days.' },
-    { title: 'Catch a sick cow early', text: 'A sudden drop in milk is flagged so you can call the vet sooner.' },
+    { title: 'Catch a sick cow before you lose more milk', text: 'A sudden drop in milk is flagged so you can call the vet sooner.' },
     { title: 'Never sell held-back milk', text: 'Milk from a cow on hold stays locked until it’s released.' },
     { title: 'Get paid every shilling', text: 'Every buyer’s balance, up to date, with statements to share.' },
     { title: 'Never miss a heat or calving', text: 'Heat, service, pregnancy checks and calving in one place.' },
-    { title: 'Your farm runs right when you’re away', text: 'See who milked, who recorded, and what each worker can open.' },
+    { title: 'Travel without worrying about the farm', text: 'See who milked, who recorded, and what each worker can open.' },
   ],
 
   // A drawing of the app with fixed sample figures; it never calls the API.
@@ -186,6 +186,7 @@ export const landingCopy = {
     quotesLang: 'en', // the language the quotes were given in; marked on pages in another language
     items: [
       {
+        lead: 'Running the farm is no longer stressful.', // large text above the quote, from the farmer's own words; optional
         quote: 'Before Maziwa Smart, our production averaged 11 litres. Three months later, we average 18. Heat cycles are much clearer, and running the farm is no longer stressful. It is more efficient and saves us time.',
         name: 'Kamau’s Farm',
         location: 'Nakuru County',

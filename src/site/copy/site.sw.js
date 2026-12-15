@@ -32,7 +32,7 @@ export const siteCopy = {
   },
   demo: 'Jaribu shamba la majaribio', // REVIEW: the app calls the demo "shamba la majaribio"
   closingCta: {
-    title: 'Weka daftari kando', // REVIEW. TRANSLATE: English text changed
+    title: 'Jua shamba lako liko salama, hata ukiwa mbali.', // REVIEW
     intro: 'Rekodi ukamuaji wa kesho asubuhi kwenye Maziwa Smart, uone kila lita, kila ng’ombe na kila shilingi mahali pamoja.', // REVIEW. TRANSLATE: English text changed
     chat: 'Ongea nasi kwenye WhatsApp', // REVIEW
   },

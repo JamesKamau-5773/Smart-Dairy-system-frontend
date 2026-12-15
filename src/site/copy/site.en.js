@@ -33,7 +33,7 @@ export const siteCopy = {
   },
   demo: 'Launch live demo',
   closingCta: {
-    title: 'Run your farm like the business it is.',
+    title: 'Know your farm is okay, even when you’re not there.',
     intro: 'A notebook can’t tell you which cow is costing you money. Record tomorrow morning’s milking on Maziwa Smart and run your farm on records, not memory.',
     chat: 'Chat on WhatsApp',
   },

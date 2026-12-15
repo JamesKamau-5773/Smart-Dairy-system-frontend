@@ -7,18 +7,18 @@
 export const landingCopy = {
   hero: {
     title: 'Jua kila ng’ombe anakuletea kiasi gani.', // REVIEW: "Know what every cow earns you."
-    intro: 'Maziwa Smart inageuza rekodi zako za kila siku za maziwa, uzazi na mauzo kuwa majibu wazi: ng’ombe gani wanalipa, gani wanakugharimu, na nani bado anakudai pesa. Kwenye simu yako, hata bila mtandao.', // REVIEW. TRANSLATE: English text changed
+    intro: 'Acha kubahatisha, acha wasiwasi. Jua ng’ombe gani wanaleta faida, nani ana deni lako na nini kinahitaji kushughulikiwa leo. Kwenye simu yako, hata bila mtandao.', // REVIEW
     liveNote: () => 'Huhitaji kadi wala M-Pesa kuanza. Kiingereza na Kiswahili.', // REVIEW. TRANSLATE: English text changed: now a function of { fromMonthly, trialDays }, see landing.en.js
     proof: 'Inaaminiwa na mashamba ya maziwa ya kibiashara kote Nakuru na Kiambu.', // REVIEW
   },
 
   outcomes: [
     { title: 'Jua ng’ombe wanaokulipa', text: 'Ona lita za kila ng’ombe na jinsi leo inavyolinganishwa na siku zake 7 zilizopita.' }, // REVIEW
-    { title: 'Mgundue ng’ombe mgonjwa mapema', text: 'Maziwa yakipungua ghafla unaonyeshwa, ili umwite daktari wa mifugo mapema.' }, // REVIEW
+    { title: 'Gundua ng’ombe mgonjwa kabla hujapoteza maziwa zaidi', text: 'Maziwa yakipungua ghafla unaonyeshwa, ili umwite daktari wa mifugo mapema.' }, // REVIEW
     { title: 'Usiuze kamwe maziwa yaliyozuiliwa', text: 'Maziwa ya ng’ombe aliyezuiliwa yanabaki yamefungwa hadi yaruhusiwe.' }, // REVIEW
     { title: 'Lipwa kila shilingi', text: 'Salio la kila mnunuzi, la sasa, pamoja na taarifa za kutuma.' }, // REVIEW
     { title: 'Usikose joto wala kuzaa', text: 'Joto, upandishaji, vipimo vya mimba na kuzaa mahali pamoja.' }, // REVIEW
-    { title: 'Shamba lako linaenda vizuri ukiwa haupo', text: 'Ona nani alikamua, nani alirekodi, na kila mfanyakazi anaweza kufungua nini.' }, // REVIEW
+    { title: 'Safiri bila wasiwasi kuhusu shamba', text: 'Ona nani alikamua, nani alirekodi, na kila mfanyakazi anaweza kufungua nini.' }, // REVIEW
   ],
 
   // A drawing of the app with fixed sample figures; it never calls the API.
@@ -177,6 +177,7 @@ export const landingCopy = {
     quotesLang: 'en', // REVIEW: translate the quotes only with the farms' permission
     items: [
       {
+        lead: '', // TRANSLATE: no Kiswahili translation of the quote to take it from yet; the card shows the quote alone
         quote: 'Before Maziwa Smart, our production averaged 11 litres. Three months later, we average 18. Heat cycles are much clearer, and running the farm is no longer stressful. It is more efficient and saves us time.',
         name: 'Kamau’s Farm', // REVIEW: the farm's name, kept
         location: 'Kaunti ya Nakuru', // REVIEW
